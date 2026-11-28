@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout } from "@bite/shared";
+import type { FightParams, Lang, Loadout, Text, TournamentDraft, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -13,6 +13,13 @@ export interface GameState {
   permits: string[];
   soldToday: Record<string, number>;
 }
+
+export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number }
+export interface TournamentInfo {
+  id: number; title: Text; rules: TournamentRules; startsAt: string; endsAt: string;
+  entrants: number; top: TournamentEntry[]; me: TournamentEntry | null;
+}
+export interface TournamentList { now: string; isAdmin: boolean; tournaments: TournamentInfo[] }
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }
@@ -51,9 +58,12 @@ export const api = {
   equip: (gearId: string) => call<R<null>>("/equip", { gearId }),
   buy: (gearId: string) => call<R<null>>("/shop/buy", { gearId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
-  cast: () => call<R<{ castId: string; biteDelayMs: number; hookWindowMs: number }>>("/cast"),
+  cast: (tournamentId?: number) => call<R<{ castId: string; biteDelayMs: number; hookWindowMs: number }>>("/cast", { tournamentId }),
+  tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),
+  joinTournament: (tournamentId: number) => call<R<null>>("/tournaments/join", { tournamentId }),
+  createTournament: (draft: TournamentDraft) => call<R<{ id: number }>>("/admin/tournaments", draft),
   hook: (castId: string) => call<R<{ ok: true; fight: FightParams } | { ok: false; reason: "too_early" | "missed" }>>("/hook", { castId }),
   finish: (castId: string, toggles: number[]) =>
-    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" }>>(
+    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" }>>(
       "/fight/finish", { castId, toggles })
 };

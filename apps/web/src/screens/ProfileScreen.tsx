@@ -1,8 +1,8 @@
 import { GEAR_BY_ID, SLOTS, type Lang, type MsgKey } from "@bite/shared";
 import { api } from "../api";
-import { UI_STYLES, type ScreenProps } from "../App";
+import type { ScreenProps } from "../App";
 
-export function ProfileScreen({ state, t, run, ui, setUi }: ScreenProps) {
+export function ProfileScreen({ state, t, run }: ScreenProps) {
   const p = state.player;
   return (
     <div className="list">
@@ -24,14 +24,6 @@ export function ProfileScreen({ state, t, run, ui, setUi }: ScreenProps) {
         <div className="seg">
           {(["ru", "en"] as Lang[]).map((l) => (
             <button key={l} className={p.lang === l ? "on" : ""} onClick={() => run(() => api.lang(l))}>{l === "ru" ? "Русский" : "English"}</button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>{t("uiStyle")}</h3>
-        <div className="seg seg4">
-          {UI_STYLES.map((u) => (
-            <button key={u} className={ui === u ? "on" : ""} onClick={() => setUi(u)}>{t(`ui_${u}` as MsgKey)}</button>
           ))}
         </div>
       </section>

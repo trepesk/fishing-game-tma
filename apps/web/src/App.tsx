@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { t as tr, type MsgKey } from "@bite/shared";
-import { api, ApiError, type GameState } from "./api";
+import { api, ApiError, type GameState, type TournamentInfo } from "./api";
+import { TournamentsScreen } from "./screens/TournamentsScreen";
 import { FishingScreen } from "./screens/FishingScreen";
 import { KeepnetScreen } from "./screens/KeepnetScreen";
 import { ShopScreen } from "./screens/ShopScreen";
@@ -8,20 +9,16 @@ import { ProfileScreen } from "./screens/ProfileScreen";
 import { BagScreen } from "./screens/BagScreen";
 import { Icon } from "./components/Icon";
 
-/** Варианты оформления: три современных и прежний «дерево и латунь» */
-export const UI_STYLES = ["tg", "glass", "pro", "wood"] as const;
-export type UiStyle = (typeof UI_STYLES)[number];
-function initialUi(): UiStyle {
-  const q = new URLSearchParams(location.search).get("ui") ?? localStorage.getItem("ui");
-  return (UI_STYLES as readonly string[]).includes(q ?? "") ? (q as UiStyle) : "tg";
-}
 
-type Tab = "fish" | "keepnet" | "bag" | "shop" | "profile";
+type Tab = "fish" | "keepnet" | "bag" | "shop" | "cup" | "profile";
+/** Турнир, в зачёт которого игрок сейчас ловит */
+export type ActiveTournament = Pick<TournamentInfo, "id" | "title" | "rules" | "endsAt">;
 const TABS: { id: Tab; label: MsgKey }[] = [
   { id: "fish", label: "tabFish" },
   { id: "keepnet", label: "tabKeepnet" },
   { id: "bag", label: "tabBag" },
   { id: "shop", label: "tabShop" },
+  { id: "cup", label: "tabCup" },
   { id: "profile", label: "tabProfile" }
 ];
 
@@ -30,8 +27,6 @@ export interface ScreenProps {
   setState: (s: GameState) => void;
   t: (k: MsgKey) => string;
   /** Выполняет запрос, обновляет состояние, показывает ошибку */
-  ui: UiStyle;
-  setUi: (u: UiStyle) => void;
   run: <T>(fn: () => Promise<{ result: T; state: GameState }>) => Promise<T | undefined>;
 }
 
@@ -40,14 +35,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>("fish");
   const [busy, setBusy] = useState(false); // идёт заброс или бой: вкладки заблокированы
   const [error, setError] = useState<string | null>(null);
-  const [ui, setUi] = useState<UiStyle>(initialUi);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.ui = ui;
-    if (ui === "wood") delete root.dataset.modern; else root.dataset.modern = "";
-    localStorage.setItem("ui", ui);
-  }, [ui]);
+  const [tour, setTour] = useState<ActiveTournament | null>(null);
 
   useEffect(() => {
     api.auth().then(setState).catch((e) => setError(e instanceof ApiError ? e.code : "network"));
@@ -75,7 +63,7 @@ export function App() {
 
   if (!state) return <div className="splash">{error ? `Error: ${error}` : "Bite Spot…"}</div>;
 
-  const props: ScreenProps = { state, setState, t, run, ui, setUi };
+  const props: ScreenProps = { state, setState, t, run };
   const p = state.player;
   const errText: Record<string, MsgKey> = { no_bait: "noBait" };
 
@@ -91,10 +79,11 @@ export function App() {
       </header>
 
       <main className="screen">
-        {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} />}
+        {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} />}
         {tab === "keepnet" && <KeepnetScreen {...props} />}
         {tab === "bag" && <BagScreen {...props} />}
         {tab === "shop" && <ShopScreen {...props} />}
+        {tab === "cup" && <TournamentsScreen {...props} onFish={(t) => { setTour(t); setTab("fish"); }} />}
         {tab === "profile" && <ProfileScreen {...props} />}
       </main>
 
@@ -103,7 +92,7 @@ export function App() {
       <nav className="tabs">
         {TABS.map((x) => (
           <button key={x.id} className={tab === x.id ? "on" : ""} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
-            <span className="ico">{ui === "wood" ? <img src={`/ui/tab-${x.id}.png`} alt="" draggable={false} /> : <Icon name={x.id} />}{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
+            <span className="ico"><Icon name={x.id} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
             {t(x.label)}
           </button>
         ))}
