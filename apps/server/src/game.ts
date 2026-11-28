@@ -2,8 +2,8 @@ import { randomInt } from "node:crypto";
 import {
   FISH_BY_ID, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  fightParams, levelFromXp, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, validToggles, xpForCatch, xpForLevel,
-  type Lang, type Loadout, type Slot
+  countsForScore, fightParams, gearAllowed, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, validToggles, xpForCatch, xpForLevel,
+  type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
 import type { TgUser } from "./auth";
@@ -38,7 +38,7 @@ export async function upsertPlayer(db: Db, u: TgUser): Promise<void> {
   }
 }
 
-async function lockPlayer(db: Db, id: number): Promise<PlayerRow> {
+export async function lockPlayer(db: Db, id: number): Promise<PlayerRow> {
   const res = await db.query("SELECT * FROM players WHERE id = $1 FOR UPDATE", [id]);
   if (!res.rows[0]) throw new GameError("no_player", 401);
   return res.rows[0] as PlayerRow;
@@ -72,7 +72,7 @@ export async function getState(db: Db, id: number) {
 
 async function soldTodayBySpecies(db: Db, id: number): Promise<Record<string, number>> {
   const res = await db.query(
-    "SELECT fish_id, count(*)::int AS n FROM catches WHERE player_id = $1 AND sold_at >= CURRENT_DATE GROUP BY fish_id",
+    "SELECT fish_id, count(*)::int AS n FROM catches WHERE player_id = $1 AND sold_at >= CURRENT_DATE AND sold_price > 0 GROUP BY fish_id",
     [id]
   );
   return Object.fromEntries(res.rows.map((r) => [r.fish_id as string, r.n as number]));
@@ -132,33 +132,59 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   );
 }
 
-export async function cast(db: Db, id: number) {
-  const p = await lockPlayer(db, id);
-  const loc = LOCATION_BY_ID[p.location_id];
-  if (!loc) throw new GameError("bad_location");
-  if (levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
-  const gear = resolveLoadout(p.loadout);
-  const inv = await inventoryOf(db, id);
-  for (const slot of SLOTS) if (!inv[p.loadout[slot as Slot]]) throw new GameError(slot === "bait" ? "no_bait" : "not_owned");
-  if (loc.reserve && SLOTS.some((s) => GEAR_BY_ID[p.loadout[s]]!.premium)) throw new GameError("premium_not_allowed");
+/** Турнир, в котором игрок участвует и который идёт прямо сейчас */
+async function liveTournament(db: Db, id: number, tournamentId: unknown): Promise<{ id: number; rules: TournamentRules }> {
+  if (!Number.isSafeInteger(tournamentId)) throw new GameError("bad_tournament");
+  const row = (await db.query(
+    `SELECT t.id, t.rules, (now() >= t.starts_at AND now() < t.ends_at) AS live, e.player_id AS joined
+     FROM tournaments t LEFT JOIN tournament_entries e ON e.tournament_id = t.id AND e.player_id = $2
+     WHERE t.id = $1`,
+    [tournamentId, id]
+  )).rows[0];
+  if (!row) throw new GameError("bad_tournament");
+  if (!row.joined) throw new GameError("not_joined");
+  if (!row.live) throw new GameError("tournament_not_live");
+  return { id: Number(row.id), rules: row.rules as TournamentRules };
+}
 
-  // Одновременно только один заброс; наживка тратится на каждый
+/** Заброс. С tournamentId идёт в зачёт турнира: локация и правило снастей берутся из турнира. */
+export async function cast(db: Db, id: number, tournamentId?: unknown) {
+  const p = await lockPlayer(db, id);
+  const tour = tournamentId == null ? null : await liveTournament(db, id, tournamentId);
+  const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : p.location_id];
+  if (!loc) throw new GameError("bad_location");
+  if (!tour && levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
+  const kit = tour?.rules.gear === "kit" ? tour.rules.kit! : null;
+  const loadout = kit ?? p.loadout;
+  const gear = resolveLoadout(loadout);
+  const inv = await inventoryOf(db, id);
+  let baitLeft: number | null = null;
+  if (!kit) {
+    for (const slot of SLOTS) if (!inv[loadout[slot as Slot]]) throw new GameError(slot === "bait" ? "no_bait" : "not_owned");
+    if (loc.reserve && SLOTS.some((s) => GEAR_BY_ID[loadout[s]]!.premium)) throw new GameError("premium_not_allowed");
+    if (tour && !gearAllowed(tour.rules, loadout)) throw new GameError("premium_not_allowed");
+  }
+
+  // Одновременно только один заброс; своя наживка тратится на каждый, выданная турниром нет
   await db.query("UPDATE casts SET status = 'lost' WHERE player_id = $1 AND status IN ('waiting', 'fighting')", [id]);
-  await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2", [id, p.loadout.bait]);
+  if (!kit) {
+    await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2", [id, loadout.bait]);
+    baitLeft = inv[loadout.bait]! - 1;
+  }
   const seed = randomInt(1, 2 ** 31 - 1);
   const row = (await db.query(
-    "INSERT INTO casts (player_id, location_id, loadout, seed) VALUES ($1, $2, $3, $4) RETURNING id",
-    [id, loc.id, JSON.stringify(p.loadout), seed]
+    "INSERT INTO casts (player_id, location_id, loadout, seed, tournament_id) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    [id, loc.id, JSON.stringify(loadout), seed, tour?.id ?? null]
   )).rows[0];
   const roll = rollCast(seed, loc, gear);
   // Клиенту отдаём только время поклёвки; вид и вес остаются на сервере до подсечки
-  return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, hookWindowMs: HOOK_WINDOW_MS, baitLeft: inv[p.loadout.bait]! - 1 };
+  return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, hookWindowMs: HOOK_WINDOW_MS, baitLeft };
 }
 
 async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (typeof castId !== "string" || !/^[0-9a-f-]{36}$/i.test(castId)) throw new GameError("bad_cast");
   const row = (await db.query(
-    `SELECT id, location_id, loadout, seed, status,
+    `SELECT id, location_id, loadout, seed, status, tournament_id,
             EXTRACT(EPOCH FROM (now() - created_at)) * 1000 AS since_cast_ms,
             EXTRACT(EPOCH FROM (now() - hooked_at)) * 1000 AS since_hook_ms
      FROM casts WHERE id = $1 AND player_id = $2 FOR UPDATE`,
@@ -200,14 +226,44 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   const fish = FISH_BY_ID[roll.fishId]!;
   const xp = xpForCatch(fish, roll.weightKg);
   await db.query("UPDATE casts SET status = 'landed' WHERE id = $1", [row.id]);
+
+  // Зачёт турнира: считается только рыба, вытащенная до конца турнира
+  let tournament: { counted: boolean; score: number } | undefined;
+  let released = false;
+  if (row.tournament_id != null) {
+    const tr = (await db.query("SELECT rules, now() < ends_at AS live FROM tournaments WHERE id = $1", [row.tournament_id])).rows[0];
+    if (tr) {
+      const rules = tr.rules as TournamentRules;
+      // Рыбу, пойманную выданным комплектом, отпускаем: иначе турнир стал бы способом заработка сильной снастью
+      released = rules.gear === "kit";
+      const entry = (await db.query(
+        "SELECT score FROM tournament_entries WHERE tournament_id = $1 AND player_id = $2 FOR UPDATE", [row.tournament_id, id]
+      )).rows[0];
+      if (entry) {
+        const counted = Boolean(tr.live) && countsForScore(rules, fish.id);
+        const before = Number(entry.score);
+        const score = counted ? nextScore(rules.scoring, before, roll.weightKg) : before;
+        if (counted) {
+          await db.query(
+            `UPDATE tournament_entries SET score = $3, fish_count = fish_count + 1,
+               scored_at = CASE WHEN $3 > score THEN now() ELSE scored_at END
+             WHERE tournament_id = $1 AND player_id = $2`,
+            [row.tournament_id, id, score]
+          );
+        }
+        tournament = { counted, score };
+      }
+    }
+  }
   await db.query(
-    "INSERT INTO catches (player_id, cast_id, fish_id, weight_kg, location_id) VALUES ($1, $2, $3, $4, $5)",
-    [id, row.id, fish.id, roll.weightKg, loc.id]
+    `INSERT INTO catches (player_id, cast_id, fish_id, weight_kg, location_id, tournament_id, sold_at, sold_price)
+     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN now() END, CASE WHEN $7 THEN 0 END)`,
+    [id, row.id, fish.id, roll.weightKg, loc.id, row.tournament_id ?? null, released]
   );
   await db.query("UPDATE players SET xp = xp + $2 WHERE id = $1", [id, xp]);
   return {
     outcome: "landed" as const, fishId: fish.id, weightKg: roll.weightKg, xp,
-    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp)
+    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament
   };
 }
 

@@ -6,6 +6,15 @@ import { KeepnetScreen } from "./screens/KeepnetScreen";
 import { ShopScreen } from "./screens/ShopScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { BagScreen } from "./screens/BagScreen";
+import { Icon } from "./components/Icon";
+
+/** Варианты оформления: три современных и прежний «дерево и латунь» */
+export const UI_STYLES = ["tg", "glass", "pro", "wood"] as const;
+export type UiStyle = (typeof UI_STYLES)[number];
+function initialUi(): UiStyle {
+  const q = new URLSearchParams(location.search).get("ui") ?? localStorage.getItem("ui");
+  return (UI_STYLES as readonly string[]).includes(q ?? "") ? (q as UiStyle) : "tg";
+}
 
 type Tab = "fish" | "keepnet" | "bag" | "shop" | "profile";
 const TABS: { id: Tab; label: MsgKey }[] = [
@@ -21,6 +30,8 @@ export interface ScreenProps {
   setState: (s: GameState) => void;
   t: (k: MsgKey) => string;
   /** Выполняет запрос, обновляет состояние, показывает ошибку */
+  ui: UiStyle;
+  setUi: (u: UiStyle) => void;
   run: <T>(fn: () => Promise<{ result: T; state: GameState }>) => Promise<T | undefined>;
 }
 
@@ -29,6 +40,14 @@ export function App() {
   const [tab, setTab] = useState<Tab>("fish");
   const [busy, setBusy] = useState(false); // идёт заброс или бой: вкладки заблокированы
   const [error, setError] = useState<string | null>(null);
+  const [ui, setUi] = useState<UiStyle>(initialUi);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.ui = ui;
+    if (ui === "wood") delete root.dataset.modern; else root.dataset.modern = "";
+    localStorage.setItem("ui", ui);
+  }, [ui]);
 
   useEffect(() => {
     api.auth().then(setState).catch((e) => setError(e instanceof ApiError ? e.code : "network"));
@@ -56,7 +75,7 @@ export function App() {
 
   if (!state) return <div className="splash">{error ? `Error: ${error}` : "Bite Spot…"}</div>;
 
-  const props: ScreenProps = { state, setState, t, run };
+  const props: ScreenProps = { state, setState, t, run, ui, setUi };
   const p = state.player;
   const errText: Record<string, MsgKey> = { no_bait: "noBait" };
 
@@ -84,7 +103,7 @@ export function App() {
       <nav className="tabs">
         {TABS.map((x) => (
           <button key={x.id} className={tab === x.id ? "on" : ""} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
-            <span className="ico"><img src={`/ui/tab-${x.id}.png`} alt="" draggable={false} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
+            <span className="ico">{ui === "wood" ? <img src={`/ui/tab-${x.id}.png`} alt="" draggable={false} /> : <Icon name={x.id} />}{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
             {t(x.label)}
           </button>
         ))}

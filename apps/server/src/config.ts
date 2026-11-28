@@ -4,6 +4,8 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? "postgres://bite:bite@localhost:5432/bite",
   sessionSecret: process.env.SESSION_SECRET ?? "",
   devAuth: process.env.DEV_AUTH === "1",
+  /** Telegram id администраторов: могут создавать турниры */
+  adminIds: (process.env.ADMIN_IDS ?? "").split(",").map((x) => Number(x.trim())).filter((x) => Number.isSafeInteger(x) && x > 0),
   port: Number(process.env.PORT ?? 3000)
 };
 

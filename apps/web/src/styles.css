@@ -119,3 +119,5 @@ section > .row:first-of-type, .unused-row:first-child { border-top: 0; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px 0 10px; }
 .seg button { background: var(--bg); border-radius: 10px; padding: 12px; font-weight: 600; }
 .seg button.on { background: var(--brass); color: #2b1d02; }
+.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.seg.seg4 button { padding: 10px 2px; font-size: 13px; }

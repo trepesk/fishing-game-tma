@@ -8,6 +8,7 @@ import { signSession, verifyInitData, verifySession, type TgUser } from "./auth"
 import { config } from "./config";
 import { pool, tx } from "./db";
 import * as game from "./game";
+import * as tournaments from "./tournaments";
 
 function userId(req: FastifyRequest): number {
   const h = req.headers.authorization ?? "";
@@ -60,9 +61,13 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.post("/api/equip", withState((db, id, b) => game.equip(db, id, b.gearId)));
   app.post("/api/shop/buy", withState((db, id, b) => game.buy(db, id, b.gearId)));
   app.post("/api/sell", withState((db, id, b) => game.sell(db, id, b.catchIds)));
-  app.post("/api/cast", withState((db, id) => game.cast(db, id)));
+  app.post("/api/cast", withState((db, id, b) => game.cast(db, id, b.tournamentId)));
   app.post("/api/hook", withState((db, id, b) => game.hook(db, id, b.castId)));
   app.post("/api/fight/finish", withState((db, id, b) => game.finishFight(db, id, b.castId, b.toggles)));
+
+  app.get("/api/tournaments", async (req) => { const id = userId(req); return tx((db) => tournaments.listTournaments(db, id)); });
+  app.post("/api/tournaments/join", withState((db, id, b) => tournaments.joinTournament(db, id, b.tournamentId)));
+  app.post("/api/admin/tournaments", withState((db, id, b) => tournaments.createTournament(db, id, b)));
 
   // В продакшене сервер сам раздаёт собранный клиент
   const webDist = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "web", "dist");

@@ -1,0 +1,126 @@
+/*
+ * Современные варианты интерфейса. Включаются атрибутом data-ui на <html>:
+ *   tg    — нативный Telegram: плоские панели, системные списки, синяя кнопка
+ *   glass — стекло: полупрозрачные панели поверх пейзажа, тонкие линии
+ *   pro   — графит: тёмный HUD с тонкими линиями и акцентом TON
+ * Общая часть помечена [data-modern], отличия вариантов заданы переменными.
+ */
+[data-modern] {
+  --accent: #0098ea; --accent-2: #0098ea; --accent-ink: #fff;
+  --bg: #17212b; --panel: #232e3c; --line: rgba(255, 255, 255, .09); --ink: #f5f7fa; --mute: #8696a8;
+  --bar: #1c2733; --bar-line: rgba(255, 255, 255, .08); --radius: 12px; --ok: #4cd08a; --float: #ff5a4d; --pearl: #b9c7ff; --brass: var(--accent);
+}
+[data-modern] body { font-family: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: -.01em; }
+
+/* Верхняя полоса */
+[data-modern] .top { border: 0; border-image: none; filter: none; background: var(--bar); border-bottom: 1px solid var(--bar-line); padding: 0 12px; min-height: 48px; gap: 8px; }
+[data-modern] .pill { background: rgba(255, 255, 255, .07); box-shadow: none; border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-modern] .pill.coin::before, [data-modern] .pill.pearl::before { width: 12px; height: 12px; margin: -2px 6px 0 -2px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a6, #f0b429 60%, #b97a0a); }
+[data-modern] .pill.pearl::before { background: radial-gradient(circle at 35% 30%, #fff, #c9d3ff 55%, #7f8fe0); }
+[data-modern] .xpbar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .1); box-shadow: none; }
+[data-modern] .xpbar i { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 2px; }
+
+/* Нижнее меню */
+[data-modern] .tabs { background: var(--bar); border-top: 1px solid var(--bar-line); box-shadow: none; }
+[data-modern] .tabs button { color: var(--mute); text-shadow: none; font-size: 10.5px; font-weight: 600; min-height: 54px; padding: 7px 2px 5px; gap: 2px; }
+[data-modern] .tabs button.on { color: var(--accent); background: none; box-shadow: none; }
+[data-modern] .tabs .ico { height: 24px; }
+[data-modern] .tabs b { top: -4px; right: -10px; border: 0; background: var(--float); font-size: 10px; line-height: 15px; }
+[data-modern] .toast { border-radius: var(--radius); background: #e5484d; }
+
+/* Сцена */
+[data-modern] .locbtn { background: rgba(15, 22, 30, .55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; border-radius: 999px; padding: 7px 13px; font-size: 13px; }
+[data-modern] .overlay { background: linear-gradient(to bottom, transparent, rgba(8, 12, 18, .7) 60%); }
+[data-modern] .hint, [data-modern] .result { font-weight: 500; font-size: 14px; }
+[data-modern] .result b { font-size: 19px; font-weight: 700; }
+[data-modern] .result.good b { color: var(--ok); }
+[data-modern] .big { margin: 0 14px 14px; min-height: 52px; border: 0; border-image: none; filter: none; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 600; text-shadow: none; }
+[data-modern] .big:disabled { filter: none; opacity: .5; }
+[data-modern] .big.alert { filter: none; background: var(--float); color: #fff; }
+[data-modern] .big.reel { min-height: 62px; border-width: 0; }
+[data-modern] .big:active:not(:disabled) { transform: scale(.985); filter: brightness(.9); }
+
+/* Шкала */
+[data-modern] .gauge { top: 58px; left: 16px; right: 16px; }
+[data-modern] .g-read span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+[data-modern] .g-read b { font-size: 16px; font-weight: 600; }
+[data-modern] .g-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .18); box-shadow: none; }
+[data-modern] .g-cold { border-radius: 3px 0 0 3px; background: #9ecbff; }
+[data-modern] .g-hot { border-radius: 0 3px 3px 0; background: var(--float); opacity: .8; }
+[data-modern] .g-fill { border-radius: 3px; background: #fff; }
+[data-modern] .gauge.cold .g-fill { background: #9ecbff; }
+[data-modern] .gauge.hot .g-fill { background: var(--float); }
+[data-modern] .g-track .g-knob { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .25); }
+
+/* Списки и карточки */
+[data-modern] .list { gap: 12px; padding: 14px; }
+[data-modern] .list section { --ink: #f5f7fa; --mute: #8696a8; --line: rgba(255, 255, 255, .09); color: var(--ink); border: 0; border-image: none; filter: none; background: var(--panel); border-radius: var(--radius); padding: 6px 14px; }
+[data-modern] .list section h3 { color: var(--mute); margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+[data-modern] .list section .tagon, [data-modern] .tagon { color: var(--accent); }
+[data-modern] .list section .mini.ghost, [data-modern] .mini.ghost { background: rgba(255, 255, 255, .08); color: var(--ink); border: 0; }
+[data-modern] .list > .row { --ink: #f5f7fa; --mute: #8696a8; color: var(--ink); background: var(--panel); border: 0; border-radius: var(--radius); box-shadow: none; padding: 12px 14px; }
+[data-modern] .mini { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 13px; min-height: 34px; }
+[data-modern] .mini.pearl { background: var(--pearl); color: #0b1020; }
+[data-modern] .seg { gap: 6px; }
+[data-modern] .seg button { background: rgba(255, 255, 255, .06); border-radius: 10px; padding: 10px 6px; font-size: 14px; }
+[data-modern] .seg button.on { background: var(--accent); color: var(--accent-ink); }
+
+/* Карта */
+[data-modern] .maphead { background: var(--bar); border-bottom: 1px solid var(--bar-line); box-shadow: none; }
+[data-modern] .maphead h2 { font-size: 16px; font-weight: 600; }
+[data-modern] .spot i { border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
+[data-modern] .spot span { background: rgba(15, 22, 30, .7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; font-weight: 600; }
+[data-modern] .spot.here i { border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent), 0 4px 12px rgba(0, 0, 0, .45); }
+[data-modern] .spotcard { border: 1px solid var(--bar-line); border-radius: 16px; background: var(--panel); }
+[data-modern] .locbody { --ink: #f5f7fa; --mute: #8696a8; background: var(--panel); }
+[data-modern] .locbody .tagon { color: var(--accent); }
+[data-modern] .locbody .lock { color: var(--mute); }
+[data-modern] .locimg em { background: rgba(15, 22, 30, .6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 999px; }
+
+/* ───── Вариант 2: стекло. Панели парят поверх пейзажа ───── */
+[data-ui="glass"] { --accent: #fff; --accent-2: #bfe6ff; --accent-ink: #0b1620; --bg: #0b141b; --panel: rgba(255, 255, 255, .07); --bar: rgba(14, 22, 30, .42); --bar-line: rgba(255, 255, 255, .2); --radius: 18px; }
+[data-ui="glass"] .top, [data-ui="glass"] .screen, [data-ui="glass"] .tabs { grid-column: 1; }
+[data-ui="glass"] .screen { grid-row: 1 / 4; }
+[data-ui="glass"] .top { grid-row: 1; margin: 8px 10px 0; padding: 0 10px; min-height: 44px; border: 1px solid var(--bar-line); border-radius: 999px; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+[data-ui="glass"] .tabs { grid-row: 3; margin: 0 10px calc(10px + env(safe-area-inset-bottom)); padding: 0; border: 1px solid var(--bar-line); border-radius: 22px; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); overflow: hidden; }
+[data-ui="glass"] .tabs button { color: rgba(255, 255, 255, .62); }
+[data-ui="glass"] .tabs button.on { color: #fff; background: rgba(255, 255, 255, .12); }
+[data-ui="glass"] .locbtn { top: 62px; left: 12px; }
+[data-ui="glass"] .gauge { top: 112px; }
+[data-ui="glass"] .overlay { padding-bottom: 72px; }
+[data-ui="glass"] .big { background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .55); border-radius: 999px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-transform: uppercase; letter-spacing: .12em; font-size: 14px; font-weight: 600; }
+[data-ui="glass"] .big.alert { background: rgba(255, 90, 77, .85); border-color: #fff; }
+[data-ui="glass"] .list { padding: 64px 12px 86px; }
+[data-ui="glass"] .list section, [data-ui="glass"] .list > .row { border: 1px solid rgba(255, 255, 255, .12); }
+[data-ui="glass"] .empty { padding-top: 110px; }
+[data-ui="glass"] .worldmap { grid-template-rows: 1fr; }
+[data-ui="glass"] .maphead { position: absolute; top: 60px; left: 10px; right: 10px; border: 1px solid var(--bar-line); border-radius: 999px; padding: 5px 6px 5px 16px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+[data-ui="glass"] .spotcard { bottom: 80px; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); background: rgba(14, 22, 30, .6); }
+[data-ui="glass"] .locbody { background: none; }
+[data-ui="glass"] .toast { bottom: 150px; }
+[data-ui="glass"] .mini { color: #0b1620; }
+[data-ui="glass"] .mini.ghost { color: #fff; }
+
+/* ───── Вариант 3: графит. Тёмный HUD, тонкие линии, акцент TON ───── */
+[data-ui="pro"] { --accent: #19b8ff; --accent-2: #5ff2e0; --accent-ink: #04121c; --bg: #0a0d12; --panel: #11161d; --bar: #0a0d12; --bar-line: #222b37; --line: #1d2530; --radius: 6px; --mute: #7b8794; }
+[data-ui="pro"] body { font-feature-settings: "tnum"; }
+[data-ui="pro"] .pill { background: none; border: 1px solid var(--bar-line); border-radius: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+[data-ui="pro"] .xpbar { height: 2px; }
+[data-ui="pro"] .tabs button { text-transform: uppercase; letter-spacing: .07em; font-size: 9.5px; }
+[data-ui="pro"] .tabs button.on { box-shadow: inset 0 2px 0 var(--accent); color: #fff; }
+[data-ui="pro"] .tabs button.on svg { color: var(--accent); }
+[data-ui="pro"] .locbtn { border-radius: 6px; background: rgba(10, 13, 18, .7); border-color: rgba(255, 255, 255, .22); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+[data-ui="pro"] .big { background: linear-gradient(90deg, var(--accent), var(--accent-2)); text-transform: uppercase; letter-spacing: .14em; font-size: 14px; font-weight: 700; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+[data-ui="pro"] .big.alert { background: var(--float); }
+[data-ui="pro"] .hint { text-transform: uppercase; letter-spacing: .06em; font-size: 12px; opacity: .85; }
+[data-ui="pro"] .g-track { height: 8px; border-radius: 0; background: rgba(10, 13, 18, .55) repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(255, 255, 255, .35) calc(10% - 1px) 10%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
+[data-ui="pro"] .g-fill, [data-ui="pro"] .g-cold, [data-ui="pro"] .g-hot { border-radius: 0; }
+[data-ui="pro"] .g-fill { background: linear-gradient(90deg, var(--accent), var(--accent-2)); opacity: .9; }
+[data-ui="pro"] .g-track .g-knob { width: 3px; height: 20px; margin: -10px 0 0 -1px; border-radius: 0; box-shadow: 0 0 8px var(--accent-2); }
+[data-ui="pro"] .list section, [data-ui="pro"] .list > .row, [data-ui="pro"] .spotcard { border: 1px solid var(--bar-line); }
+[data-ui="pro"] .mini { border-radius: 6px; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+[data-ui="pro"] .mini.ghost { border: 1px solid var(--bar-line); background: none; }
+[data-ui="pro"] .seg button { border-radius: 6px; }
+[data-ui="pro"] .spot i { border-radius: 8px; border-color: var(--accent); }
+[data-ui="pro"] .spot span { border-radius: 4px; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; }
+[data-ui="pro"] .maphead h2 { text-transform: uppercase; letter-spacing: .1em; font-size: 14px; }
