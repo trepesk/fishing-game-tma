@@ -39,8 +39,9 @@ export function renderRod(spec: RodLook, centered = false): HTMLCanvasElement {
 
 function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
   const t = spec.thick;
-  const gripD = 30 * t, blankD0 = 15 * t, tipD = 3.2;
-  const below = gripD / 2 + 34 * t;
+  const gs = spec.guideSize ?? 1;
+  const gripD = 30 * t, blankD0 = 15 * t, tipD = 2.4 + 0.8 * t;
+  const below = Math.max(gripD / 2 + 6, blankD0 / 2 + 28 * t * gs + 8);
   const above = gripD / 2 + 6;
   const cv = document.createElement("canvas");
   cv.width = W;
@@ -97,9 +98,19 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
 
   // ── Рукоять ─────────────────────────────────────────────
   let x = X0;
-  const rear = 150 * spec.gripLen, fore = spec.seat ? 62 * Math.min(1.2, spec.gripLen) : 0, seatLen = spec.seat ? 92 : 0;
+  const rear = 150 * spec.gripLen, fore = spec.seat ? 62 * (spec.foreLen ?? Math.min(1.2, spec.gripLen)) : 0, seatLen = spec.seat ? 92 : 0;
   // торец
-  cyl(x, x + 13, gripD * 0.86, gripD * 1.04, spec.grip === "eva" ? "#15171b" : spec.metal); x += 13;
+  if (spec.butt === "ball") {
+    const g = ctx.createRadialGradient(x + 12, ay - 6, 2, x + 14, ay, 18 * t);
+    g.addColorStop(0, tone(spec.gripColor, 0.35)); g.addColorStop(1, tone(spec.gripColor, -0.45));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + 13, ay, 13, gripD * 0.6, 0, 0, Math.PI * 2); ctx.fill(); x += 24;
+  } else if (spec.butt === "gimbal") {
+    cyl(x, x + 26, gripD * 0.8, gripD * 0.92, spec.metal);
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(x, ay - 2.5, 14, 5);
+    ring(x + 26, 5, gripD * 1.04); x += 31;
+  } else {
+    cyl(x, x + 13, gripD * 0.86, gripD * 1.04, spec.grip === "eva" ? "#15171b" : spec.metal); x += 13;
+  }
   if (spec.split) {
     grip(x, x + rear * 0.42, gripD * 1.02, gripD * 0.9); x += rear * 0.42;
     ring(x, 7, gripD * 0.7); x += 7;
@@ -143,6 +154,11 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
       ctx.globalAlpha = 1;
     }
   });
+  if (spec.tip) cyl(bx0 + bLen * 0.86, X1, dAt(bx0 + bLen * 0.86), tipD, spec.tip);
+  for (let j = 1; j <= (spec.joints ?? 0); j++) {
+    const px = bx0 + (bLen * j) / ((spec.joints ?? 0) + 1), d = dAt(px);
+    ring(px - 5, 10, d * 1.3); cyl(px + 5, px + 9, d * 1.14, d * 1.14, tone(spec.metal, -0.4));
+  }
   if (spec.pattern === "bamboo") {
     for (let px = bx0 + 70; px < X1 - 40; px += 96) { const d = dAt(px); ring(px, 4, d * 1.28, tone(spec.blank, -0.35)); }
   }
@@ -158,9 +174,18 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
   for (let i = 1; i <= spec.guides; i++) {
     const f = 0.1 + 0.85 * Math.pow(i / spec.guides, 0.78);
     const px = bx0 + bLen * f, d = dAt(px);
-    const r = (13 - 9 * f) * t;
+    const r = (13 - 9 * f) * t * gs;
     wrap(px - 9, 18, spec.pattern !== "bark");
     const cy = ay + d / 2 + r + 3;
+    if (spec.guideType === "roller") {
+      // роликовое кольцо: рамка и ролик на оси
+      const h = r * 1.5 + 4;
+      ctx.fillStyle = tone(spec.metal, -0.2);
+      ctx.beginPath(); ctx.moveTo(px - 9, ay + d / 2); ctx.lineTo(px + 9, ay + d / 2); ctx.lineTo(px + 5, ay + d / 2 + h); ctx.lineTo(px - 5, ay + d / 2 + h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.beginPath(); ctx.arc(px, ay + d / 2 + h * 0.58, r * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = tone(spec.metal, 0.4); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(px, ay + d / 2 + h * 0.58, r * 0.5, 0, Math.PI * 2); ctx.stroke();
+      continue;
+    }
     ctx.strokeStyle = tone(spec.metal, -0.15); ctx.lineWidth = 1.6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(px - 7, ay + d / 2); ctx.lineTo(px - 1, cy - r * 0.6); ctx.moveTo(px + 7, ay + d / 2); ctx.lineTo(px + 1, cy - r * 0.6); ctx.stroke();
     ctx.strokeStyle = spec.metal; ctx.lineWidth = Math.max(1.6, r * 0.22);
@@ -170,7 +195,7 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
   }
   // тюльпан на кончике
   ctx.strokeStyle = spec.metal; ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.ellipse(X1 + 3, ay + 4, 2.4, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+  if (spec.guides > 0) { ctx.beginPath(); ctx.ellipse(X1 + 3, ay + 4, 2.4, 4.5, 0, 0, Math.PI * 2); ctx.stroke(); }
 
   return cv;
 }

@@ -83,6 +83,18 @@ export interface RodLook {
   guides: number;
   /** Толщина: 1 = обычное удилище, 1.3 = мощное */
   thick: number;
+  /** Размер колец (1 = обычные): у поплавочных мелкие, у морских крупные */
+  guideSize?: number;
+  /** Вид колец: обычные или роликовые (морские) */
+  guideType?: "ring" | "roller";
+  /** Торец рукояти: обычный, шар (упор в живот) или крестовина под морской пояс */
+  butt?: "cap" | "ball" | "gimbal";
+  /** Длина передней рукояти над катушкодержателем (1 = обычная) */
+  foreLen?: number;
+  /** Число стыков колен на бланке (телескоп, штекер) */
+  joints?: number;
+  /** Цвет вершинки, если она окрашена отдельно */
+  tip?: string;
 }
 
 export interface Rod extends GearBase { slot: "rod"; maxKg: number; look: RodLook }
