@@ -1,0 +1,111 @@
+import { useEffect, useRef } from "react";
+
+export interface SceneView {
+  /** idle: ничего в воде; float: поплавок; bite: поплавок ныряет; fight: рыба на леске */
+  mode: "idle" | "float" | "bite" | "fight";
+  /** 0..1, насколько рыба далеко от берега (только в бою) */
+  far: number;
+  tension: number;
+  surging: boolean;
+}
+
+/** Сцена водоёма на canvas. Читает состояние из ref, чтобы не перерисовывать React 60 раз в секунду. */
+export function Scene({ view, palette }: { view: React.MutableRefObject<SceneView>; palette: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const cv = ref.current!;
+    const ctx = cv.getContext("2d")!;
+    let raf = 0;
+    const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
+    const sky = skies[palette % skies.length]!;
+
+    const draw = (now: number) => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = cv.clientWidth, H = cv.clientHeight;
+      if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const v = view.current;
+      const time = now / 1000;
+      const horizon = H * 0.38;
+
+      const g = ctx.createLinearGradient(0, 0, 0, horizon);
+      g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
+
+      // Дальний берег и лес
+      ctx.fillStyle = "#3f6b5a";
+      ctx.beginPath(); ctx.moveTo(0, horizon);
+      for (let x = 0; x <= W; x += 12) ctx.lineTo(x, horizon - 14 - 9 * Math.sin(x * 0.045) - 6 * Math.sin(x * 0.11 + 2));
+      ctx.lineTo(W, horizon); ctx.fill();
+
+      const wg = ctx.createLinearGradient(0, horizon, 0, H);
+      wg.addColorStop(0, "#5fa9bd"); wg.addColorStop(1, "#0f3f55");
+      ctx.fillStyle = wg; ctx.fillRect(0, horizon, W, H - horizon);
+
+      // Рябь
+      ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 9; i++) {
+        const y = horizon + 14 + i * i * (H - horizon) / 90;
+        const x = ((i * 97 + time * (8 + i * 2)) % (W + 80)) - 40;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 26 + i * 4, y); ctx.stroke();
+      }
+
+      // Камыш на ближнем берегу
+      ctx.strokeStyle = "#2f5d3a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      for (let i = 0; i < 7; i++) {
+        const x = 10 + i * 9, sway = Math.sin(time * 1.2 + i) * 4;
+        ctx.beginPath(); ctx.moveTo(x, H); ctx.quadraticCurveTo(x + sway * 0.4, H - 50, x + sway, H - 80 - (i % 3) * 16); ctx.stroke();
+      }
+
+      // Удилище из правого нижнего угла
+      const bend = v.mode === "fight" ? Math.min(1, v.tension) * 34 : v.mode === "bite" ? 10 : 0;
+      const tipX = W * 0.56 - bend * 0.5, tipY = H * 0.30 + bend;
+      ctx.strokeStyle = "#3b2a1c"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(W + 6, H * 0.92); ctx.quadraticCurveTo(W * 0.78, H * 0.42, tipX, tipY); ctx.stroke();
+
+      if (v.mode !== "idle") {
+        let fx = W * 0.34, fy = horizon + (H - horizon) * 0.42;
+        if (v.mode === "fight") {
+          const k = Math.min(1, Math.max(0, v.far));
+          fy = H * 0.93 - (H * 0.93 - horizon - 22) * k;
+          fx = W * 0.45 + Math.sin(time * (v.surging ? 7 : 2.2)) * W * (v.surging ? 0.16 : 0.07);
+        } else if (v.mode === "bite") {
+          fy += 9 + Math.sin(time * 22) * 4;
+        } else {
+          fy += Math.sin(time * 2) * 2.5;
+        }
+
+        // Леска: провисает, когда натяжение слабое
+        const sag = v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : 36;
+        ctx.strokeStyle = v.mode === "fight" && v.tension > 0.85 ? "#ffb3a6" : "rgba(255,255,255,.85)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + fx) / 2, (tipY + fy) / 2 + sag, fx, fy); ctx.stroke();
+
+        if (v.mode === "fight") {
+          // Круги и всплеск над рыбой
+          ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2;
+          const r = 8 + ((time * 26) % 22);
+          ctx.beginPath(); ctx.ellipse(fx, fy, r, r * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+          if (v.surging) {
+            ctx.fillStyle = "rgba(255,255,255,.9)";
+            for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(fx + Math.sin(time * 30 + i * 2) * 14, fy - 6 - ((time * 60 + i * 9) % 18), 2.2, 0, Math.PI * 2); ctx.fill(); }
+          }
+        } else {
+          // Поплавок
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(fx, fy, 5, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e5432d"; ctx.beginPath(); ctx.ellipse(fx, fy - 5, 5, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#e5432d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy - 10); ctx.lineTo(fx, fy - 20); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.5;
+          const r = v.mode === "bite" ? 10 + ((time * 40) % 26) : 12;
+          ctx.beginPath(); ctx.ellipse(fx, fy + 6, r, r * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [view, palette]);
+
+  return <canvas ref={ref} className="scene" />;
+}

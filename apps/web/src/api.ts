@@ -1,0 +1,59 @@
+import type { FightParams, Lang, Loadout } from "@bite/shared";
+import { inTelegram, tg } from "./telegram";
+
+export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
+export interface GameState {
+  player: {
+    id: number; firstName: string; lang: Lang; coins: number; pearls: number;
+    xp: number; level: number; xpLevelStart: number; xpNextLevel: number;
+    loadout: Loadout; locationId: string;
+  };
+  inventory: Record<string, number>;
+  keepnet: CatchItem[];
+  permits: string[];
+  soldToday: Record<string, number>;
+}
+
+export class ApiError extends Error {
+  constructor(public code: string) { super(code); }
+}
+
+let token = "";
+
+async function call<T>(path: string, body?: unknown, method = "POST"): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: method === "GET" ? undefined : JSON.stringify(body ?? {})
+  });
+  const json = await res.json().catch(() => ({ error: "network" }));
+  if (!res.ok) throw new ApiError(json.error ?? "internal");
+  return json as T;
+}
+
+type R<T> = { result: T; state: GameState };
+
+/** В браузере вне Telegram входим тестовым игроком (работает только при DEV_AUTH=1 на сервере) */
+function devUserId(): number {
+  const q = Number(new URLSearchParams(location.search).get("dev"));
+  return Number.isSafeInteger(q) && q > 0 ? q : 1;
+}
+
+export const api = {
+  async auth(): Promise<GameState> {
+    const body = inTelegram ? { initData: tg!.initData } : { devUserId: devUserId(), devLang: navigator.language };
+    const res = await call<{ token: string; state: GameState }>("/auth", body);
+    token = res.token;
+    return res.state;
+  },
+  lang: (lang: Lang) => call<R<null>>("/lang", { lang }),
+  location: (locationId: string) => call<R<null>>("/location", { locationId }),
+  equip: (gearId: string) => call<R<null>>("/equip", { gearId }),
+  buy: (gearId: string) => call<R<null>>("/shop/buy", { gearId }),
+  sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
+  cast: () => call<R<{ castId: string; biteDelayMs: number; hookWindowMs: number }>>("/cast"),
+  hook: (castId: string) => call<R<{ ok: true; fight: FightParams } | { ok: false; reason: "too_early" | "missed" }>>("/hook", { castId }),
+  finish: (castId: string, toggles: number[]) =>
+    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" }>>(
+      "/fight/finish", { castId, toggles })
+};

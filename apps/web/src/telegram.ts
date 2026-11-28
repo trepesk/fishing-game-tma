@@ -1,0 +1,32 @@
+interface TgWebApp {
+  initData: string;
+  initDataUnsafe?: { user?: { language_code?: string } };
+  ready(): void;
+  expand(): void;
+  disableVerticalSwipes?(): void;
+  HapticFeedback?: {
+    impactOccurred(style: "light" | "medium" | "heavy"): void;
+    notificationOccurred(type: "success" | "warning" | "error"): void;
+  };
+}
+
+declare global {
+  interface Window { Telegram?: { WebApp?: TgWebApp } }
+}
+
+export const tg: TgWebApp | undefined = window.Telegram?.WebApp;
+export const inTelegram = Boolean(tg?.initData);
+
+export function initTelegram(): void {
+  if (!inTelegram) return;
+  tg!.ready();
+  tg!.expand();
+  tg!.disableVerticalSwipes?.(); // иначе удержание кнопки сворачивает приложение
+}
+
+export const haptic = {
+  tap: () => tg?.HapticFeedback?.impactOccurred("light"),
+  bite: () => tg?.HapticFeedback?.impactOccurred("heavy"),
+  ok: () => tg?.HapticFeedback?.notificationOccurred("success"),
+  fail: () => tg?.HapticFeedback?.notificationOccurred("error")
+};

@@ -1,0 +1,79 @@
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import cors from "@fastify/cors";
+import fastifyStatic from "@fastify/static";
+import { signSession, verifyInitData, verifySession, type TgUser } from "./auth";
+import { config } from "./config";
+import { pool, tx } from "./db";
+import * as game from "./game";
+
+function userId(req: FastifyRequest): number {
+  const h = req.headers.authorization ?? "";
+  const id = h.startsWith("Bearer ") ? verifySession(h.slice(7), config.sessionSecret) : null;
+  if (id === null) throw new game.GameError("unauthorized", 401);
+  return id;
+}
+
+export async function buildApp(): Promise<FastifyInstance> {
+  const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" }, bodyLimit: 64 * 1024 });
+  await app.register(cors, { origin: true });
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof game.GameError) return reply.status(err.status).send({ error: err.code });
+    if ((err as { validation?: unknown }).validation || (err as { statusCode?: number }).statusCode === 400) return reply.status(400).send({ error: "bad_request" });
+    app.log.error(err);
+    return reply.status(500).send({ error: "internal" });
+  });
+
+  app.get("/api/health", async () => ({ ok: true }));
+
+  app.post("/api/auth", async (req) => {
+    const body = (req.body ?? {}) as { initData?: unknown; devUserId?: unknown; devLang?: unknown };
+    let user: TgUser | null = null;
+    if (typeof body.initData === "string" && body.initData && config.botToken) {
+      user = verifyInitData(body.initData, config.botToken);
+    } else if (config.devAuth && Number.isSafeInteger(body.devUserId)) {
+      user = { id: body.devUserId as number, first_name: "Dev", language_code: typeof body.devLang === "string" ? body.devLang : "ru" };
+    }
+    if (!user) throw new game.GameError("unauthorized", 401);
+    const u = user;
+    await tx((db) => game.upsertPlayer(db, u));
+    return { token: signSession(u.id, config.sessionSecret), state: await tx((db) => game.getState(db, u.id)) };
+  });
+
+  app.get("/api/me", async (req) => { const id = userId(req); return tx((db) => game.getState(db, id)); });
+
+  const withState = <T>(fn: (db: Parameters<Parameters<typeof tx>[0]>[0], id: number, body: Record<string, unknown>) => Promise<T>) =>
+    async (req: FastifyRequest) => {
+      const id = userId(req);
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      return tx(async (db) => {
+        const result = await fn(db, id, body);
+        return { result, state: await game.getState(db, id) };
+      });
+    };
+
+  app.post("/api/lang", withState((db, id, b) => game.setLang(db, id, b.lang)));
+  app.post("/api/location", withState((db, id, b) => game.setLocation(db, id, b.locationId)));
+  app.post("/api/equip", withState((db, id, b) => game.equip(db, id, b.gearId)));
+  app.post("/api/shop/buy", withState((db, id, b) => game.buy(db, id, b.gearId)));
+  app.post("/api/sell", withState((db, id, b) => game.sell(db, id, b.catchIds)));
+  app.post("/api/cast", withState((db, id) => game.cast(db, id)));
+  app.post("/api/hook", withState((db, id, b) => game.hook(db, id, b.castId)));
+  app.post("/api/fight/finish", withState((db, id, b) => game.finishFight(db, id, b.castId, b.toggles)));
+
+  // В продакшене сервер сам раздаёт собранный клиент
+  const webDist = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "web", "dist");
+  if (existsSync(webDist)) {
+    await app.register(fastifyStatic, { root: webDist });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith("/api/")) return reply.status(404).send({ error: "not_found" });
+      return reply.sendFile("index.html");
+    });
+  }
+
+  app.addHook("onClose", async () => { await pool.end(); });
+  return app;
+}

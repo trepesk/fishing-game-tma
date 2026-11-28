@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import {
+  FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
+  Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
+  sellPrice, levelFromXp, xpForLevel, MESSAGES, TICK_MS, type FightParams
+} from "./index";
+
+const gear = resolveLoadout(STARTER_LOADOUT);
+const pond = LOCATIONS[0]!;
+
+/** Простой «игрок»: тянет, пока натяжение ниже порога. Возвращает журнал нажатий. */
+function playBangBang(p: FightParams, threshold = 0.6): number[] {
+  const f = new Fight(p);
+  const toggles: number[] = [];
+  let pressed = false;
+  while (!f.state.done) {
+    const want = f.state.tension < threshold;
+    if (want !== pressed) { toggles.push(f.state.t); pressed = want; }
+    f.step(pressed);
+  }
+  return toggles;
+}
+
+describe("data", () => {
+  it("every spawn and bait refers to a known fish", () => {
+    for (const l of LOCATIONS) for (const s of l.spawns) expect(FISH_BY_ID[s.fishId]).toBeDefined();
+    for (const g of Object.values(GEAR_BY_ID)) if (g.slot === "bait") for (const id of Object.keys(g.attracts)) expect(FISH_BY_ID[id]).toBeDefined();
+  });
+  it("ru and en have the same keys", () => {
+    expect(Object.keys(MESSAGES.en).sort()).toEqual(Object.keys(MESSAGES.ru).sort());
+  });
+});
+
+describe("rollCast", () => {
+  it("is deterministic for a seed", () => {
+    expect(rollCast(42, pond, gear)).toEqual(rollCast(42, pond, gear));
+  });
+  it("produces fish from the location within weight range", () => {
+    for (let s = 1; s < 500; s++) {
+      const r = rollCast(s, pond, gear);
+      const f = FISH_BY_ID[r.fishId]!;
+      expect(pond.spawns.some((x) => x.fishId === r.fishId)).toBe(true);
+      expect(r.weightKg).toBeGreaterThanOrEqual(f.minKg - 0.001);
+      expect(r.weightKg).toBeLessThanOrEqual(f.maxKg + 0.001);
+    }
+  });
+});
+
+describe("fight", () => {
+  it("replay of the same toggles gives the same result", () => {
+    const p = fightParams(rollCast(7, pond, gear), pond, gear);
+    const toggles = playBangBang(p);
+    const a = simulateFight(p, toggles);
+    const b = simulateFight(p, toggles);
+    expect(a).toEqual(b);
+  });
+  it("holding the button all the time never lands a heavy fish", () => {
+    const p: FightParams = { seed: 1, weightKg: 1.5, power: 0.5, startDistance: 14, reelSpeed: 1.1, drag: 0.3, breakKg: 2, rodMaxKg: 1.5 };
+    expect(simulateFight(p, [0]).done).toBe("line_broke");
+  });
+  it("never pressing loses the fish", () => {
+    const p = fightParams(rollCast(3, pond, gear), pond, gear);
+    expect(simulateFight(p, []).done).not.toBe("landed");
+  });
+  it("a careful player lands most starter-pond fish with starter gear", () => {
+    let landed = 0, total = 0, ms = 0;
+    for (let s = 1; s <= 300; s++) {
+      const p = fightParams(rollCast(s, pond, gear), pond, gear);
+      const res = simulateFight(p, playBangBang(p));
+      total++;
+      if (res.done === "landed") { landed++; ms += res.t; }
+    }
+    const rate = landed / total;
+    console.log("land rate", rate.toFixed(2), "avg sec", (ms / landed / 1000).toFixed(1));
+    expect(rate).toBeGreaterThan(0.8);
+    expect(ms / landed).toBeLessThan(45_000);
+    expect(ms / landed).toBeGreaterThan(8_000);
+  });
+  it("validates toggles", () => {
+    expect(validToggles([0, 100, 250])).toBe(true);
+    expect(validToggles([100, 50])).toBe(false);
+    expect(validToggles([NaN])).toBe(false);
+    expect(validToggles("x")).toBe(false);
+    expect(TICK_MS).toBe(50);
+  });
+});
+
+describe("economy", () => {
+  it("saturation lowers price but never below 30%", () => {
+    const f = FISH[0]!;
+    expect(sellPrice(f, 1, 10)).toBeLessThan(sellPrice(f, 1, 0));
+    expect(sellPrice(f, 1, 1000)).toBeGreaterThanOrEqual(Math.floor(sellPrice(f, 1, 0) * 0.3));
+  });
+  it("levels are monotonic", () => {
+    expect(levelFromXp(0)).toBe(1);
+    expect(levelFromXp(xpForLevel(5))).toBe(5);
+    expect(levelFromXp(xpForLevel(5) - 1)).toBe(4);
+  });
+});
