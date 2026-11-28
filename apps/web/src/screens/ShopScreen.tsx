@@ -1,10 +1,12 @@
-import { Fragment } from "react";
-import { GEAR, SLOTS, type Gear, type MsgKey } from "@bite/shared";
+import { useState } from "react";
+import { GEAR, GEAR_BY_ID, SLOTS, type Gear, type Lang, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 
-function stats(g: Gear, t: (k: MsgKey) => string): string {
+type T = (k: MsgKey) => string;
+
+function stats(g: Gear, t: T): string {
   switch (g.slot) {
     case "rod": return `≤ ${g.maxKg} ${t("kg")}`;
     case "reel": return `×${g.reelSpeed}`;
@@ -13,52 +15,111 @@ function stats(g: Gear, t: (k: MsgKey) => string): string {
     case "bait": return `${g.pack} ${t("pcs")} · ${t(`for_${g.tackle}` as MsgKey)}${g.lure ? ` · ${t("lureNote")}` : ""}`;
   }
 }
-
 export { stats as gearStats };
 
+const KINDS: RodKind[] = ["float", "spin", "sea"];
+/** Удилища и приманки делятся на вкладки по виду, остальные снасти общие */
+const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" ? g.kind : g.slot === "bait" ? g.tackle : null);
+const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
+
+/** Характеристики для крупной карточки: подпись и значение */
+function facts(g: Gear, t: T): [string, string][] {
+  const kg = t("kg");
+  switch (g.slot) {
+    case "rod": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`]];
+    case "reel": return [[t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`]];
+    case "line": return [[t("f_break"), `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`]];
+    case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`]];
+    case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string]] : [])];
+  }
+}
+
+/** Магазин-витрина: сверху крупно выбранная снасть с кнопкой, ниже вся линейка. Покупка всегда с подтверждением. */
 export function ShopScreen({ state, t, run }: ScreenProps) {
-  const { lang, level, coins, pearls } = state.player;
+  const { lang, level, coins, pearls, loadout } = state.player;
+  const inHandsRod = GEAR_BY_ID[loadout.rod];
+  const [slot, setSlot] = useState<Slot>("rod");
+  const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
+  const [selId, setSelId] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Gear | null>(null);
+
+  const grouped = slot === "rod" || slot === "bait";
+  const items = GEAR.filter((g) => g.slot === slot && (!grouped || kindOf(g) === kind));
+  // Если ничего не выбрано, показываем лучшее из доступного по уровню
+  const sel = items.find((g) => g.id === selId) ?? [...items].reverse().find((g) => level >= g.minLevel && !g.premium) ?? items[0]!;
+  const priceText = (g: Gear) => (g.price === 0 ? t("free") : money(g.price, lang));
+  const qty = (g: Gear) => state.inventory[g.id] ?? 0;
+
+  const cta = (g: Gear) => {
+    const have = qty(g) > 0, isBait = g.slot === "bait";
+    const wallet = g.premium ? pearls : coins;
+    if (!isBait && loadout[g.slot] === g.id) return <span className="shop-cta done">{t("equipped")}</span>;
+    if (!isBait && have) return <button className="shop-cta ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>;
+    if (level < g.minLevel) return <span className="shop-cta locked">{t("needLevel")} {g.minLevel}</span>;
+    if (wallet < g.price) return <span className="shop-cta locked">{t("notEnough")} {money(g.price - wallet, lang)}</span>;
+    return <button className="shop-cta" onClick={() => setConfirm(g)}>{g.price === 0 ? `${t("buy")} · ${t("free")}` : `${t("buyFor")} ${money(g.price, lang)}`}</button>;
+  };
+  const stepNote = (g: Gear) => {
+    if (g.slot === "bait") return qty(g) > 0 ? `${priceText(g)} · ${t("owned").toLowerCase()} ${qty(g)}` : level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
+    if (loadout[g.slot] === g.id) return t("equipped");
+    if (qty(g) > 0) return t("bought");
+    return level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
+  };
+
   return (
-    <div className="list">
-      {SLOTS.map((slot) => (
-        <section key={slot}>
-          <h3>{t(`slot_${slot}` as MsgKey)}</h3>
-          {GEAR.filter((g) => g.slot === slot).map((g, i, all) => {
-            // Удилища и приманки идут группами по виду: поплавочные, спиннинг, морские
-            const group = g.slot === "rod" ? g.kind : g.slot === "bait" ? g.tackle : null;
-            const prev = all[i - 1];
-            const prevGroup = !prev ? null : prev.slot === "rod" ? prev.kind : prev.slot === "bait" ? prev.tackle : null;
-            const qty = state.inventory[g.id] ?? 0;
-            const isBait = g.slot === "bait";
-            const locked = level < g.minLevel;
-            const cant = g.premium ? pearls < g.price : coins < g.price;
-            return (
-              <Fragment key={g.id}>
-              {group && group !== prevGroup && <h4 className="subhead">{t(`kind_${group}` as MsgKey)}</h4>}
-              <div className="row">
-                <GearArt gear={g} />
-                <span className="grow">
-                  <b>{g.name[lang]}</b>{g.premium && <em className="pearl">{t("pearls")}</em>}
-                  <small>{stats(g, t)}{isBait && qty > 0 ? ` · ${t("owned")}: ${qty}` : ""}</small>
-                </span>
-                <span className="acts">
-                  {locked
-                    ? <span className="lock">{t("needLevel")} {g.minLevel}</span>
-                    : !isBait && qty > 0
-                      ? <span className="tagon">{t("owned")}</span>
-                      : (
-                        <button className={`mini ${g.premium ? "pearl" : "coin"}`} disabled={cant} onClick={() => run(() => api.buy(g.id))}>
-                          {g.price === 0 ? t("free") : g.price}
-                        </button>
-                      )}
-                </span>
-              </div>
-              </Fragment>
-            );
-          })}
-        </section>
-      ))}
+    <div className="shop">
+      <div className="shop-tabs five">
+        {SLOTS.map((s) => <button key={s} className={slot === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+      </div>
+      {grouped && (
+        <div className="shop-tabs sub">
+          {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}
+        </div>
+      )}
+
+      <article className="shop-hero" key={sel.id}>
+        <div className={`shop-art ${sel.slot === "rod" ? "" : "square"}`}><GearArt gear={sel} size={92} /></div>
+        <h3>{sel.name[lang]}{sel.premium && <em className="pearl">{t("pearls")}</em>}</h3>
+        <dl>
+          {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
+          {sel.slot === "bait" && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
+          <div><dt>{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>
+        </dl>
+        {cta(sel)}
+      </article>
+
+      <div className="shop-ladder">
+        {items.map((g) => (
+          <button key={g.id} className={`shop-step ${sel.id === g.id ? "sel" : ""} ${level < g.minLevel ? "locked" : ""} ${g.slot === "rod" ? "" : "side"}`} onClick={() => setSelId(g.id)}>
+            <GearArt gear={g} size={40} />
+            <span>{g.name[lang]}</span>
+            <small>{stepNote(g)}</small>
+          </button>
+        ))}
+      </div>
       <p className="tip">{t("premiumSoon")}</p>
+
+      {confirm && (() => {
+        const wallet = confirm.premium ? pearls : coins;
+        return (
+          <div className="shop-dim" onClick={() => setConfirm(null)}>
+            <div className="shop-confirm modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <h3>{t("buyQ")}</h3>
+              <div className={`shop-art ${confirm.slot === "rod" ? "" : "square"}`}><GearArt gear={confirm} size={72} /></div>
+              <b>{confirm.name[lang]}{confirm.slot === "bait" ? ` · ${confirm.pack} ${t("pcs")}` : ""}</b>
+              <dl>
+                <div><dt>{t("price")}</dt><dd className={`shop-price ${confirm.premium ? "pearl" : ""}`}>{priceText(confirm)}</dd></div>
+                <div><dt>{t(confirm.premium ? "pearlsLeft" : "coinsLeft")}</dt><dd>{money(wallet - confirm.price, lang)}</dd></div>
+              </dl>
+              <div className="shop-confirm-btns">
+                <button className="mini ghost" onClick={() => setConfirm(null)}>{t("cancel")}</button>
+                <button className="mini" onClick={async () => { const g = confirm; setConfirm(null); await run(() => api.buy(g.id)); }}>{t("buy")}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

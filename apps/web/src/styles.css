@@ -173,29 +173,25 @@ section > .row:first-of-type { border-top: 0; }
 
 .demo-grid figcaption small { display: block; font-weight: 400; color: var(--mute); }
 
-/* Демо магазина: /?demo=shop */
-.shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 390px)); gap: 20px; justify-content: center; }
-.shop-fig { margin: 0; }
-.shop-fig figcaption { font-size: 14px; font-weight: 600; padding: 8px 4px 0; }
-.shop-fig figcaption small { display: block; font-weight: 400; color: var(--mute); }
-.phone { position: relative; height: 760px; border-radius: 28px; overflow: hidden; border: 1px solid var(--glass-line); background: var(--bg); display: flex; flex-direction: column; user-select: none; }
-.shop-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 8px; font-size: 20px; }
-.shop-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 12px 10px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
-.shop-tabs button { padding: 9px 4px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--mute); }
+/* Магазин-витрина */
+.shop { padding: calc(var(--top-h) + 6px) 12px calc(var(--dock-h) + 8px + env(safe-area-inset-bottom)); display: grid; gap: 10px; align-content: start; }
+.shop-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); }
+.shop-tabs button { padding: 9px 2px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-tabs.five button { font-size: 12px; }
+.shop-tabs.sub { background: none; padding: 0; }
+.shop-tabs.sub button { background: rgba(255, 255, 255, .05); }
 .shop-tabs button.on { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
-.shop-scroll { flex: 1; overflow-y: auto; padding: 0 12px 16px; display: grid; gap: 10px; align-content: start; }
+.shop-art.square { display: grid; place-items: center; padding: 6px 0 2px; }
+.shop-step.side { grid-template-columns: 40px 1fr; column-gap: 8px; align-items: center; }
+.shop-step.side .gearart { grid-row: 1 / 3; }
+.shop-step.side small { grid-column: 2; }
+.shop-price.pearl { color: var(--pearl); }
+.shop-price.pearl::before { background: radial-gradient(circle at 35% 30%, #fff, #c9d3ff 55%, #7f8fe0); }
+.shop h3 em.pearl { font-style: normal; font-size: 12px; margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: var(--line); color: var(--pearl); vertical-align: middle; }
 .shop-price { color: #ffd98a; font-weight: 600; font-variant-numeric: tabular-nums; }
 .shop-price::before { content: ""; display: inline-block; width: 11px; height: 11px; margin: -2px 5px 0 0; vertical-align: middle; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a6, var(--gold) 60%, #b97a0a); }
 
-/* 1: карточки */
-.shop-card { background: var(--panel); border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; padding: 10px 12px 12px; display: grid; gap: 10px; }
-.shop-card.on { border-color: rgba(255, 255, 255, .45); }
-.shop-card.locked > .gearart, .shop-card.locked .shop-card-row > div:first-child { opacity: .45; }
-.shop-card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.shop-card-row small { display: block; color: var(--mute); font-size: 13px; }
-.shop-card-buy { display: flex; align-items: center; gap: 10px; flex: none; }
 
-/* 2: витрина */
 .shop-hero { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); border: 1px solid rgba(255, 255, 255, .16); border-radius: 22px; padding: 16px 14px 14px; display: grid; gap: 10px; }
 .shop-hero .gearart.wide { padding: 14px 10px; }
 .shop-hero h3 { margin: 2px 0 0; font-size: 19px; }
@@ -217,9 +213,8 @@ section > .row:first-of-type { border-top: 0; }
 .shop-step small { font-size: 12px; color: var(--mute); }
 
 /* Подтверждение покупки */
-.shop-dim { position: absolute; inset: 0; background: rgba(4, 8, 12, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: grid; z-index: 5; }
+.shop-dim { position: fixed; inset: 0; background: rgba(4, 8, 12, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: grid; z-index: 20; }
 .shop-confirm { background: #1a232c; border: 1px solid rgba(255, 255, 255, .16); padding: 18px 16px 16px; display: grid; gap: 12px; }
-.shop-confirm.sheet { align-self: end; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: 22px; }
 .shop-confirm.modal { align-self: center; margin: 0 18px; border-radius: 24px; }
 .shop-confirm h3 { margin: 0; font-size: 18px; }
 .shop-confirm-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 4px; }
