@@ -151,3 +151,6 @@ section > .row:first-of-type { border-top: 0; }
 .gearart img { width: 100%; height: 100%; object-fit: contain; }
 .gearart svg { width: 78%; height: 78%; }
 .row .grow { flex: 1; }
+.row:has(> .gearart.wide) { flex-wrap: wrap; }
+.gearart.wide { flex: 0 0 100%; height: 34px; padding: 4px 10px; background: linear-gradient(90deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03)); }
+.row:has(> .gearart.wide) .grow { flex: 1 1 0; }

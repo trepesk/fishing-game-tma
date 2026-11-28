@@ -6,7 +6,16 @@ import type { Gear } from "@bite/shared";
  * иначе рисунок строится кодом по типу снасти и её цветам (поле tint в данных).
  */
 export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
+  // Удилище длинное и тонкое: для него ищем сначала широкую картинку <id>.wide.png на всю строку
+  const [wide, setWide] = useState(gear.slot === "rod");
   const [noImg, setNoImg] = useState(false);
+  if (wide) {
+    return (
+      <span className="gearart wide">
+        <img src={`/gear/${gear.id}.wide.png`} alt="" draggable={false} onError={() => setWide(false)} />
+      </span>
+    );
+  }
   return (
     <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}>
       {noImg
