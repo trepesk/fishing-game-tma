@@ -130,16 +130,35 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
       </button>
 
       {pickLoc && idle && (
-        <div className="sheet">
+        <div className="locdialog">
+          <div className="lochead">
+            <h2>{t("chooseLocation")}</h2>
+            <button className="mini ghost" onClick={() => setPickLoc(false)}>{t("close")}</button>
+          </div>
           {LOCATIONS.map((l) => {
             const locked = state.player.level < l.minLevel;
             const paid = l.dailyFee === 0 || state.permits.includes(l.id);
+            const here = l.id === loc.id;
             return (
-              <button key={l.id} className={`row ${l.id === loc.id ? "on" : ""}`} disabled={locked}
-                onClick={async () => { setPickLoc(false); if (l.id !== loc.id) await run(() => api.location(l.id)); }}>
-                <span><b>{l.name[lang]}</b>{l.reserve && <em>{t("reserve")}</em>}<small>{l.description[lang]}</small></span>
-                <span className="num">{locked ? `${t("needLevel")} ${l.minLevel}` : paid ? "" : `${t("dailyFee")}: ${l.dailyFee}`}</span>
-              </button>
+              <article key={l.id} className={`loccard ${locked ? "locked" : ""} ${here ? "here" : ""}`}>
+                <div className="locimg" style={{ backgroundImage: `url(/locations/${l.id}.jpg)`, backgroundPositionY: `${Math.round((l.bgHorizon ?? 0.4) * 100)}%` }}>
+                  {l.reserve && <em>{t("reserve")}</em>}
+                </div>
+                <div className="locbody">
+                  <h3>{l.name[lang]}</h3>
+                  <p>{l.description[lang]}</p>
+                  <p className="locfish">{t("fishHere")}: {l.spawns.map((sp) => FISH_BY_ID[sp.fishId]!.name[lang]).join(", ")}</p>
+                  {here ? (
+                    <span className="tagon">{t("youAreHere")}</span>
+                  ) : locked ? (
+                    <span className="lock">{t("needLevel")} {l.minLevel}</span>
+                  ) : (
+                    <button className="mini" onClick={async () => { setPickLoc(false); await run(() => api.location(l.id)); }}>
+                      {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${l.dailyFee}`}
+                    </button>
+                  )}
+                </div>
+              </article>
             );
           })}
         </div>
