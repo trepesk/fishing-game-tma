@@ -5,5 +5,6 @@ export * from "./economy";
 export * from "./i18n";
 export * from "./data/fish";
 export * from "./data/locations";
+export * from "./data/rods";
 export * from "./data/gear";
 export * from "./tournament";

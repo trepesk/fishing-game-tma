@@ -65,7 +65,7 @@ export function App() {
 
   const props: ScreenProps = { state, setState, t, run };
   const p = state.player;
-  const errText: Record<string, MsgKey> = { no_bait: "noBait" };
+  const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", water_mismatch: "needSeaRod" };
 
   return (
     <div className="app">

@@ -10,7 +10,9 @@ export function sellPrice(fish: Fish, weightKg: number, soldTodaySameSpecies: nu
 }
 
 export function xpForCatch(fish: Fish, weightKg: number): number {
-  return Math.round(5 + 12 * weightKg * fish.rarity);
+  // Гиганты не должны давать уровень за одну рыбу: после 10 кг опыт растёт медленнее
+  const eff = weightKg <= 10 ? weightKg : 10 + 4 * Math.sqrt(weightKg - 10);
+  return Math.round(5 + 12 * eff * fish.rarity);
 }
 
 export const MAX_LEVEL = 100;

@@ -1,4 +1,4 @@
-import { GEAR, SLOTS, type MsgKey } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, SLOTS, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -7,6 +7,8 @@ import { gearStats } from "./ShopScreen";
 /** Рюкзак: всё, что есть у игрока, по слотам. Здесь выбирается, чем ловить. */
 export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
+  const rod = GEAR_BY_ID[loadout.rod];
+  const rodKind = rod?.slot === "rod" ? rod.kind : "float";
   return (
     <div className="list">
       {SLOTS.map((slot) => {
@@ -17,15 +19,19 @@ export function BagScreen({ state, t, run }: ScreenProps) {
             {owned.length === 0 && <div className="row"><span className="lock">{t("emptySlot")}</span></div>}
             {owned.map((g) => {
               const equipped = loadout[slot] === g.id;
+              // Приманка к другому виду удилища: поставить нельзя
+              const misfit = g.slot === "bait" && g.tackle !== rodKind;
               return (
-                <div className="row" key={g.id}>
+                <div className={`row ${misfit ? "misfit" : ""}`} key={g.id}>
                   <GearArt gear={g} />
                   <span className="grow">
                     <b>{g.name[lang]}</b>
                     <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
                   </span>
                   <span className="acts">
-                    {equipped
+                    {misfit
+                      ? <span className="lock">{t("wrongRodKind")}</span>
+                      : equipped
                       ? <span className="tagon">{t("equipped")}</span>
                       : <button className="mini ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>}
                   </span>

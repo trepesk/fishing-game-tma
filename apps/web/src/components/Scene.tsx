@@ -3,8 +3,10 @@ import { useEffect, useRef } from "react";
 export interface SceneView {
   /** idle: ничего в воде; float: поплавок; bite: поплавок ныряет; fight: рыба на леске */
   mode: "idle" | "float" | "bite" | "fight";
-  /** 0..1, насколько рыба далеко от берега (только в бою) */
+  /** 0..1, насколько рыба (в бою) или приманка без поплавка далеко от берега */
   far: number;
+  /** Без поплавка (спиннинг, море): леска уходит прямо в воду */
+  bare?: boolean;
   tension: number;
   surging: boolean;
 }
@@ -37,10 +39,14 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     let full: HTMLImageElement | null = null;
     let fullAt = 0;
     const timg = new Image();
+    // Нарисованный кодом фон показываем, только если картинки у локации нет совсем: иначе он мелькает при открытии
+    let missing = 0;
     timg.onload = () => { thumb = timg; };
+    timg.onerror = () => { missing++; };
     timg.src = `/locations/${locationId}.thumb.jpg`;
     const img = new Image();
     img.onload = () => { full = img; fullAt = performance.now(); };
+    img.onerror = () => { missing++; };
     img.src = `/locations/${locationId}.jpg`;
     const FADE_MS = 450;
     const rodImg = rodSource ?? null;
@@ -83,6 +89,8 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, 15, a0, a0 + 1.6); ctx.stroke();
         }
+      } else if (missing < 2) {
+        ctx.fillStyle = "#0e161e"; ctx.fillRect(0, 0, W, H);
       } else {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
@@ -158,6 +166,10 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           const k = Math.min(1, Math.max(0, v.far));
           fy = bottom - 14 - (bottom - 14 - horizon - 22) * k;
           fx = W * 0.45 + Math.sin(time * (v.surging ? 7 : 2.2)) * W * (v.surging ? 0.16 : 0.07);
+        } else if (v.bare) {
+          // Приманка без поплавка: точка входа лески в воду, у спиннинга она идёт к берегу
+          const k = Math.min(1, Math.max(0, v.far));
+          if (k > 0) { fy = bottom - 14 - (bottom - 14 - horizon - 22) * k; fx = W * 0.42; }
         } else if (v.mode === "bite") {
           fy += 9 + Math.sin(time * 22) * 4;
         } else {
@@ -165,7 +177,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         }
 
         // Леска: провисает, когда натяжение слабое
-        const sag = v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : 36;
+        const sag = v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : v.bare ? (v.mode === "bite" ? 4 : 16) : 36;
         ctx.strokeStyle = v.mode === "fight" && v.tension > 0.85 ? "#ffb3a6" : lineTint ?? "rgba(255,255,255,.85)";
         ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + fx) / 2, (tipY + fy) / 2 + sag, fx, fy); ctx.stroke();
@@ -178,6 +190,16 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           if (v.surging) {
             ctx.fillStyle = "rgba(255,255,255,.9)";
             for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(fx + Math.sin(time * 30 + i * 2) * 14, fy - 6 - ((time * 60 + i * 9) % 18), 2.2, 0, Math.PI * 2); ctx.fill(); }
+          }
+        } else if (v.bare) {
+          // Круги там, где леска входит в воду; при поклёвке всплеск
+          const hit = v.mode === "bite";
+          ctx.strokeStyle = hit ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.5)"; ctx.lineWidth = hit ? 2 : 1.4;
+          const r = hit ? 8 + ((time * 46) % 26) : 5 + ((time * 9) % 9);
+          ctx.beginPath(); ctx.ellipse(fx, fy, r, r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+          if (hit) {
+            ctx.fillStyle = "rgba(255,255,255,.9)";
+            for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(fx + Math.sin(time * 30 + i * 2) * 12, fy - 5 - ((time * 60 + i * 9) % 16), 2, 0, Math.PI * 2); ctx.fill(); }
           }
         } else {
           // Поплавок

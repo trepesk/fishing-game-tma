@@ -12,6 +12,7 @@ export const LOCATIONS: Location[] = [
     reserve: false,
     dailyFee: 0,
     castDistance: 14,
+    water: "fresh",
     bgHorizon: 0.48,
     regionId: "lakeland", mapX: 0.6, mapY: 0.74,
     spawns: [
@@ -33,6 +34,7 @@ export const LOCATIONS: Location[] = [
     reserve: true,
     dailyFee: 20,
     castDistance: 18,
+    water: "fresh",
     bgHorizon: 0.57,
     regionId: "lakeland", mapX: 0.3, mapY: 0.5,
     spawns: [
@@ -55,6 +57,7 @@ export const LOCATIONS: Location[] = [
     reserve: false,
     dailyFee: 60,
     castDistance: 24,
+    water: "fresh",
     bgHorizon: 0.62,
     regionId: "lakeland", mapX: 0.66, mapY: 0.24,
     bgFocusX: 0.42,
@@ -64,7 +67,58 @@ export const LOCATIONS: Location[] = [
       { fishId: "carp", weight: 14 },
       { fishId: "tench", weight: 12 },
       { fishId: "pike", weight: 6 },
-      { fishId: "eel", weight: 2 }
+      { fishId: "perch", weight: 8 },
+      { fishId: "zander", weight: 6 },
+      { fishId: "eel", weight: 2 },
+      { fishId: "catfish", weight: 1 }
+    ]
+  },
+  {
+    id: "stone_cape",
+    name: { ru: "Каменный мыс", en: "Stone Cape" },
+    description: {
+      ru: "Скалистый берег открытого моря. Нужно морское удилище.",
+      en: "A rocky shore on the open sea. A sea rod is required."
+    },
+    minLevel: 30,
+    reserve: false,
+    dailyFee: 150,
+    castDistance: 36,
+    water: "sea",
+    bgHorizon: 0.42,
+    regionId: "seaside", mapX: 0.36, mapY: 0.62,
+    spawns: [
+      { fishId: "horse_mackerel", weight: 30 },
+      { fishId: "mullet", weight: 24 },
+      { fishId: "mackerel", weight: 20 },
+      { fishId: "garfish", weight: 14 },
+      { fishId: "flounder", weight: 14 },
+      { fishId: "sea_bass", weight: 8 },
+      { fishId: "bluefish", weight: 6 },
+      { fishId: "cod", weight: 6 }
+    ]
+  },
+  {
+    id: "open_sea",
+    name: { ru: "Открытое море", en: "Open Sea" },
+    description: {
+      ru: "Выход на катере за горизонт. Тунец, меч-рыба и марлин.",
+      en: "A boat trip beyond the horizon. Tuna, swordfish and marlin."
+    },
+    minLevel: 60,
+    reserve: false,
+    dailyFee: 1500,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.4,
+    regionId: "seaside", mapX: 0.7, mapY: 0.3,
+    spawns: [
+      { fishId: "cod", weight: 24 },
+      { fishId: "bluefish", weight: 20 },
+      { fishId: "mackerel", weight: 16 },
+      { fishId: "tuna", weight: 12 },
+      { fishId: "swordfish", weight: 5 },
+      { fishId: "marlin", weight: 3 }
     ]
   }
 ];
@@ -73,5 +127,6 @@ export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCAT
 
 /** Регионы карты мира. Новый регион: добавить сюда и указать его regionId у локаций. Картинка карты: apps/web/public/maps/<id>.jpg */
 export const REGIONS: Region[] = [
-  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" } }
+  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" } },
+  { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" } }
 ];

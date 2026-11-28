@@ -1,8 +1,8 @@
 import { randomInt } from "node:crypto";
 import {
-  FISH_BY_ID, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
+  FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  countsForScore, fightParams, gearAllowed, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, validToggles, xpForCatch, xpForLevel,
+  countsForScore, fightParams, gearAllowed, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -106,6 +106,14 @@ export async function equip(db: Db, id: number, gearId: unknown): Promise<void> 
   const inv = await inventoryOf(db, id);
   if (!inv[g.id]) throw new GameError("not_owned");
   const loadout = { ...p.loadout, [g.slot]: g.id };
+  // Сменили вид удилища: ставим подходящую приманку из рюкзака, если прежняя к нему не идёт
+  if (g.slot === "rod") {
+    const cur = GEAR_BY_ID[loadout.bait];
+    if (cur?.slot !== "bait" || cur.tackle !== g.kind) {
+      const fit = GEAR.find((x) => x.slot === "bait" && x.tackle === g.kind && inv[x.id]);
+      if (fit) loadout.bait = fit.id;
+    }
+  }
   await db.query("UPDATE players SET loadout = $2 WHERE id = $1", [id, JSON.stringify(loadout)]);
 }
 
@@ -157,6 +165,8 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   const kit = tour?.rules.gear === "kit" ? tour.rules.kit! : null;
   const loadout = kit ?? p.loadout;
   const gear = resolveLoadout(loadout);
+  const problem = tackleProblem(gear.rod, gear.bait, loc);
+  if (problem) throw new GameError(problem);
   const inv = await inventoryOf(db, id);
   let baitLeft: number | null = null;
   if (!kit) {
@@ -165,11 +175,15 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
     if (tour && !gearAllowed(tour.rules, loadout)) throw new GameError("premium_not_allowed");
   }
 
-  // Одновременно только один заброс; своя наживка тратится на каждый, выданная турниром нет
+  // Одновременно только один заброс; своя наживка тратится на каждый, выданная турниром нет.
+  // Искусственная приманка на заброс не тратится: она теряется только при обрыве лески.
   await db.query("UPDATE casts SET status = 'lost' WHERE player_id = $1 AND status IN ('waiting', 'fighting')", [id]);
   if (!kit) {
-    await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2", [id, loadout.bait]);
-    baitLeft = inv[loadout.bait]! - 1;
+    baitLeft = inv[loadout.bait]!;
+    if (!gear.bait.lure) {
+      await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2", [id, loadout.bait]);
+      baitLeft -= 1;
+    }
   }
   const seed = randomInt(1, 2 ** 31 - 1);
   const row = (await db.query(
@@ -178,7 +192,8 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   )).rows[0];
   const roll = rollCast(seed, loc, gear);
   // Клиенту отдаём только время поклёвки; вид и вес остаются на сервере до подсечки
-  return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, hookWindowMs: HOOK_WINDOW_MS, baitLeft };
+  if (roll.noBite) await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
+  return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, noBite: roll.noBite, hookWindowMs: HOOK_WINDOW_MS, baitLeft };
 }
 
 async function loadCast(db: Db, id: number, castId: unknown, status: string) {
@@ -212,6 +227,12 @@ export async function hook(db: Db, id: number, castId: unknown) {
   return { ok: true as const, fight: fightParams(roll, loc, gear) };
 }
 
+async function castUsesKit(db: Db, tournamentId: unknown): Promise<boolean> {
+  if (tournamentId == null) return false;
+  const tr = (await db.query("SELECT rules FROM tournaments WHERE id = $1", [tournamentId])).rows[0];
+  return (tr?.rules as TournamentRules | undefined)?.gear === "kit";
+}
+
 export async function finishFight(db: Db, id: number, castId: unknown, toggles: unknown) {
   if (!validToggles(toggles)) throw new GameError("bad_toggles");
   const p = await lockPlayer(db, id);
@@ -221,6 +242,10 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   const timingOk = real >= result.t - FIGHT_EARLY_GRACE_MS && real <= result.t + FIGHT_LATE_GRACE_MS;
   if (result.done !== "landed" || !timingOk) {
     await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
+    // Оборвали леску: искусственная приманка осталась в воде. Выданную турниром не считаем.
+    if (result.done === "line_broke" && gear.bait.lure && !(await castUsesKit(db, row.tournament_id))) {
+      await db.query("UPDATE inventory SET qty = GREATEST(qty - 1, 0) WHERE player_id = $1 AND gear_id = $2", [id, gear.bait.id]);
+    }
     return { outcome: result.done === "landed" ? ("rejected" as const) : result.done! };
   }
   const fish = FISH_BY_ID[roll.fishId]!;

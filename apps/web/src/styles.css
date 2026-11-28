@@ -156,6 +156,8 @@ section > .row:first-of-type { border-top: 0; }
 .rodsdemo header p { margin: 0 0 10px; color: var(--mute); font-size: 14px; }
 .demo-list { padding: 0; }
 .demo-row { flex-wrap: wrap; }
+.subhead { margin: 14px 2px 2px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #ffd98a; }
+.row.misfit > :not(.acts) { opacity: .45; }
 .demo-row .demo-en { color: #b9c7d6; font-style: italic; }
 .demo-note { margin: -4px 4px 10px; color: var(--mute); font-size: 13px; }
 .demo-price { font-size: 13px; font-weight: 600; color: #ffd98a; white-space: nowrap; }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
-  sellPrice, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -110,5 +110,64 @@ describe("economy", () => {
     expect(levelFromXp(0)).toBe(1);
     expect(levelFromXp(xpForLevel(5))).toBe(5);
     expect(levelFromXp(xpForLevel(5) - 1)).toBe(4);
+  });
+});
+
+describe("tackle kinds", () => {
+  const bait = (id: string) => { const g = GEAR_BY_ID[id]!; if (g.slot !== "bait") throw new Error(id); return g; };
+  const rod = (id: string) => RODS.find((r) => r.id === id)!;
+
+  it("has 35 coin rods: 15 float, 10 spinning, 10 sea, with unique ids and both names", () => {
+    const coin = RODS.filter((r) => !r.premium);
+    expect(coin.filter((r) => r.kind === "float")).toHaveLength(15);
+    expect(coin.filter((r) => r.kind === "spin")).toHaveLength(10);
+    expect(coin.filter((r) => r.kind === "sea")).toHaveLength(10);
+    expect(new Set(GEAR.map((g) => g.id)).size).toBe(GEAR.length);
+    for (const g of GEAR) { expect(g.name.ru).toBeTruthy(); expect(g.name.en).toBeTruthy(); }
+  });
+
+  it("bait must match the rod kind and the rod must match the water", () => {
+    const pondLoc = LOCATION_BY_ID.reed_pond!, sea = LOCATION_BY_ID.stone_cape!;
+    expect(tackleProblem(rod("rod_hazel"), bait("bait_worm"), pondLoc)).toBeNull();
+    expect(tackleProblem(rod("rod_hazel"), bait("lure_spinner"), pondLoc)).toBe("bait_mismatch");
+    expect(tackleProblem(rod("spin_start"), bait("bait_worm"), pondLoc)).toBe("bait_mismatch");
+    expect(tackleProblem(rod("spin_start"), bait("lure_spinner"), pondLoc)).toBeNull();
+    expect(tackleProblem(rod("rod_hazel"), bait("bait_worm"), sea)).toBe("water_mismatch");
+    expect(tackleProblem(rod("sea_pier"), bait("bait_shrimp"), pondLoc)).toBe("water_mismatch");
+    expect(tackleProblem(rod("sea_pier"), bait("bait_shrimp"), sea)).toBeNull();
+  });
+
+  it("every bait attracts only known fish, and every location is fishable with some bait of a fitting kind", () => {
+    for (const g of GEAR) if (g.slot === "bait") for (const id of Object.keys(g.attracts)) expect(FISH_BY_ID[id], `${g.id}:${id}`).toBeTruthy();
+    for (const loc of LOCATIONS) {
+      const kinds = loc.water === "sea" ? ["sea"] : ["float", "spin"];
+      const ok = GEAR.some((g) => g.slot === "bait" && kinds.includes(g.tackle) && loc.spawns.some((s) => (g.attracts[s.fishId] ?? 0) > 0));
+      expect(ok, loc.id).toBe(true);
+    }
+  });
+
+  it("fish only bite on bait that attracts them", () => {
+    const corn = resolveLoadout({ ...STARTER_LOADOUT, bait: "bait_corn" });
+    const allowed = new Set(Object.keys(corn.bait.attracts));
+    for (let s = 1; s <= 300; s++) {
+      const r = rollCast(s, pond, corn);
+      if (!r.noBite) expect(allowed.has(r.fishId)).toBe(true);
+    }
+    // живец в пруду берёт только окунь; в протоке на кукурузу не берёт никто
+    const creek = LOCATION_BY_ID.alder_creek!;
+    for (let s = 1; s <= 50; s++) expect(rollCast(s, creek, corn).noBite).toBe(true);
+  });
+
+  it("spinning: some retrieves are empty, bites come during the retrieve", () => {
+    const spin = resolveLoadout({ ...STARTER_LOADOUT, rod: "spin_start", bait: "lure_spinner" });
+    const creek = LOCATION_BY_ID.alder_creek!;
+    let empty = 0;
+    for (let s = 1; s <= 400; s++) {
+      const r = rollCast(s, creek, spin);
+      if (r.noBite) empty++;
+      else expect(r.biteDelayMs).toBeLessThan(spinRetrieveMs(creek));
+    }
+    expect(empty).toBeGreaterThan(400 * 0.25);
+    expect(empty).toBeLessThan(400 * 0.45);
   });
 });

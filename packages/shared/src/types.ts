@@ -44,6 +44,8 @@ export interface Location {
   mapY: number;
   /** Дистанция заброса, м */
   castDistance: number;
+  /** Вода: пресная или море. В море ловят только морским удилищем, в пресной воде поплавочным и спиннингом. */
+  water: Water;
 }
 
 export interface Region {
@@ -97,13 +99,21 @@ export interface RodLook {
   tip?: string;
 }
 
-export interface Rod extends GearBase { slot: "rod"; maxKg: number; look: RodLook }
+/** Вид удилища: поплавочное, спиннинг, морское */
+export type RodKind = "float" | "spin" | "sea";
+export type Water = "fresh" | "sea";
+
+export interface Rod extends GearBase { slot: "rod"; kind: RodKind; maxKg: number; look: RodLook }
 export interface Reel extends GearBase { slot: "reel"; reelSpeed: number; drag: number }
 export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number }
 export interface Hook extends GearBase { slot: "hook"; minKg: number; maxKg: number }
 export interface Bait extends GearBase {
   slot: "bait";
-  /** Множители шанса по видам рыбы */
+  /** К какому виду удилища подходит: на поплавок не поставить блесну, на спиннинг червя */
+  tackle: RodKind;
+  /** Искусственная приманка: не тратится на заброс, теряется только при обрыве лески */
+  lure?: boolean;
+  /** Множители шанса по видам рыбы. Рыба, которой нет в списке, на эту приманку не клюёт. */
   attracts: Record<string, number>;
   /** Сколько штук в пачке */
   pack: number;

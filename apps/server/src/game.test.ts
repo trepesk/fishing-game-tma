@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { Fight, type FightParams } from "@bite/shared";
+import { Fight, GEAR_BY_ID, type FightParams } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -167,3 +167,41 @@ describe("api", () => {
     expect((await api("POST", "/api/lang", { lang: "de" })).json.error).toBe("bad_lang");
   });
 });
+
+describe("tackle kinds", () => {
+  const give = (gearId: string) => pool.query(
+    "INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, 1) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = 1", [UID, gearId]);
+
+  it("a spinning rod refuses natural bait, takes a lure and does not spend it on a cast", async () => {
+    await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
+    await pool.query("UPDATE players SET location_id = 'reed_pond' WHERE id = $1", [UID]);
+    await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id LIKE 'lure_%'", [UID]);
+    await give("spin_start");
+    const e = await api("POST", "/api/equip", { gearId: "spin_start" });
+    expect(GEAR_KIND(e.json.state.player.loadout.bait)).toBe("float");
+    expect((await api("POST", "/api/cast")).json.error).toBe("bait_mismatch");
+
+    await give("lure_spinner");
+    await api("POST", "/api/equip", { gearId: "lure_spinner" });
+    const c = await api("POST", "/api/cast");
+    expect(c.status).toBe(200);
+    expect(typeof c.json.result.noBite).toBe("boolean");
+    expect(c.json.state.inventory.lure_spinner).toBe(1);
+
+    // вернули поплавочное удилище: приманка сама сменилась на подходящую
+    await give("bait_worm");
+    const back = await api("POST", "/api/equip", { gearId: "rod_hazel" });
+    expect(GEAR_KIND(back.json.state.player.loadout.bait)).toBe("float");
+  });
+
+  it("the sea needs a sea rod", async () => {
+    await pool.query("UPDATE players SET location_id = 'stone_cape', xp = 10000000 WHERE id = $1", [UID]);
+    expect((await api("POST", "/api/cast")).json.error).toBe("water_mismatch");
+    await pool.query("UPDATE players SET location_id = 'reed_pond', xp = 0 WHERE id = $1", [UID]);
+  });
+});
+
+function GEAR_KIND(baitId: string): string {
+  const g = GEAR_BY_ID[baitId]!;
+  return g.slot === "bait" ? g.tackle : "";
+}

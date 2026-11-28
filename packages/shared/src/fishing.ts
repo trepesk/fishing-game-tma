@@ -3,6 +3,17 @@ import { GEAR_BY_ID } from "./data/gear";
 import { rng, pickWeighted } from "./rng";
 import type { Bait, Hook, Line, Loadout, Location, Reel, Rod } from "./types";
 
+/**
+ * Подходит ли снасть: приманка должна быть для этого вида удилища, а удилище для этой воды.
+ * Морское удилище ловит только в море, поплавочное и спиннинг только в пресной воде.
+ */
+export type TackleProblem = "bait_mismatch" | "water_mismatch";
+export function tackleProblem(rod: Rod, bait: Bait, loc: Location): TackleProblem | null {
+  if ((rod.kind === "sea") !== (loc.water === "sea")) return "water_mismatch";
+  if (bait.tackle !== rod.kind) return "bait_mismatch";
+  return null;
+}
+
 export interface ResolvedGear {
   rod: Rod;
   reel: Reel;
@@ -31,9 +42,20 @@ export const HOOK_WINDOW_MS = 1200;
 /** Минимальная реакция человека, мс: быстрее считаем ботом/угадыванием */
 export const MIN_REACTION_MS = 120;
 
+/** Сколько длится проводка спиннингом от заброса до берега, мс */
+export function spinRetrieveMs(loc: Location): number {
+  return Math.round(6000 + loc.castDistance * 150);
+}
+
+/** Доля пустых проводок у спиннинга: хищник берёт не на каждом забросе */
+export const SPIN_EMPTY_CHANCE = 0.35;
+
 export interface CastRoll {
+  /** Поклёвки не будет: пустая проводка спиннингом или рыба здесь на эту приманку не берёт */
+  noBite: boolean;
   fishId: string;
   weightKg: number;
+  /** Когда клюнет, а если поклёвки нет, то когда заброс заканчивается впустую */
   biteDelayMs: number;
   fightSeed: number;
 }
@@ -46,7 +68,7 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastR
     (s) => {
       const f = FISH_BY_ID[s.fishId];
       if (!f) return 0;
-      const baitMul = gear.bait.attracts[s.fishId] ?? 0.4;
+      const baitMul = gear.bait.attracts[s.fishId] ?? 0;
       // Заметная леска отпугивает осторожную редкую рыбу
       const shy = 1 - gear.line.visibility * 0.12 * (f.rarity - 1);
       // Крючок слишком мал для этой рыбы
@@ -55,12 +77,17 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastR
     },
     r()
   );
-  const fish = FISH_BY_ID[spawn!.fishId]!;
-  const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(r(), 2.4);
+  const spin = gear.rod.kind === "spin";
+  const rw = r(), rd = r(), rs = r(), re = r();
+  // Спиннинг: проводка идёт несколько секунд, рыба берёт где-то на ней. Остальные ждут поклёвку дольше.
+  const waitMs = spin ? spinRetrieveMs(loc) : Math.round(14000 * (1 + gear.line.visibility * 0.3));
+  if (!spawn || (spin && re < SPIN_EMPTY_CHANCE)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: waitMs, fightSeed: 0 };
+  const fish = FISH_BY_ID[spawn.fishId]!;
+  const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4);
   const weightKg = Math.round(w * 1000) / 1000;
-  const biteDelayMs = Math.round((2500 + r() * 9000) * (1 + gear.line.visibility * 0.3));
-  const fightSeed = Math.floor(r() * 2 ** 31);
-  return { fishId: fish.id, weightKg, biteDelayMs, fightSeed };
+  const biteDelayMs = spin ? Math.round(1500 + rd * (waitMs - 2500)) : Math.round((2500 + rd * 9000) * (1 + gear.line.visibility * 0.3));
+  const fightSeed = Math.floor(rs * 2 ** 31);
+  return { noBite: false, fishId: fish.id, weightKg, biteDelayMs, fightSeed };
 }
 
 export interface FightParams {

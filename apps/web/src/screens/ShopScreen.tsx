@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { GEAR, SLOTS, type Gear, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
@@ -9,7 +10,7 @@ function stats(g: Gear, t: (k: MsgKey) => string): string {
     case "reel": return `×${g.reelSpeed}`;
     case "line": return `${g.breakKg} ${t("kg")}`;
     case "hook": return `${g.minKg}–${g.maxKg} ${t("kg")}`;
-    case "bait": return `${g.pack} ${t("pcs")}`;
+    case "bait": return `${g.pack} ${t("pcs")} · ${t(`for_${g.tackle}` as MsgKey)}${g.lure ? ` · ${t("lureNote")}` : ""}`;
   }
 }
 
@@ -22,13 +23,19 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
       {SLOTS.map((slot) => (
         <section key={slot}>
           <h3>{t(`slot_${slot}` as MsgKey)}</h3>
-          {GEAR.filter((g) => g.slot === slot).map((g) => {
+          {GEAR.filter((g) => g.slot === slot).map((g, i, all) => {
+            // Удилища и приманки идут группами по виду: поплавочные, спиннинг, морские
+            const group = g.slot === "rod" ? g.kind : g.slot === "bait" ? g.tackle : null;
+            const prev = all[i - 1];
+            const prevGroup = !prev ? null : prev.slot === "rod" ? prev.kind : prev.slot === "bait" ? prev.tackle : null;
             const qty = state.inventory[g.id] ?? 0;
             const isBait = g.slot === "bait";
             const locked = level < g.minLevel;
             const cant = g.premium ? pearls < g.price : coins < g.price;
             return (
-              <div className="row" key={g.id}>
+              <Fragment key={g.id}>
+              {group && group !== prevGroup && <h4 className="subhead">{t(`kind_${group}` as MsgKey)}</h4>}
+              <div className="row">
                 <GearArt gear={g} />
                 <span className="grow">
                   <b>{g.name[lang]}</b>{g.premium && <em className="pearl">{t("pearls")}</em>}
@@ -46,6 +53,7 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
                       )}
                 </span>
               </div>
+              </Fragment>
             );
           })}
         </section>

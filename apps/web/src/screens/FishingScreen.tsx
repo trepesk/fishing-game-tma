@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } from "@bite/shared";
+import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { formatLeft, formatScore } from "./TournamentsScreen";
@@ -38,6 +38,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   const view = useRef<SceneView>({ mode: "idle", far: 0, tension: 0, surging: false });
   const castId = useRef("");
+  /** Заброс без поклёвки и зажата ли кнопка проводки (спиннинг) */
+  const noBite = useRef(false);
+  const holding = useRef(false);
   const timers = useRef<number[]>([]);
   const fight = useRef<{ f: Fight; start: number; toggles: number[]; cur: { i: number }; pressed: boolean } | null>(null);
   const phaseRef = useRef<Phase>("idle");
@@ -66,9 +69,24 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       return go("idle");
     }
     castId.current = res.castId;
-    view.current = { mode: "float", far: 0, tension: 0, surging: false };
+    noBite.current = res.noBite;
+    holding.current = false;
+    view.current = { mode: "float", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false };
     go("waiting");
+    if (kind === "spin") {
+      // Проводка: приманка идёт к берегу, пока зажата кнопка
+      const total = spinRetrieveMs(loc);
+      const id = window.setInterval(() => {
+        if (phaseRef.current !== "waiting") return clearInterval(id);
+        if (holding.current) view.current.far = Math.max(0.06, view.current.far - 50 / total);
+      }, 50);
+      timers.current.push(id);
+    }
     timers.current.push(window.setTimeout(() => {
+      if (res.noBite) return end({ key: kind === "spin" ? "emptyRetrieve" : "noBiteHere" });
+      // Спиннинг: рыба бьёт только по приманке, которую ведут
+      if (kind === "spin" && !holding.current) return end({ key: "spinIdle" });
+      holding.current = false;
       view.current.mode = "bite";
       haptic.bite();
       go("bite");
@@ -80,6 +98,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const strike = async () => {
     if (phaseRef.current !== "waiting" && phaseRef.current !== "bite") return;
     clearTimers();
+    // Поклёвки в этом забросе не будет: подсечка впустую, сервер заброс уже закрыл
+    if (noBite.current) return end({ key: "tooEarly" });
     go("hooking");
     const res = await run(() => api.hook(castId.current));
     if (!res) return end({ key: "error" });
@@ -98,6 +118,20 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     s.toggles.push(Math.max(Math.round(performance.now() - s.start), s.f.state.t));
     if (down) haptic.tap();
   };
+
+  // Проводка спиннингом: кнопку можно отпустить где угодно
+  useEffect(() => {
+    if (phase !== "waiting") return;
+    const up = () => { holding.current = false; };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("blur", up);
+    return () => {
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("blur", up);
+    };
+  }, [phase]);
 
   // Игровой цикл боя
   useEffect(() => {
@@ -146,12 +180,16 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const kit = tour?.rules.gear === "kit";
   // Что в руках: в турнире с выданным комплектом это снасть турнира
   const inHands = kit ? tour!.rules.kit! : state.player.loadout;
-  const bait = state.player.loadout.bait;
-  const baitLeft = kit ? Infinity : state.inventory[bait] ?? 0;
+  const baitLeft = kit ? Infinity : state.inventory[inHands.bait] ?? 0;
   const idle = phase === "idle" || phase === "result";
   const fighting = phase === "fighting" || phase === "finishing";
 
   const rodGear = GEAR_BY_ID[inHands.rod];
+  const baitGear = GEAR_BY_ID[inHands.bait];
+  const kind = rodGear?.slot === "rod" ? rodGear.kind : "float";
+  // Снасть не подходит к приманке или к воде: забросить нельзя, объясняем почему
+  const problem = rodGear?.slot === "rod" && baitGear?.slot === "bait" ? tackleProblem(rodGear, baitGear, loc) : null;
+  const problemText = problem === "bait_mismatch" ? t("baitMismatch") : problem === "water_mismatch" ? t(loc.water === "sea" ? "needSeaRod" : "needFreshRod") : null;
   const rodSource = useMemo(() => (rodGear?.slot === "rod" ? renderRod(rodGear.look, true) : undefined), [rodGear]);
 
   return (
@@ -190,12 +228,15 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
             {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}
           </div>
         ) : (
-          <p className="hint">{phase === "waiting" ? t("waiting") : phase === "bite" ? t("bite") : kit ? t("tGear_kit") : `${t("slot_bait")}: ${baitLeft} ${t("pcs")}`}</p>
+          <p className="hint">{phase === "waiting" ? t(kind === "spin" ? "spinHint" : kind === "sea" ? "seaWaiting" : "waiting") : phase === "bite" ? t(kind === "spin" ? "spinStrike" : "bite") : problemText ?? (kit ? t("tGear_kit") : `${baitGear?.name[lang] ?? t("slot_bait")}: ${baitLeft} ${t("pcs")}`)}</p>
         )}
 
-        {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
+        {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
         {phase === "casting" && <button className="big" disabled>…</button>}
-        {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
+        {phase === "waiting" && kind === "spin" && (
+          <button className="big reel" onPointerDown={(e) => { e.preventDefault(); holding.current = true; haptic.tap(); }} onContextMenu={(e) => e.preventDefault()}>{t("retrieve")}</button>
+        )}
+        {((phase === "waiting" && kind !== "spin") || phase === "bite" || phase === "hooking") && (
           <button className={`big ${phase === "bite" ? "alert" : ""}`} disabled={phase === "hooking"} onPointerDown={() => void strike()}>{t("hookIt")}</button>
         )}
         {fighting && (

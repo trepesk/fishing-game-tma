@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FISH_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, type Lang, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 
 interface Props {
@@ -63,6 +63,11 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
             <div className="locbody">
               <h3>{sel.name[lang]}</h3>
               <p>{sel.description[lang]}</p>
+              {(() => {
+                const rod = GEAR_BY_ID[state.player.loadout.rod];
+                const sea = rod?.slot === "rod" && rod.kind === "sea";
+                return sea !== (sel.water === "sea") ? <p className="lock">{t(sel.water === "sea" ? "needSeaRod" : "needFreshRod")}</p> : null;
+              })()}
               <p className="locfish">{t("fishHere")}: {sel.spawns.map((sp) => FISH_BY_ID[sp.fishId]!.name[lang]).join(", ")}</p>
               {here ? (
                 <span className="tagon">{t("youAreHere")}</span>
