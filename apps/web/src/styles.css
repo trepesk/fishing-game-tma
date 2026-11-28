@@ -146,3 +146,8 @@ section > .row:first-of-type { border-top: 0; }
 @keyframes mapin { from { opacity: 0; } }
 .mapart { opacity: 0; transition: opacity .45s ease; }
 @media (prefers-reduced-motion: reduce) { .spotcard, .worldmap { animation: none; } .fadeimg img { transition: none; } }
+.gearart { flex: none; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); overflow: hidden; }
+.gearart.premium { border-color: rgba(185, 199, 255, .55); background: rgba(185, 199, 255, .12); }
+.gearart img { width: 100%; height: 100%; object-fit: contain; }
+.gearart svg { width: 78%; height: 78%; }
+.row .grow { flex: 1; }

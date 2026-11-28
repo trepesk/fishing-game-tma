@@ -58,6 +58,8 @@ interface GearBase {
   price: number;
   premium: boolean;
   minLevel: number;
+  /** Цвета рисунка снасти: основной и акцент. По ним же красится удилище в сцене. */
+  tint?: [string, string];
 }
 
 export interface Rod extends GearBase { slot: "rod"; maxKg: number }

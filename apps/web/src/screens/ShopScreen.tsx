@@ -1,6 +1,7 @@
 import { GEAR, SLOTS, type Gear, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
+import { GearArt } from "../components/GearArt";
 
 function stats(g: Gear, t: (k: MsgKey) => string): string {
   switch (g.slot) {
@@ -28,7 +29,8 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
             const cant = g.premium ? pearls < g.price : coins < g.price;
             return (
               <div className="row" key={g.id}>
-                <span>
+                <GearArt gear={g} />
+                <span className="grow">
                   <b>{g.name[lang]}</b>{g.premium && <em className="pearl">{t("pearls")}</em>}
                   <small>{stats(g, t)}{isBait && qty > 0 ? ` · ${t("owned")}: ${qty}` : ""}</small>
                 </span>

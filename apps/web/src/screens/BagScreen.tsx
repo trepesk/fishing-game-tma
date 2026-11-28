@@ -1,6 +1,7 @@
 import { GEAR, SLOTS, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
+import { GearArt } from "../components/GearArt";
 import { gearStats } from "./ShopScreen";
 
 /** Рюкзак: всё, что есть у игрока, по слотам. Здесь выбирается, чем ловить. */
@@ -18,7 +19,8 @@ export function BagScreen({ state, t, run }: ScreenProps) {
               const equipped = loadout[slot] === g.id;
               return (
                 <div className="row" key={g.id}>
-                  <span>
+                  <GearArt gear={g} />
+                  <span className="grow">
                     <b>{g.name[lang]}</b>
                     <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
                   </span>
