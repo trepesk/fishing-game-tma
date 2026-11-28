@@ -87,10 +87,12 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
       }
 
       // Удилище из правого нижнего угла
-      const bend = v.mode === "fight" ? Math.min(1, v.tension) * 34 : v.mode === "bite" ? 10 : 0;
-      const tipX = W * 0.56 - bend * 0.5, tipY = horizon - H * 0.09 + bend;
+      // В бою удилище поднимается тем выше, чем сильнее тянет игрок, и выгибается дугой; при поклёвке кончик клюёт вниз
+      const pull = v.mode === "fight" ? Math.min(1, v.tension) : 0;
+      const dip = v.mode === "bite" ? 10 : 0;
+      const tipX = W * 0.56 + pull * W * 0.07 - dip * 0.5, tipY = horizon - H * 0.09 - pull * H * 0.13 + dip;
       ctx.strokeStyle = "#3b2a1c"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(W + 6, bottom + 30); ctx.quadraticCurveTo(W * 0.8, tipY + (bottom - tipY) * 0.25, tipX, tipY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W + 6, bottom + 30); ctx.quadraticCurveTo(W * (0.8 + pull * 0.08), tipY + (bottom - tipY) * (0.25 - pull * 0.2), tipX, tipY); ctx.stroke();
 
       if (v.mode !== "idle") {
         let fx = W * 0.34, fy = horizon + (bottom - horizon) * 0.5;
