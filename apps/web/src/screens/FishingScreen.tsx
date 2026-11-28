@@ -63,18 +63,22 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   const cast = async () => {
     setResult(null);
+    // Анимация заброса начинается сразу по нажатию, ответ сервера её не ждёт
+    const castAt = performance.now();
+    view.current = { mode: "idle", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false, castAt };
     go("casting");
     const res = await run(() => api.cast(tour?.id));
     if (!res) {
       // Турнир мог закончиться, пока игрок был на экране
       if (tour && Date.parse(tour.endsAt) <= Date.now() + 2000) setTour(null);
+      view.current = { mode: "idle", far: 0, tension: 0, surging: false };
       return go("idle");
     }
     castId.current = res.castId;
     noBite.current = res.noBite;
     holding.current = false;
     setTouched(false);
-    view.current = { mode: "float", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false };
+    view.current = { mode: "float", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false, castAt };
     go("waiting");
     if (kind === "spin") {
       // Проводка: приманка идёт к берегу, пока зажата кнопка

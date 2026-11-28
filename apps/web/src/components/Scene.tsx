@@ -7,6 +7,8 @@ export interface SceneView {
   far: number;
   /** Без поплавка (спиннинг, море): леска уходит прямо в воду */
   bare?: boolean;
+  /** Момент заброса (performance.now()): от него играет взмах удилища и полёт оснастки */
+  castAt?: number;
   tension: number;
   surging: boolean;
 }
@@ -15,6 +17,9 @@ export interface SceneView {
 /**
  * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
  */
+/** Длительность анимации заброса и доля времени на замах назад */
+const CAST_MS = 750, CAST_BACK = 0.38;
+
 export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodTint, lineTint, rodSource }: {
   view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
   /** Цвет простой линии вместо удилища, если rodSource не передан */
@@ -127,10 +132,13 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
       // В бою удилище поднимается тем выше, чем сильнее тянет игрок, и выгибается дугой; при поклёвке кончик клюёт вниз
       const pull = v.mode === "fight" ? Math.min(1, v.tension) : 0;
       const dip = v.mode === "bite" ? 10 : 0;
-      const tipX = W * 0.56 + pull * W * 0.07 - dip * 0.5, tipY = horizon - H * 0.09 - pull * H * 0.13 + dip;
+      // Заброс: удилище уходит назад и хлёстко возвращается, оснастка летит по дуге в точку заброса
+      const ct = v.castAt ? (now - v.castAt) / CAST_MS : 2;
+      const back = ct >= 1 ? 0 : ct < CAST_BACK ? Math.sin((ct / CAST_BACK) * Math.PI / 2) : Math.pow(Math.cos(((ct - CAST_BACK) / (1 - CAST_BACK)) * Math.PI / 2), 3);
+      const tipX = W * 0.56 + pull * W * 0.07 - dip * 0.5 + back * W * 0.2, tipY = horizon - H * 0.09 - pull * H * 0.13 + dip - back * H * 0.1;
       // Ось удилища: кривая от рукояти (за правым нижним краем) к кончику
       const bx = W + 10, by = bottom + 40;
-      const cx = W * (0.8 + pull * 0.08), cy = tipY + (bottom - tipY) * (0.25 - pull * 0.2);
+      const cx = W * (0.8 + pull * 0.08 + back * 0.12), cy = tipY + (bottom - tipY) * (0.25 - pull * 0.2);
       if (rodImg) {
         // Картинка удилища лежит горизонтально рукоятью влево. Режем её на полоски и выкладываем вдоль кривой:
         // так нарисованное удилище гнётся вместе с осью. Ближняя часть крупнее дальней (перспектива).
@@ -160,7 +168,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy, tipX, tipY); ctx.stroke();
       }
 
-      if (v.mode !== "idle") {
+      if (v.mode !== "idle" || v.castAt) {
         let fx = W * 0.34, fy = horizon + (bottom - horizon) * 0.5;
         if (v.mode === "fight") {
           const k = Math.min(1, Math.max(0, v.far));
@@ -176,8 +184,17 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           fy += Math.sin(time * 2) * 2.5;
         }
 
+        // Пока идёт заброс, оснастка висит у кончика, потом летит по дуге к своей точке
+        const landing = ct < 1;
+        if (landing) {
+          const lx = fx, ly = fy;
+          const u = ct < CAST_BACK ? 0 : (ct - CAST_BACK) / (1 - CAST_BACK);
+          const e = 1 - (1 - u) * (1 - u);
+          fx = tipX - 3 + (lx - tipX + 3) * e;
+          fy = tipY + 24 * (1 - u) + (ly - tipY) * e - Math.sin(Math.PI * u) * H * 0.07;
+        }
         // Леска: провисает, когда натяжение слабое
-        const sag = v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : v.bare ? (v.mode === "bite" ? 4 : 16) : 36;
+        const sag = landing ? 3 : v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : v.bare ? (v.mode === "bite" ? 4 : 16) : 36;
         ctx.strokeStyle = v.mode === "fight" && v.tension > 0.85 ? "#ffb3a6" : lineTint ?? "rgba(255,255,255,.85)";
         ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + fx) / 2, (tipY + fy) / 2 + sag, fx, fy); ctx.stroke();
@@ -194,7 +211,8 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         } else if (v.bare) {
           // Круги там, где леска входит в воду; при поклёвке всплеск
           const hit = v.mode === "bite";
-          ctx.strokeStyle = hit ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.5)"; ctx.lineWidth = hit ? 2 : 1.4;
+          if (landing) { ctx.fillStyle = "#e8edf2"; ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill(); }
+          ctx.strokeStyle = landing ? "transparent" : hit ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.5)"; ctx.lineWidth = hit ? 2 : 1.4;
           const r = hit ? 8 + ((time * 46) % 26) : 5 + ((time * 9) % 9);
           ctx.beginPath(); ctx.ellipse(fx, fy, r, r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
           if (hit) {
@@ -208,7 +226,13 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           ctx.strokeStyle = "#e5432d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy - 10); ctx.lineTo(fx, fy - 20); ctx.stroke();
           ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.5;
           const r = v.mode === "bite" ? 10 + ((time * 40) % 26) : 12;
-          ctx.beginPath(); ctx.ellipse(fx, fy + 6, r, r * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+          if (!landing) { ctx.beginPath(); ctx.ellipse(fx, fy + 6, r, r * 0.3, 0, 0, Math.PI * 2); ctx.stroke(); }
+        }
+        // Всплеск в момент приводнения
+        if (ct >= 1 && ct < 1.7 && v.mode !== "fight") {
+          const k = (ct - 1) / 0.7;
+          ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(fx, fy + (v.bare ? 0 : 6), 8 + k * 30, (8 + k * 30) * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
         }
       }
       raf = requestAnimationFrame(draw);
