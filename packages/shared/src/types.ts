@@ -36,6 +36,8 @@ export interface Location {
   spawns: LocationSpawn[];
   /** Где на фоновой картинке линия горизонта: доля высоты от верха (0..1) */
   bgHorizon?: number;
+  /** Какую точку картинки по ширине держать в центре кадра при обрезке (0..1), по умолчанию 0.5 */
+  bgFocusX?: number;
   /** Дистанция заброса, м */
   castDistance: number;
 }

@@ -1,0 +1,22 @@
+const PATHS = {
+  // крючок с леской
+  fish: "M12 3v10a4 4 0 1 1-4-4M12 3l2.5 2.5M12 3 9.5 5.5",
+  // садок: обруч и сетка
+  keepnet: "M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0 3 12c.4 1 2.4 2 5 2s4.6-1 5-2l3-12M9 10l1.5 10M15 10l-1.5 10M6 14.5c2 .8 4 1 6 1s4-.2 6-1",
+  // рюкзак
+  bag: "M8 7V6a4 4 0 0 1 8 0v1M6 21h12a2 2 0 0 0 2-2v-7a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v7a2 2 0 0 0 2 2Zm3-6h6v6H9v-6Zm0-4h6",
+  // прилавок магазина
+  shop: "M4 9 5.5 4h13L20 9M4 9v1.5a2.65 2.65 0 0 0 5.3 0 2.7 2.700 0 0 0 5.4 0 2.65 2.65 0 0 0 5.3 0V9M4 9h16M5.5 13v7h13v-7M10 20v-4h4v4",
+  // профиль
+  profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0"
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

@@ -119,10 +119,11 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
   const baitLeft = state.inventory[bait] ?? 0;
   const idle = phase === "idle" || phase === "result";
   const tensionPct = Math.min(100, hud.tension * 100);
+  const fighting = phase === "fighting" || phase === "finishing";
 
   return (
     <div className="fishing">
-      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} />
+      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150} />
 
       <button className="locbtn" disabled={!idle} onClick={() => setPickLoc((v) => !v)}>
         {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""} ▾
@@ -144,7 +145,7 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
         </div>
       )}
 
-      {phase === "fighting" || phase === "finishing" ? (
+      {fighting && (
         <div className="hud">
           <div className="meter" aria-label={t("tension")}>
             <i className={hud.tension > 0.85 ? "hot" : hud.tension < 0.15 ? "cold" : ""} style={{ width: `${tensionPct}%` }} />
@@ -152,27 +153,30 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
           </div>
           <div className="hudrow"><span>{t("tension")}</span><span>{t("distance")}: {hud.distance.toFixed(1)} {t("m")}</span></div>
         </div>
-      ) : result ? (
-        <div className={`result ${result.key === "landed" ? "good" : ""}`}>
-          <b>{t(result.key)}</b>
-          {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}</span>}
-        </div>
-      ) : (
-        <div className="hint">{phase === "waiting" ? t("waiting") : phase === "bite" ? t("bite") : `${t("slot_bait")}: ${baitLeft} ${t("pcs")}`}</div>
       )}
 
-      {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
-      {phase === "casting" && <button className="big" disabled>…</button>}
-      {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
-        <button className={`big ${phase === "bite" ? "alert" : ""}`} disabled={phase === "hooking"} onPointerDown={() => void strike()}>{t("hookIt")}</button>
-      )}
-      {(phase === "fighting" || phase === "finishing") && (
-        <>
+      <div className="overlay">
+        {fighting ? (
+          <p className="hint">{t("holdHint")}</p>
+        ) : result ? (
+          <div className={`result ${result.key === "landed" ? "good" : ""}`}>
+            <b>{t(result.key)}</b>
+            {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}</span>}
+          </div>
+        ) : (
+          <p className="hint">{phase === "waiting" ? t("waiting") : phase === "bite" ? t("bite") : `${t("slot_bait")}: ${baitLeft} ${t("pcs")}`}</p>
+        )}
+
+        {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
+        {phase === "casting" && <button className="big" disabled>…</button>}
+        {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
+          <button className={`big ${phase === "bite" ? "alert" : ""}`} disabled={phase === "hooking"} onPointerDown={() => void strike()}>{t("hookIt")}</button>
+        )}
+        {fighting && (
           <button className="big reel" disabled={phase === "finishing"} onPointerDown={(e) => { e.preventDefault(); setPressed(true); }}
             onContextMenu={(e) => e.preventDefault()}>{t("reel")}</button>
-          <p className="tip">{t("holdHint")}</p>
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 }

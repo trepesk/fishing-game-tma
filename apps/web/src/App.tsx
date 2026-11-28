@@ -5,13 +5,16 @@ import { FishingScreen } from "./screens/FishingScreen";
 import { KeepnetScreen } from "./screens/KeepnetScreen";
 import { ShopScreen } from "./screens/ShopScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
+import { BagScreen } from "./screens/BagScreen";
+import { Icon, type IconName } from "./components/Icon";
 
-type Tab = "fish" | "keepnet" | "shop" | "profile";
-const TABS: { id: Tab; label: MsgKey }[] = [
-  { id: "fish", label: "tabFish" },
-  { id: "keepnet", label: "tabKeepnet" },
-  { id: "shop", label: "tabShop" },
-  { id: "profile", label: "tabProfile" }
+type Tab = "fish" | "keepnet" | "bag" | "shop" | "profile";
+const TABS: { id: Tab; label: MsgKey; icon: IconName }[] = [
+  { id: "fish", label: "tabFish", icon: "fish" },
+  { id: "keepnet", label: "tabKeepnet", icon: "keepnet" },
+  { id: "bag", label: "tabBag", icon: "bag" },
+  { id: "shop", label: "tabShop", icon: "shop" },
+  { id: "profile", label: "tabProfile", icon: "profile" }
 ];
 
 export interface ScreenProps {
@@ -72,6 +75,7 @@ export function App() {
       <main className="screen">
         {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} />}
         {tab === "keepnet" && <KeepnetScreen {...props} />}
+        {tab === "bag" && <BagScreen {...props} />}
         {tab === "shop" && <ShopScreen {...props} />}
         {tab === "profile" && <ProfileScreen {...props} />}
       </main>
@@ -81,8 +85,8 @@ export function App() {
       <nav className="tabs">
         {TABS.map((x) => (
           <button key={x.id} className={tab === x.id ? "on" : ""} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
+            <span className="ico"><Icon name={x.icon} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
             {t(x.label)}
-            {x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}
           </button>
         ))}
       </nav>

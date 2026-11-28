@@ -12,8 +12,10 @@ function stats(g: Gear, t: (k: MsgKey) => string): string {
   }
 }
 
+export { stats as gearStats };
+
 export function ShopScreen({ state, t, run }: ScreenProps) {
-  const { lang, level, coins, pearls, loadout } = state.player;
+  const { lang, level, coins, pearls } = state.player;
   return (
     <div className="list">
       {SLOTS.map((slot) => (
@@ -24,24 +26,22 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
             const isBait = g.slot === "bait";
             const locked = level < g.minLevel;
             const cant = g.premium ? pearls < g.price : coins < g.price;
-            const equipped = loadout[slot] === g.id;
             return (
-              <div className={`row ${equipped ? "on" : ""}`} key={g.id}>
+              <div className="row" key={g.id}>
                 <span>
                   <b>{g.name[lang]}</b>{g.premium && <em className="pearl">{t("pearls")}</em>}
                   <small>{stats(g, t)}{isBait && qty > 0 ? ` · ${t("owned")}: ${qty}` : ""}</small>
                 </span>
                 <span className="acts">
-                  {qty > 0 && (equipped
-                    ? <span className="tagon">{t("equipped")}</span>
-                    : <button className="mini ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>)}
                   {locked
                     ? <span className="lock">{t("needLevel")} {g.minLevel}</span>
-                    : (isBait || qty === 0) && (
-                      <button className={`mini ${g.premium ? "pearl" : "coin"}`} disabled={cant} onClick={() => run(() => api.buy(g.id))}>
-                        {g.price === 0 ? t("free") : g.price}
-                      </button>
-                    )}
+                    : !isBait && qty > 0
+                      ? <span className="tagon">{t("owned")}</span>
+                      : (
+                        <button className={`mini ${g.premium ? "pearl" : "coin"}`} disabled={cant} onClick={() => run(() => api.buy(g.id))}>
+                          {g.price === 0 ? t("free") : g.price}
+                        </button>
+                      )}
                 </span>
               </div>
             );

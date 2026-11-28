@@ -13,7 +13,13 @@ export interface SceneView {
 /**
  * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
  */
-export function Scene({ view, palette, locationId, bgHorizon = 0.4 }: { view: React.MutableRefObject<SceneView>; palette: number; locationId: string; bgHorizon?: number }) {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0 }: {
+  view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
+  /** Где на картинке горизонт (доля высоты) и какую часть по ширине держать в кадре */
+  bgHorizon?: number; bgFocusX?: number;
+  /** Высота панели с кнопкой поверх сцены: ниже неё поплавок и рыба не рисуются */
+  bottomInset?: number;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -34,15 +40,20 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4 }: { view: Re
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const v = view.current;
       const time = now / 1000;
-      const horizon = H * 0.38;
+      let horizon = H * 0.38;
+      const bottom = H - bottomInset;
 
       if (bg) {
         // Вписываем картинку с обрезкой по краям (как object-fit: cover)
-        const k = Math.max(W / bg.width, H / bg.height);
+        // Масштаб: картинка закрывает весь экран, а между горизонтом и панелью с кнопкой остаётся
+        // достаточно воды. Если воды мало, картинка приближается.
+        const target = Math.min(0.45, bgHorizon);
+        const k = Math.max(W / bg.width, H / bg.height, ((1 - target) * H) / ((1 - bgHorizon) * bg.height));
         const bw = bg.width * k, bh = bg.height * k;
-        // Сдвигаем картинку так, чтобы её горизонт совпал с горизонтом сцены
-        const y = Math.min(0, Math.max(H - bh, horizon - bgHorizon * bh));
-        ctx.drawImage(bg, (W - bw) / 2, y, bw, bh);
+        const y = Math.min(0, Math.max(H - bh, target * H - bgHorizon * bh));
+        const x = Math.min(0, Math.max(W - bw, W / 2 - bgFocusX * bw));
+        ctx.drawImage(bg, x, y, bw, bh);
+        horizon = y + bgHorizon * bh;
       } else {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
@@ -77,15 +88,15 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4 }: { view: Re
 
       // Удилище из правого нижнего угла
       const bend = v.mode === "fight" ? Math.min(1, v.tension) * 34 : v.mode === "bite" ? 10 : 0;
-      const tipX = W * 0.56 - bend * 0.5, tipY = H * 0.30 + bend;
+      const tipX = W * 0.56 - bend * 0.5, tipY = horizon - H * 0.09 + bend;
       ctx.strokeStyle = "#3b2a1c"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(W + 6, H * 0.92); ctx.quadraticCurveTo(W * 0.78, H * 0.42, tipX, tipY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W + 6, bottom + 30); ctx.quadraticCurveTo(W * 0.8, tipY + (bottom - tipY) * 0.25, tipX, tipY); ctx.stroke();
 
       if (v.mode !== "idle") {
-        let fx = W * 0.34, fy = horizon + (H - horizon) * 0.42;
+        let fx = W * 0.34, fy = horizon + (bottom - horizon) * 0.5;
         if (v.mode === "fight") {
           const k = Math.min(1, Math.max(0, v.far));
-          fy = H * 0.93 - (H * 0.93 - horizon - 22) * k;
+          fy = bottom - 14 - (bottom - 14 - horizon - 22) * k;
           fx = W * 0.45 + Math.sin(time * (v.surging ? 7 : 2.2)) * W * (v.surging ? 0.16 : 0.07);
         } else if (v.mode === "bite") {
           fy += 9 + Math.sin(time * 22) * 4;
@@ -122,7 +133,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4 }: { view: Re
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId, bgHorizon]);
+  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset]);
 
   return <canvas ref={ref} className="scene" />;
 }
