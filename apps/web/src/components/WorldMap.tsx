@@ -35,7 +35,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       <div className="mapview" onClick={() => setSelId(null)}>
         <div className="mapcanvas">
           <PlaceholderMap />
-          <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
           {spots.map((l) => {
             const locked = state.player.level < l.minLevel;
             const here = l.id === current.id;
@@ -43,7 +43,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
               <button key={l.id} className={`spot ${locked ? "locked" : ""} ${here ? "here" : ""} ${selId === l.id ? "sel" : ""}`}
                 style={{ left: `${l.mapX * 100}%`, top: `${l.mapY * 100}%` }}
                 onClick={(e) => { e.stopPropagation(); setSelId(l.id); }}>
-                <i style={{ backgroundImage: `url(/locations/${l.id}.jpg), url(/locations/${l.id}.thumb.jpg)` }} />
+                <LocImg id={l.id} className="spotimg" />
                 <span>{l.name[lang]}{locked ? ` · ${l.minLevel}` : ""}</span>
               </button>
             );
@@ -56,10 +56,10 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
         const paid = sel.dailyFee === 0 || state.permits.includes(sel.id);
         const here = sel.id === current.id;
         return (
-          <article className="spotcard">
-            <div className="locimg" style={{ backgroundImage: `url(/locations/${sel.id}.jpg), url(/locations/${sel.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((sel.bgHorizon ?? 0.4) * 100)}%` }}>
+          <article className="spotcard" key={sel.id}>
+            <LocImg key={sel.id} id={sel.id} className="locimg" posY={Math.round((sel.bgHorizon ?? 0.4) * 100)}>
               {sel.reserve && <em>{t("reserve")}</em>}
-            </div>
+            </LocImg>
             <div className="locbody">
               <h3>{sel.name[lang]}</h3>
               <p>{sel.description[lang]}</p>
@@ -77,6 +77,19 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
           </article>
         );
       })()}
+    </div>
+  );
+}
+
+/** Картинка локации: сразу размытая миниатюра, полная плавно проявляется, когда загрузится */
+function LocImg({ id, className, posY = 60, children }: { id: string; className: string; posY?: number; children?: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <div className={`fadeimg ${className} ${ready ? "ready" : ""}`} style={{ backgroundImage: `url(/locations/${id}.thumb.jpg)`, backgroundPositionY: `${posY}%` }}>
+      <img src={`/locations/${id}.jpg`} alt="" draggable={false} style={{ objectPosition: `center ${posY}%` }}
+        ref={(el) => { if (el?.complete && el.naturalWidth > 0) setReady(true); }} onLoad={() => setReady(true)} />
+      {!ready && <span className="spin" />}
+      {children}
     </div>
   );
 }
