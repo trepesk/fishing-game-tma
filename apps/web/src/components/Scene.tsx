@@ -13,10 +13,12 @@ export interface SceneView {
 /**
  * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
  */
-export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodId, rodTint, lineTint }: {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodId, rodTint, lineTint, rodSource }: {
   view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
   /** Удилище в руках: картинка public/gear/<rodId>.wide.png, а если её нет, линия цвета rodTint */
   rodId?: string; rodTint?: string;
+  /** Готовый рисунок удилища (нарисованный кодом): горизонтально, рукоять слева, ось по центру */
+  rodSource?: HTMLCanvasElement;
   /** Цвет лески */
   lineTint?: string;
   /** Где на картинке горизонт (доля высоты) и какую часть по ширине держать в кадре */
@@ -41,8 +43,8 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     img.onload = () => { full = img; fullAt = performance.now(); };
     img.src = `/locations/${locationId}.jpg`;
     const FADE_MS = 450;
-    let rodImg: HTMLImageElement | null = null;
-    if (rodId) {
+    let rodImg: HTMLImageElement | HTMLCanvasElement | null = rodSource ?? null;
+    if (rodId && !rodSource) {
       const rimg = new Image();
       rimg.onload = () => { rodImg = rimg; };
       rimg.src = `/gear/${rodId}.wide.png`;
@@ -196,7 +198,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodId, rodTint, lineTint]);
+  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodId, rodTint, lineTint, rodSource]);
 
   return <canvas ref={ref} className="scene" />;
 }
