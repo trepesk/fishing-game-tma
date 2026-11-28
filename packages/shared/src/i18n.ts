@@ -9,10 +9,8 @@ const ru = {
   emptySlot: "Пусто",
   tabProfile: "Профиль",
   cast: "Забросить",
-  waiting: "Ждём поклёвку…",
   hookIt: "Подсечь!",
   reel: "Тянуть",
-  bite: "Клюёт!",
   missed: "Не успели подсечь",
   tooEarly: "Рано подсекли, рыба ушла",
   landed: "Поймали!",
@@ -49,7 +47,6 @@ const ru = {
   kg: "кг",
   m: "м",
   free: "бесплатно",
-  holdHint: "Держите бегунок в зелёной зоне. Справа леска рвётся, слева рыба сходит.",
   slot_rod: "Удилище",
   slot_reel: "Катушка",
   slot_line: "Леска",
@@ -107,12 +104,9 @@ const ru = {
   needFreshRod: "Морским удилищем здесь не ловят. Возьмите поплавочное или спиннинг.",
   wrongRodKind: "не к этому удилищу",
   retrieve: "Крутить",
-  spinHint: "Держите кнопку и ведите приманку. Удар почувствуете сразу.",
-  spinStrike: "Удар! Подсекайте!",
   emptyRetrieve: "Пустая проводка, забросьте ещё раз",
   spinIdle: "Приманка лежала на дне, рыба не заинтересовалась",
   noBiteHere: "Не клюёт. Здешняя рыба на эту приманку не берёт.",
-  seaWaiting: "Приманка в воде, следите за вершинкой…",
   error: "Что-то пошло не так"
 };
 
@@ -127,10 +121,8 @@ const en: Record<MsgKey, string> = {
   emptySlot: "Empty",
   tabProfile: "Profile",
   cast: "Cast",
-  waiting: "Waiting for a bite…",
   hookIt: "Strike!",
   reel: "Reel in",
-  bite: "Bite!",
   missed: "Too late to strike",
   tooEarly: "Struck too early, the fish is gone",
   landed: "Caught it!",
@@ -167,7 +159,6 @@ const en: Record<MsgKey, string> = {
   kg: "kg",
   m: "m",
   free: "free",
-  holdHint: "Keep the marker in the green. Far right snaps the line, far left loses the fish.",
   slot_rod: "Rod",
   slot_reel: "Reel",
   slot_line: "Line",
@@ -225,12 +216,9 @@ const en: Record<MsgKey, string> = {
   needFreshRod: "A sea rod will not work here. Take a float or spinning rod.",
   wrongRodKind: "not for this rod",
   retrieve: "Reel",
-  spinHint: "Hold the button to work the lure. You will feel the hit.",
-  spinStrike: "A hit! Strike!",
   emptyRetrieve: "Nothing on that retrieve, cast again",
   spinIdle: "The lure sat on the bottom and nothing took it",
   noBiteHere: "No bites. The fish here will not take this bait.",
-  seaWaiting: "Bait is down, watch the rod tip…",
   error: "Something went wrong"
 };
 

@@ -221,15 +221,14 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
       <div className="overlay">
-        {fighting ? (
-          <p className="hint">{t("holdHint")}</p>
-        ) : result ? (
+        {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
+        {!idle ? null : result ? (
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
             <b>{t(result.key)}</b>
             {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}
           </div>
         ) : (
-          <p className="hint">{phase === "waiting" ? t(kind === "spin" ? "spinHint" : kind === "sea" ? "seaWaiting" : "waiting") : phase === "bite" ? t(kind === "spin" ? "spinStrike" : "bite") : problemText ?? (kit ? t("tGear_kit") : `${baitGear?.name[lang] ?? t("slot_bait")}: ${baitLeft} ${t("pcs")}`)}</p>
+          <p className="hint">{problemText ?? (kit ? t("tGear_kit") : `${baitGear?.name[lang] ?? t("slot_bait")}: ${baitLeft} ${t("pcs")}`)}</p>
         )}
 
         {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
