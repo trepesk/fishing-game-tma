@@ -3,6 +3,7 @@ import { FISH_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } 
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { Scene, type SceneView } from "../components/Scene";
+import { Gauge } from "../components/Gauge";
 import { haptic } from "../telegram";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
@@ -118,7 +119,6 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
   const bait = state.player.loadout.bait;
   const baitLeft = state.inventory[bait] ?? 0;
   const idle = phase === "idle" || phase === "result";
-  const tensionPct = Math.min(100, hud.tension * 100);
   const fighting = phase === "fighting" || phase === "finishing";
 
   return (
@@ -164,15 +164,7 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
         </div>
       )}
 
-      {fighting && (
-        <div className="hud">
-          <div className="meter" aria-label={t("tension")}>
-            <i className={hud.tension > 0.85 ? "hot" : hud.tension < 0.15 ? "cold" : ""} style={{ width: `${tensionPct}%` }} />
-            <span className="redzone" />
-          </div>
-          <div className="hudrow"><span>{t("tension")}</span><span>{t("distance")}: {hud.distance.toFixed(1)} {t("m")}</span></div>
-        </div>
-      )}
+      {fighting && <Gauge tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
       <div className="overlay">
         {fighting ? (
