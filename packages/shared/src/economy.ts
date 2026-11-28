@@ -13,13 +13,20 @@ export function xpForCatch(fish: Fish, weightKg: number): number {
   return Math.round(5 + 12 * weightKg * fish.rarity);
 }
 
-/** Сколько всего опыта нужно для достижения уровня n (уровень 1 = 0). */
+export const MAX_LEVEL = 100;
+
+/**
+ * Кривая опыта. Сколько всего опыта нужно для достижения уровня n (уровень 1 = 0).
+ * Рассчитана так, чтобы при часе игры в день 15-й уровень занимал около полутора недель,
+ * 50-й около двух месяцев, а 100-й около полугода. Меняется двумя числами ниже.
+ */
+export const XP_BASE = 30;
+export const XP_POWER = 2.2;
+
 export function xpForLevel(n: number): number {
   if (n <= 1) return 0;
-  return Math.round(100 * Math.pow(n - 1, 1.6));
+  return Math.round(XP_BASE * Math.pow(Math.min(n, MAX_LEVEL + 1) - 1, XP_POWER));
 }
-
-export const MAX_LEVEL = 50;
 
 export function levelFromXp(xp: number): number {
   let lvl = 1;

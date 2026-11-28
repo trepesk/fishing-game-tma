@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
-  sellPrice, levelFromXp, xpForLevel, MESSAGES, TICK_MS, type FightParams
+  sellPrice, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -90,6 +90,21 @@ describe("economy", () => {
     const f = FISH[0]!;
     expect(sellPrice(f, 1, 10)).toBeLessThan(sellPrice(f, 1, 0));
     expect(sellPrice(f, 1, 1000)).toBeGreaterThanOrEqual(Math.floor(sellPrice(f, 1, 0) * 0.3));
+  });
+  it("has 100 levels and the last one takes months, not days", () => {
+    expect(MAX_LEVEL).toBe(100);
+    expect(levelFromXp(Number.MAX_SAFE_INTEGER)).toBe(100);
+    for (let n = 1; n < MAX_LEVEL; n++) expect(xpForLevel(n + 1)).toBeGreaterThan(xpForLevel(n));
+    // Оценка: скорость набора опыта растёт с уровнем (более тяжёлая рыба на новых водоёмах)
+    const hoursTo = (target: number) => {
+      let h = 0;
+      for (let l = 1; l < target; l++) h += (xpForLevel(l + 1) - xpForLevel(l)) / (600 + 55 * l);
+      return h;
+    };
+    expect(hoursTo(15)).toBeGreaterThan(5);
+    expect(hoursTo(15)).toBeLessThan(15);
+    expect(hoursTo(100)).toBeGreaterThan(120);
+    expect(hoursTo(100)).toBeLessThan(300);
   });
   it("levels are monotonic", () => {
     expect(levelFromXp(0)).toBe(1);
