@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FISH_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { formatLeft, formatScore } from "./TournamentsScreen";
@@ -143,6 +143,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : state.player.locationId]!;
   const kit = tour?.rules.gear === "kit";
+  // Что в руках: в турнире с выданным комплектом это снасть турнира
+  const inHands = kit ? tour!.rules.kit! : state.player.loadout;
   const bait = state.player.loadout.bait;
   const baitLeft = kit ? Infinity : state.inventory[bait] ?? 0;
   const idle = phase === "idle" || phase === "result";
@@ -150,7 +152,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   return (
     <div className="fishing">
-      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150} />
+      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
+        rodId={inHands.rod} rodTint={GEAR_BY_ID[inHands.rod]?.tint?.[0]} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
       {tour ? (
         <div className="tourbar">

@@ -13,8 +13,12 @@ export interface SceneView {
 /**
  * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
  */
-export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0 }: {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodId, rodTint, lineTint }: {
   view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
+  /** Удилище в руках: картинка public/gear/<rodId>.wide.png, а если её нет, линия цвета rodTint */
+  rodId?: string; rodTint?: string;
+  /** Цвет лески */
+  lineTint?: string;
   /** Где на картинке горизонт (доля высоты) и какую часть по ширине держать в кадре */
   bgHorizon?: number; bgFocusX?: number;
   /** Высота панели с кнопкой поверх сцены: ниже неё поплавок и рыба не рисуются */
@@ -37,6 +41,12 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     img.onload = () => { full = img; fullAt = performance.now(); };
     img.src = `/locations/${locationId}.jpg`;
     const FADE_MS = 450;
+    let rodImg: HTMLImageElement | null = null;
+    if (rodId) {
+      const rimg = new Image();
+      rimg.onload = () => { rodImg = rimg; };
+      rimg.src = `/gear/${rodId}.wide.png`;
+    }
     const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
     const sky = skies[palette % skies.length]!;
 
@@ -113,8 +123,37 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
       const pull = v.mode === "fight" ? Math.min(1, v.tension) : 0;
       const dip = v.mode === "bite" ? 10 : 0;
       const tipX = W * 0.56 + pull * W * 0.07 - dip * 0.5, tipY = horizon - H * 0.09 - pull * H * 0.13 + dip;
-      ctx.strokeStyle = "#3b2a1c"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(W + 6, bottom + 30); ctx.quadraticCurveTo(W * (0.8 + pull * 0.08), tipY + (bottom - tipY) * (0.25 - pull * 0.2), tipX, tipY); ctx.stroke();
+      // Ось удилища: кривая от рукояти (за правым нижним краем) к кончику
+      const bx = W + 10, by = bottom + 40;
+      const cx = W * (0.8 + pull * 0.08), cy = tipY + (bottom - tipY) * (0.25 - pull * 0.2);
+      if (rodImg) {
+        // Картинка удилища лежит горизонтально рукоятью влево. Режем её на полоски и выкладываем вдоль кривой:
+        // так нарисованное удилище гнётся вместе с осью. Ближняя часть крупнее дальней (перспектива).
+        const N = 48;
+        const px: number[] = [], py: number[] = [], cum: number[] = [0];
+        for (let i = 0; i <= N; i++) {
+          const q = i / N, u = 1 - q;
+          px.push(u * u * bx + 2 * u * q * cx + q * q * tipX);
+          py.push(u * u * by + 2 * u * q * cy + q * q * tipY);
+          if (i > 0) cum.push(cum[i - 1]! + Math.hypot(px[i]! - px[i - 1]!, py[i]! - py[i - 1]!));
+        }
+        const total = cum[N]!;
+        const base = rodImg.height * (total / rodImg.width);
+        for (let i = 0; i < N; i++) {
+          const f0 = cum[i]! / total, f1 = cum[i + 1]! / total;
+          const seg = cum[i + 1]! - cum[i]!;
+          const th = base * (2.3 - 1.2 * f0);
+          ctx.save();
+          ctx.translate(px[i]!, py[i]!);
+          ctx.rotate(Math.atan2(py[i + 1]! - py[i]!, px[i + 1]! - px[i]!));
+          ctx.scale(1, -1); // кольца смотрят в сторону воды
+          ctx.drawImage(rodImg, f0 * rodImg.width, 0, Math.max(1, (f1 - f0) * rodImg.width), rodImg.height, 0, -th / 2, seg + 0.8, th);
+          ctx.restore();
+        }
+      } else {
+        ctx.strokeStyle = rodTint ?? "#3b2a1c"; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy, tipX, tipY); ctx.stroke();
+      }
 
       if (v.mode !== "idle") {
         let fx = W * 0.34, fy = horizon + (bottom - horizon) * 0.5;
@@ -130,7 +169,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
 
         // Леска: провисает, когда натяжение слабое
         const sag = v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : 36;
-        ctx.strokeStyle = v.mode === "fight" && v.tension > 0.85 ? "#ffb3a6" : "rgba(255,255,255,.85)";
+        ctx.strokeStyle = v.mode === "fight" && v.tension > 0.85 ? "#ffb3a6" : lineTint ?? "rgba(255,255,255,.85)";
         ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + fx) / 2, (tipY + fy) / 2 + sag, fx, fy); ctx.stroke();
 
@@ -157,7 +196,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset]);
+  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodId, rodTint, lineTint]);
 
   return <canvas ref={ref} className="scene" />;
 }
