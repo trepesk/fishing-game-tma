@@ -38,8 +38,17 @@ export interface Location {
   bgHorizon?: number;
   /** Какую точку картинки по ширине держать в центре кадра при обрезке (0..1), по умолчанию 0.5 */
   bgFocusX?: number;
+  /** Регион на карте мира и место спота на карте региона (доли ширины и высоты, 0..1) */
+  regionId: string;
+  mapX: number;
+  mapY: number;
   /** Дистанция заброса, м */
   castDistance: number;
+}
+
+export interface Region {
+  id: string;
+  name: Text;
 }
 
 interface GearBase {

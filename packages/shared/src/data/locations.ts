@@ -1,4 +1,4 @@
-import type { Location } from "../types";
+import type { Location, Region } from "../types";
 
 export const LOCATIONS: Location[] = [
   {
@@ -13,6 +13,7 @@ export const LOCATIONS: Location[] = [
     dailyFee: 0,
     castDistance: 14,
     bgHorizon: 0.48,
+    regionId: "lakeland", mapX: 0.6, mapY: 0.74,
     spawns: [
       { fishId: "crucian", weight: 40 },
       { fishId: "roach", weight: 30 },
@@ -33,6 +34,7 @@ export const LOCATIONS: Location[] = [
     dailyFee: 20,
     castDistance: 18,
     bgHorizon: 0.57,
+    regionId: "lakeland", mapX: 0.3, mapY: 0.5,
     spawns: [
       { fishId: "dace", weight: 30 },
       { fishId: "gudgeon", weight: 25 },
@@ -54,6 +56,7 @@ export const LOCATIONS: Location[] = [
     dailyFee: 60,
     castDistance: 24,
     bgHorizon: 0.62,
+    regionId: "lakeland", mapX: 0.66, mapY: 0.24,
     bgFocusX: 0.42,
     spawns: [
       { fishId: "bream", weight: 30 },
@@ -67,3 +70,8 @@ export const LOCATIONS: Location[] = [
 ];
 
 export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
+
+/** Регионы карты мира. Новый регион: добавить сюда и указать его regionId у локаций. Картинка карты: apps/web/public/maps/<id>.jpg */
+export const REGIONS: Region[] = [
+  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" } }
+];

@@ -3,6 +3,7 @@ import { FISH_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } 
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { Scene, type SceneView } from "../components/Scene";
+import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
 import { haptic } from "../telegram";
 
@@ -126,42 +127,13 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
       <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150} />
 
       <button className="locbtn" disabled={!idle} onClick={() => setPickLoc((v) => !v)}>
-        {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""} ▾
+        <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+        {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""}
       </button>
 
       {pickLoc && idle && (
-        <div className="locdialog">
-          <div className="lochead">
-            <h2>{t("chooseLocation")}</h2>
-            <button className="mini ghost" onClick={() => setPickLoc(false)}>{t("close")}</button>
-          </div>
-          {LOCATIONS.map((l) => {
-            const locked = state.player.level < l.minLevel;
-            const paid = l.dailyFee === 0 || state.permits.includes(l.id);
-            const here = l.id === loc.id;
-            return (
-              <article key={l.id} className={`loccard ${locked ? "locked" : ""} ${here ? "here" : ""}`}>
-                <div className="locimg" style={{ backgroundImage: `url(/locations/${l.id}.jpg)`, backgroundPositionY: `${Math.round((l.bgHorizon ?? 0.4) * 100)}%` }}>
-                  {l.reserve && <em>{t("reserve")}</em>}
-                </div>
-                <div className="locbody">
-                  <h3>{l.name[lang]}</h3>
-                  <p>{l.description[lang]}</p>
-                  <p className="locfish">{t("fishHere")}: {l.spawns.map((sp) => FISH_BY_ID[sp.fishId]!.name[lang]).join(", ")}</p>
-                  {here ? (
-                    <span className="tagon">{t("youAreHere")}</span>
-                  ) : locked ? (
-                    <span className="lock">{t("needLevel")} {l.minLevel}</span>
-                  ) : (
-                    <button className="mini" onClick={async () => { setPickLoc(false); await run(() => api.location(l.id)); }}>
-                      {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${l.dailyFee}`}
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        <WorldMap state={state} lang={lang} t={t} onClose={() => setPickLoc(false)}
+          onGo={async (id) => { setPickLoc(false); await run(() => api.location(id)); }} />
       )}
 
       {fighting && <Gauge tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
