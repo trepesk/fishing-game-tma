@@ -13,7 +13,7 @@ export interface SceneView {
 /**
  * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
  */
-export function Scene({ view, palette, locationId }: { view: React.MutableRefObject<SceneView>; palette: number; locationId: string }) {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4 }: { view: React.MutableRefObject<SceneView>; palette: number; locationId: string; bgHorizon?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -40,7 +40,9 @@ export function Scene({ view, palette, locationId }: { view: React.MutableRefObj
         // Вписываем картинку с обрезкой по краям (как object-fit: cover)
         const k = Math.max(W / bg.width, H / bg.height);
         const bw = bg.width * k, bh = bg.height * k;
-        ctx.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+        // Сдвигаем картинку так, чтобы её горизонт совпал с горизонтом сцены
+        const y = Math.min(0, Math.max(H - bh, horizon - bgHorizon * bh));
+        ctx.drawImage(bg, (W - bw) / 2, y, bw, bh);
       } else {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
@@ -120,7 +122,7 @@ export function Scene({ view, palette, locationId }: { view: React.MutableRefObj
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId]);
+  }, [view, palette, locationId, bgHorizon]);
 
   return <canvas ref={ref} className="scene" />;
 }

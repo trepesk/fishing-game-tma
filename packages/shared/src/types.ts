@@ -34,6 +34,8 @@ export interface Location {
   /** Путёвка на день, монеты */
   dailyFee: number;
   spawns: LocationSpawn[];
+  /** Где на фоновой картинке линия горизонта: доля высоты от верха (0..1) */
+  bgHorizon?: number;
   /** Дистанция заброса, м */
   castDistance: number;
 }

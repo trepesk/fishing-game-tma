@@ -12,6 +12,7 @@ export const LOCATIONS: Location[] = [
     reserve: false,
     dailyFee: 0,
     castDistance: 14,
+    bgHorizon: 0.48,
     spawns: [
       { fishId: "crucian", weight: 40 },
       { fishId: "roach", weight: 30 },
