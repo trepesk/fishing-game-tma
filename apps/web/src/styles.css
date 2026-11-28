@@ -156,6 +156,7 @@ section > .row:first-of-type { border-top: 0; }
 .rodsdemo header p { margin: 0 0 10px; color: var(--mute); font-size: 14px; }
 .demo-list { padding: 0; }
 .demo-row { flex-wrap: wrap; }
+.demo-row .demo-en { color: #b9c7d6; font-style: italic; }
 .demo-note { margin: -4px 4px 10px; color: var(--mute); font-size: 13px; }
 .demo-price { font-size: 13px; font-weight: 600; color: #ffd98a; white-space: nowrap; }
 .demo-grid.demo-hands { margin-top: 10px; grid-template-columns: repeat(3, 1fr); }

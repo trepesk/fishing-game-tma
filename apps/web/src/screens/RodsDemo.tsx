@@ -33,7 +33,7 @@ export function RodsDemo() {
                 {rods.map((r) => (
                   <div className="row demo-row" key={r.id}>
                     <RodStrip look={r.look} />
-                    <span className="grow"><b>{r.name}</b><small>уровень {r.level} · до {r.maxKg} кг</small></span>
+                    <span className="grow"><b>{r.name.ru}</b><small className="demo-en">{r.name.en}</small><small>уровень {r.level} · до {r.maxKg} кг</small></span>
                     <span className="demo-price">{coins(r.price)}</span>
                   </div>
                 ))}
@@ -58,7 +58,7 @@ function InHand({ rod }: { rod: DraftRod }) {
       <div className="demo-scene">
         <Scene view={view} palette={0} locationId="reed_pond" bgHorizon={0.48} bottomInset={10} rodSource={source} />
       </div>
-      <figcaption>{rod.name}<small>уровень {rod.level}</small></figcaption>
+      <figcaption>{rod.name.ru}<small>{rod.name.en} · уровень {rod.level}</small></figcaption>
     </figure>
   );
 }
