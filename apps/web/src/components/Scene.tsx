@@ -26,10 +26,17 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     const cv = ref.current!;
     const ctx = cv.getContext("2d")!;
     let raf = 0;
-    let bg: HTMLImageElement | null = null;
+    // Сначала показываем крошечную размытую миниатюру, полная картинка плавно проявляется поверх
+    let thumb: HTMLImageElement | null = null;
+    let full: HTMLImageElement | null = null;
+    let fullAt = 0;
+    const timg = new Image();
+    timg.onload = () => { thumb = timg; };
+    timg.src = `/locations/${locationId}.thumb.jpg`;
     const img = new Image();
-    img.onload = () => { bg = img; };
+    img.onload = () => { full = img; fullAt = performance.now(); };
     img.src = `/locations/${locationId}.jpg`;
+    const FADE_MS = 450;
     const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
     const sky = skies[palette % skies.length]!;
 
@@ -43,17 +50,32 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
       let horizon = H * 0.38;
       const bottom = H - bottomInset;
 
-      if (bg) {
-        // Вписываем картинку с обрезкой по краям (как object-fit: cover)
-        // Масштаб: картинка закрывает весь экран, а между горизонтом и панелью с кнопкой остаётся
-        // достаточно воды. Если воды мало, картинка приближается.
+      const fade = full ? Math.min(1, (now - fullAt) / FADE_MS) : 0;
+      // Вписываем картинку с обрезкой по краям (как object-fit: cover). Масштаб: картинка закрывает
+      // весь экран, а между горизонтом и панелью с кнопкой остаётся достаточно воды.
+      const drawBg = (bg: HTMLImageElement, alpha: number) => {
         const target = Math.min(0.45, bgHorizon);
         const k = Math.max(W / bg.width, H / bg.height, ((1 - target) * H) / ((1 - bgHorizon) * bg.height));
         const bw = bg.width * k, bh = bg.height * k;
         const y = Math.min(0, Math.max(H - bh, target * H - bgHorizon * bh));
         const x = Math.min(0, Math.max(W - bw, W / 2 - bgFocusX * bw));
+        ctx.globalAlpha = alpha;
         ctx.drawImage(bg, x, y, bw, bh);
+        ctx.globalAlpha = 1;
         horizon = y + bgHorizon * bh;
+      };
+      if (thumb || full) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        if (thumb && fade < 1) drawBg(thumb, 1);
+        if (full) drawBg(full, thumb ? fade : 1);
+        if (!full) {
+          // Индикатор загрузки: тонкое вращающееся кольцо
+          const cx = W / 2, cy = H * 0.42, a0 = time * 5;
+          ctx.lineWidth = 2.5; ctx.lineCap = "round";
+          ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, 15, a0, a0 + 1.6); ctx.stroke();
+        }
       } else {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
