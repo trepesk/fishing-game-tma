@@ -205,8 +205,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           </div>
           <button className="mini ghost" disabled={!idle} onClick={() => setTour(null)}>{t("tLeave")}</button>
         </div>
-      ) : (
-        <button className="locbtn" disabled={!idle} onClick={() => setPickLoc((v) => !v)}>
+      ) : idle && (
+        // Кнопка локации видна, только пока удочка на берегу: во время ловли она не мешает и сменить место нельзя
+        <button className="locbtn" onClick={() => setPickLoc((v) => !v)}>
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""}
         </button>
