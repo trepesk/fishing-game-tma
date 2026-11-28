@@ -25,6 +25,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const [result, setResult] = useState<Result | null>(null);
   const [hud, setHud] = useState({ tension: 0, distance: 0 });
   const [pickLoc, setPickLoc] = useState(false);
+  /** Игрок уже зажимал экран в этом забросе: подсказку про экран больше не показываем */
+  const [touched, setTouched] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [score, setScore] = useState<number | null>(null);
   const tourLeft = tour ? Date.parse(tour.endsAt) - now : 0;
@@ -71,6 +73,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     castId.current = res.castId;
     noBite.current = res.noBite;
     holding.current = false;
+    setTouched(false);
     view.current = { mode: "float", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false };
     go("waiting");
     if (kind === "spin") {
@@ -97,13 +100,16 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   const strike = async () => {
     if (phaseRef.current !== "waiting" && phaseRef.current !== "bite") return;
+    // До поклёвки это «достать удилище»: заброс заканчивается без рыбы
+    const early = phaseRef.current === "waiting";
     clearTimers();
-    // Поклёвки в этом забросе не будет: подсечка впустую, сервер заброс уже закрыл
-    if (noBite.current) return end({ key: "tooEarly" });
+    // Поклёвки в этом забросе не будет, сервер заброс уже закрыл
+    if (noBite.current) return end({ key: "rodOut" });
     go("hooking");
     const res = await run(() => api.hook(castId.current));
     if (!res) return end({ key: "error" });
-    if (!res.ok) return end({ key: res.reason === "too_early" ? "tooEarly" : "missed" });
+    if (!res.ok) return end({ key: res.reason === "too_early" ? (early ? "rodOut" : "tooEarly") : "missed" });
+    setTouched(false);
     fight.current = { f: new Fight(res.fight), start: performance.now(), toggles: [], cur: { i: 0 }, pressed: false };
     view.current = { mode: "fight", far: 1, tension: FIGHT_START_TENSION, surging: false };
     setHud({ tension: FIGHT_START_TENSION, distance: res.fight.startDistance });
@@ -185,6 +191,15 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const fighting = phase === "fighting" || phase === "finishing";
 
   const rodGear = GEAR_BY_ID[inHands.rod];
+  // Вываживание и проводка спиннингом: нажимать можно в любом месте экрана, а не только на кнопку
+  const pressAnywhere = fighting || (phase === "waiting" && rodGear?.slot === "rod" && rodGear.kind === "spin");
+  const pressScreen = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    setTouched(true);
+    if (fighting) setPressed(true);
+    else { holding.current = true; haptic.tap(); }
+  };
   const baitGear = GEAR_BY_ID[inHands.bait];
   const kind = rodGear?.slot === "rod" ? rodGear.kind : "float";
   // Снасть не подходит к приманке или к воде: забросить нельзя, объясняем почему
@@ -193,7 +208,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const rodSource = useMemo(() => (rodGear?.slot === "rod" ? renderRod(rodGear.look, true) : undefined), [rodGear]);
 
   return (
-    <div className="fishing">
+    <div className={`fishing ${pressAnywhere ? "press" : ""}`} onPointerDown={pressAnywhere ? pressScreen : undefined} onContextMenu={pressAnywhere ? (e) => e.preventDefault() : undefined}>
       <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
         rodSource={rodSource} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
@@ -222,7 +237,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
       <div className="overlay">
         {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
-        {!idle ? null : result ? (
+        {!idle ? (
+          pressAnywhere && !touched ? <p className="hint">{t(fighting ? "pressToReel" : "pressToRetrieve")}</p> : null
+        ) : result ? (
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
             <b>{t(result.key)}</b>
             {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}
@@ -233,15 +250,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
         {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
         {phase === "casting" && <button className="big" disabled>…</button>}
-        {phase === "waiting" && kind === "spin" && (
-          <button className="big reel" onPointerDown={(e) => { e.preventDefault(); holding.current = true; haptic.tap(); }} onContextMenu={(e) => e.preventDefault()}>{t("retrieve")}</button>
-        )}
-        {((phase === "waiting" && kind !== "spin") || phase === "bite" || phase === "hooking") && (
-          <button className={`big ${phase === "bite" ? "alert" : ""}`} disabled={phase === "hooking"} onPointerDown={() => void strike()}>{t("hookIt")}</button>
-        )}
-        {fighting && (
-          <button className="big reel" disabled={phase === "finishing"} onPointerDown={(e) => { e.preventDefault(); setPressed(true); }}
-            onContextMenu={(e) => e.preventDefault()}>{t("reel")}</button>
+        {/* Удочка в воде: до поклёвки её можно достать, на поклёвке подсечь. В бою кнопки нет, тянем нажатием на экран. */}
+        {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
+          <button className={`big ${phase === "bite" ? "alert" : ""}`} disabled={phase === "hooking"} onPointerDown={() => void strike()}>{t(phase === "bite" ? "hookIt" : "pullOut")}</button>
         )}
       </div>
     </div>
