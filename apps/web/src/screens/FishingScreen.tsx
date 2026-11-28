@@ -122,7 +122,7 @@ export function FishingScreen({ state, t, run, setBusy }: ScreenProps & { setBus
 
   return (
     <div className="fishing">
-      <Scene view={view} palette={LOCATIONS.indexOf(loc)} />
+      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} />
 
       <button className="locbtn" disabled={!idle} onClick={() => setPickLoc((v) => !v)}>
         {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""} ▾

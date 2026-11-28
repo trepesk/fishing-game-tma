@@ -10,13 +10,20 @@ export interface SceneView {
 }
 
 /** Сцена водоёма на canvas. Читает состояние из ref, чтобы не перерисовывать React 60 раз в секунду. */
-export function Scene({ view, palette }: { view: React.MutableRefObject<SceneView>; palette: number }) {
+/**
+ * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
+ */
+export function Scene({ view, palette, locationId }: { view: React.MutableRefObject<SceneView>; palette: number; locationId: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const cv = ref.current!;
     const ctx = cv.getContext("2d")!;
     let raf = 0;
+    let bg: HTMLImageElement | null = null;
+    const img = new Image();
+    img.onload = () => { bg = img; };
+    img.src = `/locations/${locationId}.jpg`;
     const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
     const sky = skies[palette % skies.length]!;
 
@@ -29,6 +36,12 @@ export function Scene({ view, palette }: { view: React.MutableRefObject<SceneVie
       const time = now / 1000;
       const horizon = H * 0.38;
 
+      if (bg) {
+        // Вписываем картинку с обрезкой по краям (как object-fit: cover)
+        const k = Math.max(W / bg.width, H / bg.height);
+        const bw = bg.width * k, bh = bg.height * k;
+        ctx.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+      } else {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon);
@@ -56,6 +69,8 @@ export function Scene({ view, palette }: { view: React.MutableRefObject<SceneVie
       for (let i = 0; i < 7; i++) {
         const x = 10 + i * 9, sway = Math.sin(time * 1.2 + i) * 4;
         ctx.beginPath(); ctx.moveTo(x, H); ctx.quadraticCurveTo(x + sway * 0.4, H - 50, x + sway, H - 80 - (i % 3) * 16); ctx.stroke();
+      }
+
       }
 
       // Удилище из правого нижнего угла
@@ -105,7 +120,7 @@ export function Scene({ view, palette }: { view: React.MutableRefObject<SceneVie
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette]);
+  }, [view, palette, locationId]);
 
   return <canvas ref={ref} className="scene" />;
 }
