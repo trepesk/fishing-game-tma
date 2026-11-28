@@ -62,7 +62,30 @@ interface GearBase {
   tint?: [string, string];
 }
 
-export interface Rod extends GearBase { slot: "rod"; maxKg: number }
+/**
+ * Вид удилища. Удилища рисуются кодом на одной базе (apps/web/src/rodArt.ts), картинки не нужны:
+ * новое удилище это новая строка параметров. Катушки на рисунке нет, она отдельная снасть.
+ */
+export interface RodLook {
+  /** Цвет бланка и рисунок на нём */
+  blank: string;
+  pattern: "plain" | "bark" | "bamboo" | "carbon" | "spiral";
+  /** Рукоять: материал, цвет, длина (1 = обычная), раздельная ли */
+  grip: "wood" | "cork" | "eva";
+  gripColor: string;
+  gripLen: number;
+  split?: boolean;
+  /** Катушкодержатель: его нет у самых простых удилищ */
+  seat: boolean;
+  /** Цвет обмоток у колец и цвет металла (кольца, втулки, торец) */
+  wraps: string;
+  metal: string;
+  guides: number;
+  /** Толщина: 1 = обычное удилище, 1.3 = мощное */
+  thick: number;
+}
+
+export interface Rod extends GearBase { slot: "rod"; maxKg: number; look: RodLook }
 export interface Reel extends GearBase { slot: "reel"; reelSpeed: number; drag: number }
 export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number }
 export interface Hook extends GearBase { slot: "hook"; minKg: number; maxKg: number }

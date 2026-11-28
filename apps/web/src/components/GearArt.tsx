@@ -1,21 +1,26 @@
-import { useState } from "react";
-import type { Gear } from "@bite/shared";
+import { useEffect, useRef, useState } from "react";
+import type { Gear, RodLook } from "@bite/shared";
+import { renderRod } from "../rodArt";
 
 /**
- * Картинка снасти. Если есть нарисованная (public/gear/<id>.png), показывается она;
+ * Картинка снасти. Удилище рисуется кодом по его параметрам (look) и идёт полосой на всю строку.
+ * Для остальных: если есть нарисованная (public/gear/<id>.png), показывается она,
  * иначе рисунок строится кодом по типу снасти и её цветам (поле tint в данных).
  */
+export function RodStrip({ look, className = "" }: { look: RodLook; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const src = renderRod(look);
+    const cv = ref.current!;
+    cv.width = src.width; cv.height = src.height;
+    cv.getContext("2d")!.drawImage(src, 0, 0);
+  }, [look]);
+  return <span className={`gearart wide ${className}`}><canvas ref={ref} /></span>;
+}
+
 export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
-  // Удилище длинное и тонкое: для него ищем сначала широкую картинку <id>.wide.png на всю строку
-  const [wide, setWide] = useState(gear.slot === "rod");
   const [noImg, setNoImg] = useState(false);
-  if (wide) {
-    return (
-      <span className="gearart wide">
-        <img src={`/gear/${gear.id}.wide.png`} alt="" draggable={false} onError={() => setWide(false)} />
-      </span>
-    );
-  }
+  if (gear.slot === "rod") return <RodStrip look={gear.look} />;
   return (
     <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}>
       {noImg
@@ -33,21 +38,7 @@ function draw(g: Gear) {
   const [c, a] = g.tint ?? DEFAULT_TINT[g.slot];
   switch (g.slot) {
     case "rod":
-      return (
-        <g>
-          {/* бланк сужается к кончику */}
-          <path d="M7 43.5 L9.5 46 L44.6 5.2 L44 4.6Z" fill={c} />
-          <path d="M7 43.5 L8 44.5 L44.3 4.9 L44 4.6Z" fill="#fff" opacity=".25" />
-          {/* рукоять и катушкодержатель */}
-          <path d="M4.5 41.5 L10 47 L18 38.5 L13.2 33.7Z" fill={a} />
-          <path d="M11.5 35.6 L16.2 40.4" stroke="#0008" strokeWidth="1" />
-          <path d="M4.5 41.5 L7 44 L15.4 35.9 L13.2 33.7Z" fill="#fff" opacity=".18" />
-          {/* кольца */}
-          {[[22, 30], [29, 22], [35.5, 14.6], [40.5, 9]].map(([x, y], i) => (
-            <circle key={i} cx={x! + 1.6} cy={y! + 1.4} r={2 - i * 0.3} fill="none" stroke="#e8edf2" strokeWidth=".9" />
-          ))}
-        </g>
-      );
+      return null;
     case "reel": {
       const spinning = g.reelSpeed >= 1.4;
       return spinning ? (

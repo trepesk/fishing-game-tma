@@ -13,10 +13,10 @@ export interface SceneView {
 /**
  * Фон берётся из public/locations/<id>.jpg (вертикальный, 9:16). Если файла нет, фон рисуется кодом.
  */
-export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodId, rodTint, lineTint, rodSource }: {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodTint, lineTint, rodSource }: {
   view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
-  /** Удилище в руках: картинка public/gear/<rodId>.wide.png, а если её нет, линия цвета rodTint */
-  rodId?: string; rodTint?: string;
+  /** Цвет простой линии вместо удилища, если rodSource не передан */
+  rodTint?: string;
   /** Готовый рисунок удилища (нарисованный кодом): горизонтально, рукоять слева, ось по центру */
   rodSource?: HTMLCanvasElement;
   /** Цвет лески */
@@ -43,12 +43,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     img.onload = () => { full = img; fullAt = performance.now(); };
     img.src = `/locations/${locationId}.jpg`;
     const FADE_MS = 450;
-    let rodImg: HTMLImageElement | HTMLCanvasElement | null = rodSource ?? null;
-    if (rodId && !rodSource) {
-      const rimg = new Image();
-      rimg.onload = () => { rodImg = rimg; };
-      rimg.src = `/gear/${rodId}.wide.png`;
-    }
+    const rodImg = rodSource ?? null;
     const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
     const sky = skies[palette % skies.length]!;
 
@@ -198,7 +193,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodId, rodTint, lineTint, rodSource]);
+  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodTint, lineTint, rodSource]);
 
   return <canvas ref={ref} className="scene" />;
 }

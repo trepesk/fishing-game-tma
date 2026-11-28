@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
@@ -6,6 +6,7 @@ import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
+import { renderRod } from "../rodArt";
 import { haptic } from "../telegram";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
@@ -150,10 +151,13 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const idle = phase === "idle" || phase === "result";
   const fighting = phase === "fighting" || phase === "finishing";
 
+  const rodGear = GEAR_BY_ID[inHands.rod];
+  const rodSource = useMemo(() => (rodGear?.slot === "rod" ? renderRod(rodGear.look, true) : undefined), [rodGear]);
+
   return (
     <div className="fishing">
       <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
-        rodId={inHands.rod} rodTint={GEAR_BY_ID[inHands.rod]?.tint?.[0]} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
+        rodSource={rodSource} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
       {tour ? (
         <div className="tourbar">

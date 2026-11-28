@@ -1,11 +1,27 @@
 import type { Gear, Loadout } from "../types";
 
 export const GEAR: Gear[] = [
-  // Удилища
-  { id: "rod_hazel", slot: "rod", name: { ru: "Ореховое удилище", en: "Hazel rod" }, price: 0, premium: false, minLevel: 1, tint: ["#8a6a3f", "#c9a36a"], maxKg: 1.5 },
-  { id: "rod_glass", slot: "rod", name: { ru: "Стеклопластиковое удилище", en: "Fiberglass rod" }, price: 400, premium: false, minLevel: 3, tint: ["#e8e2c8", "#2f7d5b"], maxKg: 4 },
-  { id: "rod_carbon", slot: "rod", name: { ru: "Карбоновое удилище", en: "Carbon rod" }, price: 1800, premium: false, minLevel: 8, tint: ["#2a2f38", "#d23b3b"], maxKg: 9 },
-  { id: "rod_heron", slot: "rod", name: { ru: "Удилище «Серая цапля»", en: "Grey Heron rod" }, price: 120, premium: true, minLevel: 5, tint: ["#7f8ea3", "#e9c46a"], maxKg: 14 },
+  // Удилища. Вид задаётся полем look, рисунок строит код
+  { id: "rod_hazel", slot: "rod", name: { ru: "Ореховое удилище", en: "Hazel rod" }, price: 0, premium: false, minLevel: 1, maxKg: 1.5,
+    look: { blank: "#9a6a3c", pattern: "bark", grip: "wood", gripColor: "#c8b08a", gripLen: 0.9, seat: false, wraps: "#6b4a2a", metal: "#8a7a62", guides: 3, thick: 0.92 } },
+  { id: "rod_bamboo", slot: "rod", name: { ru: "Бамбуковое удилище", en: "Bamboo rod" }, price: 150, premium: false, minLevel: 2, maxKg: 2.5,
+    look: { blank: "#d9b45a", pattern: "bamboo", grip: "cork", gripColor: "#c79a5c", gripLen: 0.9, seat: false, wraps: "#7a2f1d", metal: "#b08d57", guides: 4, thick: 0.95 } },
+  { id: "rod_glass", slot: "rod", name: { ru: "Стеклопластиковое удилище", en: "Fiberglass rod" }, price: 400, premium: false, minLevel: 3, maxKg: 4,
+    look: { blank: "#ece4c6", pattern: "plain", grip: "cork", gripColor: "#c99a5e", gripLen: 1, seat: true, wraps: "#2f7d5b", metal: "#b9bec6", guides: 4, thick: 1 } },
+  { id: "rod_tele", slot: "rod", name: { ru: "Телескоп «Турист»", en: "Tourist telescopic rod" }, price: 800, premium: false, minLevel: 5, maxKg: 5.5,
+    look: { blank: "#2f6fb0", pattern: "plain", grip: "eva", gripColor: "#22262d", gripLen: 1, seat: true, wraps: "#f2c230", metal: "#c8ced6", guides: 5, thick: 1 } },
+  { id: "rod_heron", slot: "rod", name: { ru: "Удилище «Серая цапля»", en: "Grey Heron rod" }, price: 120, premium: true, minLevel: 5, maxKg: 14,
+    look: { blank: "#6f8296", pattern: "plain", grip: "wood", gripColor: "#4a3327", gripLen: 1.15, seat: true, wraps: "#2b3a4a", metal: "#d9b25a", guides: 6, thick: 1.08 } },
+  { id: "rod_composite", slot: "rod", name: { ru: "Композит «Плёс»", en: "Reach composite rod" }, price: 1200, premium: false, minLevel: 6, maxKg: 7,
+    look: { blank: "#5c6b3a", pattern: "spiral", grip: "cork", gripColor: "#cfa468", gripLen: 1.1, split: true, seat: true, wraps: "#d9772b", metal: "#9aa0a8", guides: 5, thick: 1.02 } },
+  { id: "rod_carbon", slot: "rod", name: { ru: "Карбоновое удилище", en: "Carbon rod" }, price: 1800, premium: false, minLevel: 8, maxKg: 9,
+    look: { blank: "#24272d", pattern: "carbon", grip: "eva", gripColor: "#1c1f24", gripLen: 1.1, seat: true, wraps: "#c8322f", metal: "#7d848e", guides: 6, thick: 1 } },
+  { id: "rod_pike", slot: "rod", name: { ru: "Карбон «Щука»", en: "Pike carbon rod" }, price: 3500, premium: false, minLevel: 12, maxKg: 12,
+    look: { blank: "#1f3d33", pattern: "carbon", grip: "cork", gripColor: "#c9a26a", gripLen: 1.15, split: true, seat: true, wraps: "#c9ced6", metal: "#d5dae0", guides: 6, thick: 1.08 } },
+  { id: "rod_magnum", slot: "rod", name: { ru: "Карповое «Магнум»", en: "Magnum carp rod" }, price: 7000, premium: false, minLevel: 16, maxKg: 18,
+    look: { blank: "#17191d", pattern: "carbon", grip: "eva", gripColor: "#17191d", gripLen: 1.35, seat: true, wraps: "#f08a24", metal: "#3a3f47", guides: 7, thick: 1.25 } },
+  { id: "rod_seawolf", slot: "rod", name: { ru: "Удилище «Морской волк»", en: "Sea Wolf rod" }, price: 14000, premium: false, minLevel: 22, maxKg: 26,
+    look: { blank: "#f2f4f6", pattern: "spiral", grip: "eva", gripColor: "#14233a", gripLen: 1.3, seat: true, wraps: "#14233a", metal: "#d9b25a", guides: 7, thick: 1.3 } },
   // Катушки
   { id: "reel_simple", slot: "reel", name: { ru: "Простая катушка", en: "Basic reel" }, price: 0, premium: false, minLevel: 1, tint: ["#8c8f94", "#5a3d22"], reelSpeed: 1.1, drag: 0.3 },
   { id: "reel_spin", slot: "reel", name: { ru: "Безынерционная катушка", en: "Spinning reel" }, price: 500, premium: false, minLevel: 4, tint: ["#2d3540", "#c0c6cf"], reelSpeed: 1.5, drag: 0.5 },

@@ -52,60 +52,16 @@ button:disabled { opacity: .5; cursor: default; }
 .result.good b { color: var(--ok); }
 .result span { font-size: 14px; }
 
-/* Шкала натяжения: зелёная середина, к краям через жёлтый в красный */
-.gauge { --g-colors: #ff4a3a 0%, #ff8a2b 12%, #ffd23a 26%, #37d67a 42%, #37d67a 58%, #ffd23a 74%, #ff8a2b 88%, #ff4a3a 100%; position: absolute; z-index: 2; pointer-events: none; color: #fff; }
-.g-read { display: flex; justify-content: space-between; align-items: baseline; text-shadow: 0 1px 4px rgba(0, 0, 0, .85); }
-.g-read span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
-.g-read b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.g-track { position: relative; border-radius: 999px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .45), 0 2px 8px rgba(0, 0, 0, .35); }
-.g-track i { position: absolute; display: block; }
-.g-knob { background: #fff; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, .3), 0 1px 4px rgba(0, 0, 0, .5); }
-.gauge.warn .g-read b { color: #ffe08a; }
-.gauge.hot .g-read b { color: #ffb3a8; }
-.gauge.hot .g-knob { box-shadow: 0 0 0 4px rgba(255, 74, 58, .55), 0 1px 4px rgba(0, 0, 0, .5); }
-
-/* 1: горизонтальная полоса сверху */
-.gauge.h-bar { top: calc(var(--top-h) + 52px); left: 16px; right: 16px; }
-.gauge.h-bar.low { top: calc(var(--top-h) + 68px); }
-.gauge.h-bar .g-read { padding: 0 2px 7px; }
-.gauge.h-bar .g-track { height: 8px; background: linear-gradient(to right, var(--g-colors)); opacity: .92; }
-.gauge.h-bar .g-knob { top: 50%; left: var(--g-pos); width: 16px; height: 16px; margin: -8px 0 0 -8px; }
-
-/* Общее для стеклянных вариантов: без обводки дорожки, место то же */
-.gauge.h-glass, .gauge.h-hair, .gauge.h-glow { top: calc(var(--top-h) + 52px); left: 16px; right: 16px; }
-.gauge.h-glass.low, .gauge.h-hair.low, .gauge.h-glow.low { top: calc(var(--top-h) + 68px); }
-.gauge.h-glass .g-track, .gauge.h-hair .g-track, .gauge.h-glow .g-track { box-shadow: none; }
-.gauge .g-fill { inset: 0; border-radius: inherit; }
-
-/* A: стеклянная плашка, внутри тонкая линия и риска, дистанция справа */
-.gauge.h-glass { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; padding: 0 14px 0 16px; height: 36px; border-radius: 18px; background: rgba(18, 26, 34, .34); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 20px rgba(0, 0, 0, .22); }
-.gauge.h-glass .g-read span { display: none; }
-.gauge.h-glass .g-read b { font-size: 14px; text-shadow: none; white-space: nowrap; }
-.gauge.h-glass .g-track { flex: 1; height: 3px; }
-.gauge.h-glass .g-fill { background: linear-gradient(to right, var(--g-colors)); }
-.gauge.h-glass .g-knob { left: var(--g-pos); top: 50%; width: 4px; height: 18px; margin: -9px 0 0 -2px; border-radius: 2px; box-shadow: 0 0 10px var(--g-zone), 0 1px 3px rgba(0, 0, 0, .5); }
-
-/* B: волосяная линия без подложки, точка светится цветом зоны */
-.gauge.h-hair .g-read { padding: 0 1px 9px; }
-.gauge.h-hair .g-read span { font-size: 10px; opacity: .7; }
-.gauge.h-hair .g-read b { font-size: 14px; }
-.gauge.h-hair .g-track { height: 2px; }
-.gauge.h-hair .g-fill { background: linear-gradient(to right, var(--g-colors)); box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
-.gauge.h-hair .g-knob { left: var(--g-pos); top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--g-zone); box-shadow: 0 0 0 2px #fff, 0 0 14px 2px var(--g-zone), 0 1px 4px rgba(0, 0, 0, .5); }
-
-/* C: стеклянная дорожка, цвет проявляется только вокруг бегунка */
-.gauge.h-glow .g-read { padding: 0 2px 8px; }
-.gauge.h-glow .g-read span { font-size: 10px; opacity: .7; }
-.gauge.h-glow .g-read b { font-size: 14px; }
-.gauge.h-glow .g-track { height: 10px; background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 2px 10px rgba(0, 0, 0, .2); }
-.gauge.h-glow .g-track::before, .gauge.h-glow .g-track::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 10px; border-radius: 2px; background: #ff4a3a; opacity: .75; }
-.gauge.h-glow .g-track::before { left: 4px; }
-.gauge.h-glow .g-track::after { right: 4px; }
-.gauge.h-glow .g-fill { background: linear-gradient(to right, var(--g-colors)); -webkit-mask-image: radial-gradient(64px 40px at var(--g-pos) 50%, #000 20%, transparent 100%); mask-image: radial-gradient(64px 40px at var(--g-pos) 50%, #000 20%, transparent 100%); }
-.gauge.h-glow .g-knob { left: var(--g-pos); top: 50%; width: 6px; height: 16px; margin: -8px 0 0 -3px; border-radius: 3px; box-shadow: 0 0 12px var(--g-zone), 0 1px 3px rgba(0, 0, 0, .5); }
-.gauge.h-glass.hot .g-knob, .gauge.h-hair.hot .g-knob, .gauge.h-glow.hot .g-knob { animation: g-pulse .5s ease-in-out infinite alternate; }
+/* Шкала натяжения: стеклянная плашка, тонкая линия с зелёной серединой и красными краями, риска, дистанция справа */
+.gauge { --g-colors: #ff4a3a 0%, #ff8a2b 12%, #ffd23a 26%, #37d67a 42%, #37d67a 58%, #ffd23a 74%, #ff8a2b 88%, #ff4a3a 100%; position: absolute; z-index: 2; pointer-events: none; color: #fff; top: calc(var(--top-h) + 52px); left: 16px; right: 16px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 16px; height: 36px; border-radius: 18px; background: rgba(18, 26, 34, .34); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 20px rgba(0, 0, 0, .22); }
+.gauge.low { top: calc(var(--top-h) + 68px); }
+.g-track { position: relative; flex: 1; height: 3px; border-radius: 999px; background: linear-gradient(to right, var(--g-colors)); }
+.g-knob { position: absolute; left: var(--g-pos); top: 50%; width: 4px; height: 18px; margin: -9px 0 0 -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 10px var(--g-zone), 0 1px 3px rgba(0, 0, 0, .5); }
+.g-read { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gauge.warn .g-read { color: #ffe08a; }
+.gauge.hot .g-read { color: #ffb3a8; }
+.gauge.hot .g-knob { animation: g-pulse .5s ease-in-out infinite alternate; }
 @keyframes g-pulse { to { transform: scale(1.25); } }
-
 
 /* Главная кнопка: стеклянная, с тонкой светлой линией */
 .big { margin: 0 14px 14px; min-height: 52px; background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .55); border-radius: 999px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-transform: uppercase; letter-spacing: .12em; font-size: 14px; font-weight: 600; touch-action: none; transition: transform .06s, background .1s; }
@@ -190,7 +146,7 @@ section > .row:first-of-type { border-top: 0; }
 .gearart svg { width: 78%; height: 78%; }
 .row .grow { flex: 1; }
 .row:has(> .gearart.wide) { flex-wrap: wrap; }
-.gearart.wide { flex: 0 0 100%; height: 34px; padding: 4px 10px; background: linear-gradient(90deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03)); }
+.gearart.wide { flex: 0 0 100%; padding: 6px 10px; background: linear-gradient(90deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03)); }
 .row:has(> .gearart.wide) .grow { flex: 1 1 0; }
 
 /* Демо удилищ: /?demo=rods */
@@ -200,16 +156,10 @@ section > .row:first-of-type { border-top: 0; }
 .rodsdemo header p { margin: 0 0 10px; color: var(--mute); font-size: 14px; }
 .demo-list { padding: 0; }
 .demo-row { flex-wrap: wrap; }
-.gearart.wide.demo-strip { height: auto; padding: 8px 10px; }
-.demo-strip canvas { width: 100%; height: auto; display: block; }
+.gearart.wide canvas { width: 100%; height: auto; display: block; }
 .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .demo-grid figure { margin: 0; }
 .demo-scene { position: relative; aspect-ratio: 9 / 14; border-radius: 18px; overflow: hidden; border: 1px solid var(--glass-line); }
 .demo-grid figcaption { font-size: 13px; font-weight: 600; padding: 6px 4px 2px; }
 
-/* Демо шкалы: /?demo=gauge */
-.gauge-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.gauge-scene { aspect-ratio: 9 / 16; --top-h: 0px; --dock-h: 0px; }
-.gauge-scene .gauge { top: 20px; }
-.gauge-scene .big { position: absolute; left: 0; right: 0; bottom: 0; }
 .demo-grid figcaption small { display: block; font-weight: 400; color: var(--mute); }
