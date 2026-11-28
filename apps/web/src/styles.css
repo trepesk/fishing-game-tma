@@ -52,22 +52,38 @@ button:disabled { opacity: .5; cursor: default; }
 .result.good b { color: var(--ok); }
 .result span { font-size: 14px; }
 
-/* Шкала натяжения: тонкая прямая линия */
-.gauge { position: absolute; top: calc(var(--top-h) + 52px); left: 16px; right: 16px; z-index: 2; pointer-events: none; }
-.gauge.low { top: calc(var(--top-h) + 68px); }
-.g-read { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 6px; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .85); }
-.g-read span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+/* Шкала натяжения: зелёная середина, к краям через жёлтый в красный */
+.gauge { --g-colors: #ff4a3a 0%, #ff8a2b 12%, #ffd23a 26%, #37d67a 42%, #37d67a 58%, #ffd23a 74%, #ff8a2b 88%, #ff4a3a 100%; position: absolute; z-index: 2; pointer-events: none; color: #fff; }
+.g-read { display: flex; justify-content: space-between; align-items: baseline; text-shadow: 0 1px 4px rgba(0, 0, 0, .85); }
+.g-read span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
 .g-read b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.g-track { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); }
-.g-track i { position: absolute; top: 0; bottom: 0; display: block; }
-.g-zone { opacity: .5; }
-.g-cold { background: #9ecbff; border-radius: 3px 0 0 3px; }
-.g-hot { background: var(--float); border-radius: 0 3px 3px 0; opacity: .85; }
-.g-fill { left: 0; border-radius: 3px; background: #fff; }
-.gauge.cold .g-fill { background: #9ecbff; }
-.gauge.hot .g-fill { background: var(--float); }
-.g-track .g-knob { top: 50%; bottom: auto; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .25); }
-.gauge.hot .g-read b { color: #ffd0c7; }
+.g-track { position: relative; border-radius: 999px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .45), 0 2px 8px rgba(0, 0, 0, .35); }
+.g-track i { position: absolute; display: block; }
+.g-knob { background: #fff; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, .3), 0 1px 4px rgba(0, 0, 0, .5); }
+.gauge.warn .g-read b { color: #ffe08a; }
+.gauge.hot .g-read b { color: #ffb3a8; }
+.gauge.hot .g-knob { box-shadow: 0 0 0 4px rgba(255, 74, 58, .55), 0 1px 4px rgba(0, 0, 0, .5); }
+
+/* 1: горизонтальная полоса сверху */
+.gauge.h-bar { top: calc(var(--top-h) + 52px); left: 16px; right: 16px; }
+.gauge.h-bar.low { top: calc(var(--top-h) + 68px); }
+.gauge.h-bar .g-read { padding: 0 2px 7px; }
+.gauge.h-bar .g-track { height: 8px; background: linear-gradient(to right, var(--g-colors)); opacity: .92; }
+.gauge.h-bar .g-knob { top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+
+/* 2 и 3: вертикальные у левого края. Снизу сход, сверху обрыв */
+.gauge.v-line, .gauge.v-capsule { left: 14px; top: calc(var(--top-h) + 58px); bottom: calc(var(--dock-h) + 150px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.gauge.v-line.low, .gauge.v-capsule.low { top: calc(var(--top-h) + 74px); }
+.gauge.v-line .g-read, .gauge.v-capsule .g-read { flex-direction: column; gap: 0; }
+.gauge.v-line .g-read span, .gauge.v-capsule .g-read span { display: none; }
+.gauge.v-line .g-track, .gauge.v-capsule .g-track { flex: 1; background: linear-gradient(to top, var(--g-colors)); opacity: .92; }
+.gauge.v-line .g-track { width: 8px; margin-left: 6px; }
+.gauge.v-line .g-knob { left: 50%; width: 16px; height: 16px; margin: 0 0 -8px -8px; }
+.gauge.v-capsule .g-track { width: 22px; border-radius: 11px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 0 0 5px rgba(14, 22, 30, .35), 0 2px 8px rgba(0, 0, 0, .35); }
+.gauge.v-capsule .g-ticks { inset: 0; border-radius: 11px; background: repeating-linear-gradient(to top, transparent 0 calc(10% - 1.5px), rgba(10, 16, 22, .45) calc(10% - 1.5px) 10%); }
+/* стрелка-указатель справа от капсулы и риска поперёк неё */
+.gauge.v-capsule .g-knob { left: -3px; right: -3px; height: 4px; margin-bottom: -2px; border-radius: 2px; }
+.gauge.v-capsule .g-knob::after { content: ""; position: absolute; left: 100%; top: 50%; margin: -7px 0 0 3px; border: 7px solid transparent; border-right-color: #fff; border-left: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
 
 /* Главная кнопка: стеклянная, с тонкой светлой линией */
 .big { margin: 0 14px 14px; min-height: 52px; background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .55); border-radius: 999px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-transform: uppercase; letter-spacing: .12em; font-size: 14px; font-weight: 600; touch-action: none; transition: transform .06s, background .1s; }
@@ -168,3 +184,11 @@ section > .row:first-of-type { border-top: 0; }
 .demo-grid figure { margin: 0; }
 .demo-scene { position: relative; aspect-ratio: 9 / 14; border-radius: 18px; overflow: hidden; border: 1px solid var(--glass-line); }
 .demo-grid figcaption { font-size: 13px; font-weight: 600; padding: 6px 4px 2px; }
+
+/* Демо шкалы: /?demo=gauge */
+.gauge-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.gauge-scene { aspect-ratio: 9 / 16; --top-h: 0px; --dock-h: 0px; }
+.gauge-scene .gauge.h-bar { top: 20px; }
+.gauge-scene .gauge.v-line, .gauge-scene .gauge.v-capsule { top: 20px; bottom: 110px; }
+.gauge-scene .big { position: absolute; left: 0; right: 0; bottom: 0; }
+.demo-grid figcaption small { display: block; font-weight: 400; color: var(--mute); }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } from "@bite/shared";
+import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { formatLeft, formatScore } from "./TournamentsScreen";
@@ -84,8 +84,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     if (!res) return end({ key: "error" });
     if (!res.ok) return end({ key: res.reason === "too_early" ? "tooEarly" : "missed" });
     fight.current = { f: new Fight(res.fight), start: performance.now(), toggles: [], cur: { i: 0 }, pressed: false };
-    view.current = { mode: "fight", far: 1, tension: 0.3, surging: false };
-    setHud({ tension: 0.3, distance: res.fight.startDistance });
+    view.current = { mode: "fight", far: 1, tension: FIGHT_START_TENSION, surging: false };
+    setHud({ tension: FIGHT_START_TENSION, distance: res.fight.startDistance });
     go("fighting");
   };
 

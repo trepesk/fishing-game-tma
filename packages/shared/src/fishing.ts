@@ -92,6 +92,9 @@ export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): 
 export const TICK_MS = 50;
 export const MAX_FIGHT_MS = 90_000;
 
+/** Бой начинается с середины шкалы, в зелёной зоне */
+export const FIGHT_START_TENSION = 0.5;
+
 export type FightOutcome = "landed" | "line_broke" | "escaped" | "timeout";
 
 export interface FightState {
@@ -110,14 +113,12 @@ export class Fight {
   private surgeLeft = 0;
   private gapLeft: number;
   private surgeStrength = 0;
-  private breakTimer = 0;
-  private slackTimer = 0;
 
   constructor(p: FightParams) {
     this.p = p;
     this.r = rng(p.seed);
     this.gapLeft = 800 + this.r() * 1500;
-    this.state = { t: 0, tension: 0.3, distance: p.startDistance, surging: false, done: null };
+    this.state = { t: 0, tension: FIGHT_START_TENSION, distance: p.startDistance, surging: false, done: null };
   }
 
   step(pressed: boolean): FightState {
@@ -151,18 +152,12 @@ export class Fight {
       s.tension -= (0.45 + p.drag * 0.6) * dt - pull * 0.5 * dt;
       s.distance += pull * 1.6 * dt;
     }
-    s.tension = Math.min(1.2, Math.max(0, s.tension));
+    s.tension = Math.min(1, Math.max(0, s.tension));
     s.t += TICK_MS;
 
-    if (s.tension >= 1) {
-      this.breakTimer += TICK_MS;
-      if (this.breakTimer > 250) s.done = "line_broke";
-    } else this.breakTimer = 0;
-
-    if (s.tension < 0.08) {
-      this.slackTimer += TICK_MS;
-      if (this.slackTimer > 2500) s.done = "escaped";
-    } else this.slackTimer = 0;
+    // Края шкалы без запаса: на максимуме леска рвётся сразу, на минимуме рыба сразу сходит
+    if (s.tension >= 1) s.done = "line_broke";
+    else if (s.tension <= 0) s.done = "escaped";
 
     if (!s.done && s.distance <= 0) {
       s.distance = 0;
