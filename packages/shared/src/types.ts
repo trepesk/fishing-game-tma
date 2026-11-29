@@ -33,6 +33,8 @@ export interface Location {
   reserve: boolean;
   /** Путёвка на день, монеты */
   dailyFee: number;
+  /** Платная локация: путёвка на день за жемчуг вместо монет */
+  pearlFee?: number;
   spawns: LocationSpawn[];
   /** Где на фоновой картинке линия горизонта: доля высоты от верха (0..1) */
   bgHorizon?: number;

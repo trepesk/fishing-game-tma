@@ -230,3 +230,6 @@ section > .row:first-of-type { border-top: 0; }
 .shop-tabs.six { gap: 2px; padding: 3px; }
 .shop-tabs.six button { font-size: 11px; padding: 9px 0; letter-spacing: -.2px; }
 .shop-hero dd.wrap { text-align: right; max-width: 62%; font-weight: 500; }
+.spot.pearl .spotimg { border-color: var(--pearl); box-shadow: 0 0 0 3px rgba(185, 199, 255, .35), 0 4px 12px rgba(0, 0, 0, .45); }
+.spot.pearl span { border-color: rgba(185, 199, 255, .6); color: #e6ebff; }
+.locimg em.pearl { color: #0b1020; background: var(--pearl); }

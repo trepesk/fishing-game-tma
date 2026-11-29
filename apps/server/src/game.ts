@@ -107,7 +107,14 @@ export async function setLocation(db: Db, id: number, locationId: unknown): Prom
   const p = await lockPlayer(db, id);
   if (levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
   if (loc.boat && (await playerBoatClass(db, id)) < loc.boat) throw new GameError("boat_required");
-  if (loc.dailyFee > 0) {
+  if (loc.pearlFee) {
+    const has = await db.query("SELECT 1 FROM permits WHERE player_id = $1 AND location_id = $2 AND day = CURRENT_DATE", [id, loc.id]);
+    if (!has.rowCount) {
+      if (p.pearls < loc.pearlFee) throw new GameError("not_enough_pearls");
+      await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, loc.pearlFee]);
+      await db.query("INSERT INTO permits (player_id, location_id, day) VALUES ($1, $2, CURRENT_DATE)", [id, loc.id]);
+    }
+  } else if (loc.dailyFee > 0) {
     const has = await db.query("SELECT 1 FROM permits WHERE player_id = $1 AND location_id = $2 AND day = CURRENT_DATE", [id, loc.id]);
     if (!has.rowCount) {
       if (p.coins < loc.dailyFee) throw new GameError("not_enough_coins");

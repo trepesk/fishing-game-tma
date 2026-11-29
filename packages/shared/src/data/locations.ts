@@ -150,6 +150,32 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "fish_farm",
+    free: true,
+    pearlFee: 10,
+    name: { ru: "Зеркальные пруды", en: "Mirror Ponds" },
+    description: {
+      ru: "Платные пруды рыбхоза: ухоженные мостки и откормленный карп. Путёвка за жемчуг.",
+      en: "Paid fish-farm ponds: tidy piers and well-fed carp. The permit costs pearls."
+    },
+    minLevel: 8,
+    econLevel: 20,
+    reserve: false,
+    castDistance: 20,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "lakeland", mapX: 0.68, mapY: 0.56,
+    spawns: [
+      { fishId: "carp", weight: 38 },
+      { fishId: "crucian", weight: 20 },
+      { fishId: "tench", weight: 16 },
+      { fishId: "bream", weight: 14 },
+      { fishId: "rudd", weight: 6 },
+      { fishId: "pike", weight: 4 },
+      { fishId: "catfish", weight: 2 }
+    ]
+  },
+  {
     id: "stone_cape",
     name: { ru: "Каменный мыс", en: "Stone Cape" },
     description: {

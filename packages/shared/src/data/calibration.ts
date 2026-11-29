@@ -9,6 +9,7 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   mill_pool: { coin: 8.54, xp: 18.4 },
   mill_deep: { coin: 7.43, xp: 12 },
   forest_lake: { coin: 10, xp: 19.3 },
+  fish_farm: { coin: 11.6, xp: 21.6 },
   stone_cape: { coin: 35.2, xp: 31 },
   open_sea: { coin: 155, xp: 29.5 }
 };

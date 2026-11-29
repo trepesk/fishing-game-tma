@@ -124,9 +124,15 @@ describe("economy", () => {
   });
   it("permits cost a few minutes of the location income; the first pond is free", () => {
     expect(LOCATION_BY_ID.reed_pond!.dailyFee).toBe(0);
-    for (const loc of LOCATIONS.filter((l) => l.id !== "reed_pond")) {
+    for (const loc of LOCATIONS.filter((l) => l.id !== "reed_pond" && !l.pearlFee)) {
       expect(loc.dailyFee / (incomePerHour(loc.econLevel) / 60), loc.id).toBeCloseTo(ECON.permitMinutes, 0);
     }
+  });
+  it("a pearl location charges pearls instead of coins and pays like a higher level", () => {
+    const farm = LOCATION_BY_ID.fish_farm!;
+    expect(farm.pearlFee).toBeGreaterThan(0);
+    expect(farm.dailyFee).toBe(0);
+    expect(farm.econLevel).toBeGreaterThan(farm.minLevel);
   });
   it("has 100 levels", () => {
     expect(MAX_LEVEL).toBe(100);
