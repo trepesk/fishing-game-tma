@@ -5,6 +5,7 @@ import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
+import { MarketShop } from "./MarketShop";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 import { FoodShop } from "../components/Tonus";
 
@@ -82,8 +83,8 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
   const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [tab, setTab] = useState<ItemSlot | "boat" | "pass" | "food">(props.startTab ?? "rod");
-  const slot: ItemSlot = tab === "boat" || tab === "pass" || tab === "food" ? "rod" : tab;
+  const [tab, setTab] = useState<ItemSlot | "boat" | "pass" | "food" | "market">(props.startTab ?? "rod");
+  const slot: ItemSlot = tab === "boat" || tab === "pass" || tab === "food" || tab === "market" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const inHandsLine = GEAR_BY_ID[loadout.line];
@@ -145,9 +146,9 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
   return (
     <div className="shop">
       <div className="shop-tabs five six" ref={tabsRef}>
-        {([...ITEM_SLOTS, "boat", "pass", "food"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+        {([...ITEM_SLOTS, "boat", "pass", "food", "market"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
-      {tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
+      {tab === "market" ? <MarketShop {...props} /> : tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
       {grouped && (
         <div className="shop-tabs sub">
           {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}
