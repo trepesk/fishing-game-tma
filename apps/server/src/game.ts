@@ -2,8 +2,8 @@ import { randomInt } from "node:crypto";
 import {
   FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  countsForScore, fightParams, gearAllowed, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
-  type Lang, type Loadout, type Slot, type TournamentRules
+  countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, packSize, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
 import type { TgUser } from "./auth";
@@ -123,8 +123,9 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   const p = await lockPlayer(db, id);
   if (levelFromXp(p.xp) < g.minLevel) throw new GameError("level_too_low");
   const inv = await inventoryOf(db, id);
-  const isBait = g.slot === "bait";
-  if (!isBait && inv[g.id]) throw new GameError("already_owned");
+  // Наживку, леску и крючки докупают сколько угодно, остальное берут один раз
+  const stackable = g.slot === "bait" || isConsumable(g);
+  if (!stackable && inv[g.id]) throw new GameError("already_owned");
   if (g.premium) {
     if (p.pearls < g.price) throw new GameError("not_enough_pearls");
     await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, g.price]);
@@ -132,7 +133,7 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
     if (p.coins < g.price) throw new GameError("not_enough_coins");
     await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, g.price]);
   }
-  const qty = g.slot === "bait" ? g.pack : 1;
+  const qty = packSize(g);
   await db.query(
     `INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3)
      ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = inventory.qty + EXCLUDED.qty`,
@@ -157,7 +158,19 @@ async function liveTournament(db: Db, id: number, tournamentId: unknown): Promis
 
 /** Заброс. С tournamentId идёт в зачёт турнира: локация и правило снастей берутся из турнира. */
 export async function cast(db: Db, id: number, tournamentId?: unknown) {
-  const p = await lockPlayer(db, id);
+  let p = await lockPlayer(db, id);
+  // Брошенный бой (закрыли игру или забросили заново): рыба ушла с крючком, а суждённая поломка случилась
+  const dropped = (await db.query(
+    "SELECT location_id, loadout, seed, tournament_id FROM casts WHERE player_id = $1 AND status = 'fighting' FOR UPDATE", [id]
+  )).rows;
+  for (const d of dropped) {
+    if (await castUsesKit(db, d.tournament_id)) continue;
+    const dGear = resolveLoadout(d.loadout as Loadout);
+    const dLoc = LOCATION_BY_ID[d.location_id as string]!;
+    const br = fightParams(rollCast(d.seed as number, dLoc, dGear), dLoc, dGear).breakAt;
+    await applyLosses(db, id, p.loadout, dGear, br ? `${br.what}_broke` : "line_broke");
+    p = await lockPlayer(db, id);
+  }
   const tour = tournamentId == null ? null : await liveTournament(db, id, tournamentId);
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : p.location_id];
   if (!loc) throw new GameError("bad_location");
@@ -233,20 +246,67 @@ async function castUsesKit(db: Db, tournamentId: unknown): Promise<boolean> {
   return (tr?.rules as TournamentRules | undefined)?.gear === "kit";
 }
 
+/**
+ * Потери после неудачного боя. Обрыв лески: уходят кусок лески, крючок и искусственная приманка.
+ * Поломка: уходят катушка или удилище, а с рыбой крючок и приманка.
+ * Если что-то кончилось, в руки берётся лучшее из оставшегося в рюкзаке: стартовый набор есть всегда.
+ */
+async function applyLosses(db: Db, id: number, loadout: Loadout, gear: ReturnType<typeof resolveLoadout>, outcome: string): Promise<string[]> {
+  const lose: Gear[] = [];
+  if (outcome === "line_broke" && isConsumable(gear.line)) lose.push(gear.line);
+  if (outcome === "line_broke" || outcome === "reel_broke" || outcome === "rod_broke") {
+    if (isConsumable(gear.hook)) lose.push(gear.hook);
+    if (gear.bait.lure) lose.push(gear.bait);
+  }
+  if (outcome === "reel_broke" && isBreakable(gear.reel)) lose.push(gear.reel);
+  if (outcome === "rod_broke" && isBreakable(gear.rod)) lose.push(gear.rod);
+  if (!lose.length) return [];
+  for (const g of lose) {
+    await db.query("UPDATE inventory SET qty = GREATEST(qty - 1, 0) WHERE player_id = $1 AND gear_id = $2", [id, g.id]);
+  }
+  // Что из надетого закончилось, меняем на лучшее из оставшегося
+  const inv = await inventoryOf(db, id);
+  const next = { ...loadout };
+  const best = (slot: Slot, fits: (g: Gear) => boolean = () => true) =>
+    GEAR.filter((g) => g.slot === slot && inv[g.id] && fits(g)).sort((a, b) => b.minLevel - a.minLevel)[0];
+  for (const slot of ["reel", "line", "hook"] as const) {
+    if (!inv[next[slot]]) next[slot] = best(slot)?.id ?? STARTER_LOADOUT[slot];
+  }
+  if (!inv[next.rod]) {
+    const kind = gear.rod.kind;
+    next.rod = (best("rod", (g) => g.slot === "rod" && g.kind === kind) ?? best("rod"))?.id ?? STARTER_LOADOUT.rod;
+  }
+  const rod = GEAR_BY_ID[next.rod];
+  const bait = GEAR_BY_ID[next.bait];
+  if (rod?.slot === "rod" && (bait?.slot !== "bait" || bait.tackle !== rod.kind)) {
+    const fit = best("bait", (g) => g.slot === "bait" && g.tackle === rod.kind);
+    if (fit) next.bait = fit.id;
+  }
+  if (SLOTS.some((s) => next[s] !== loadout[s])) {
+    await db.query("UPDATE players SET loadout = $2 WHERE id = $1", [id, JSON.stringify(next)]);
+  }
+  return lose.map((g) => g.id);
+}
+
 export async function finishFight(db: Db, id: number, castId: unknown, toggles: unknown) {
   if (!validToggles(toggles)) throw new GameError("bad_toggles");
   const p = await lockPlayer(db, id);
   const { row, loc, gear, roll } = await loadCast(db, id, castId, "fighting");
-  const result = simulateFight(fightParams(roll, loc, gear), toggles);
+  const params = fightParams(roll, loc, gear);
+  const result = simulateFight(params, toggles);
   const real = Number(row.since_hook_ms);
   const timingOk = real >= result.t - FIGHT_EARLY_GRACE_MS && real <= result.t + FIGHT_LATE_GRACE_MS;
   if (result.done !== "landed" || !timingOk) {
     await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
-    // Оборвали леску: искусственная приманка осталась в воде. Выданную турниром не считаем.
-    if (result.done === "line_broke" && gear.bait.lure && !(await castUsesKit(db, row.tournament_id))) {
-      await db.query("UPDATE inventory SET qty = GREATEST(qty - 1, 0) WHERE player_id = $1 AND gear_id = $2", [id, gear.bait.id]);
-    }
-    return { outcome: result.done === "landed" ? ("rejected" as const) : result.done! };
+    // Поломка решена по сиду заброса. Если рыбу не вытащили, снасть ломается, даже когда бой бросили раньше:
+    // иначе изменённый клиент спасал бы катушку, нарочно отпуская рыбу.
+    const outcome = result.done === "landed" ? ("rejected" as const)
+      : params.breakAt ? (params.breakAt.what === "reel" ? ("reel_broke" as const) : ("rod_broke" as const))
+      : result.done!;
+    let lost: string[] = [];
+    // Снасть, выданную турниром, не списываем: игрок теряет только рыбу
+    if (!(await castUsesKit(db, row.tournament_id))) lost = await applyLosses(db, id, p.loadout, gear, outcome);
+    return { outcome, lost };
   }
   const fish = FISH_BY_ID[roll.fishId]!;
   const xp = xpForCatch(fish, roll.weightKg, loc.id);

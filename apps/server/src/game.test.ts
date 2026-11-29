@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { Fight, GEAR_BY_ID, LOCATION_BY_ID, START_COINS, type FightParams } from "@bite/shared";
+import { ECON, Fight, GEAR_BY_ID, LOCATION_BY_ID, START_COINS, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -198,6 +198,105 @@ describe("tackle kinds", () => {
     await pool.query("UPDATE players SET location_id = 'stone_cape', xp = 10000000 WHERE id = $1", [UID]);
     expect((await api("POST", "/api/cast")).json.error).toBe("water_mismatch");
     await pool.query("UPDATE players SET location_id = 'reed_pond', xp = 0 WHERE id = $1", [UID]);
+  });
+});
+
+describe("break-offs and breakage", () => {
+  const set = (gearId: string, qty: number) => pool.query(
+    "INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = $3", [UID, gearId, qty]);
+  const wear = (loadout: Loadout, locationId: string) => pool.query(
+    "UPDATE players SET loadout = $2, location_id = $3, xp = 100000000, coins = 100000 WHERE id = $1", [UID, JSON.stringify(loadout), locationId]);
+  it("line and hooks are bought as a spare and can be bought again; a reel only once", async () => {
+    await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
+    await wear({ rod: "rod_hazel", reel: "reel_simple", line: "line_02", hook: "hook_small", bait: "bait_worm" }, "reed_pond");
+    await set("bait_worm", 50);
+    const a = await api("POST", "/api/shop/buy", { gearId: "line_025" });
+    expect(a.json.state.inventory.line_025).toBe(ECON.spool);
+    const b = await api("POST", "/api/shop/buy", { gearId: "line_025" });
+    expect(b.json.state.inventory.line_025).toBe(ECON.spool * 2);
+    await api("POST", "/api/shop/buy", { gearId: "reel_spin" });
+    expect((await api("POST", "/api/shop/buy", { gearId: "reel_spin" })).json.error).toBe("already_owned");
+  });
+
+  it("a snapped line costs a piece of line and a hook; the starter kit is endless", async () => {
+    // Жемчужная леска из прошлых тестов оказалась бы лучшей из оставшихся
+    await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id = 'line_fluoro'", [UID]);
+    await set("line_025", 2);
+    await set("hook_mid", 1);
+    await wear({ rod: "rod_hazel", reel: "reel_simple", line: "line_025", hook: "hook_mid", bait: "bait_worm" }, "reed_pond");
+    const snap = async () => {
+      for (let i = 0; i < 20; i++) {
+        const c = await api("POST", "/api/cast");
+        const castId = c.json.result.castId;
+        await ageCast(castId, c.json.result.biteDelayMs + 400);
+        const h = await api("POST", "/api/hook", { castId });
+        if (!h.json.result.ok) continue;
+        // Тянем не отпуская: леска рвётся
+        const f = await api("POST", "/api/fight/finish", { castId, toggles: [0] });
+        if (f.json.result.outcome === "line_broke") return f.json;
+      }
+      throw new Error("the line never snapped");
+    };
+    const first = await snap();
+    expect(first.result.lost.sort()).toEqual(["hook_mid", "line_025"]);
+    expect(first.state.inventory.line_025).toBe(1);
+    // Крючки кончились: в руках стартовый, леска ещё есть
+    expect(first.state.inventory.hook_mid).toBeUndefined();
+    expect(first.state.player.loadout.hook).toBe("hook_small");
+    expect(first.state.player.loadout.line).toBe("line_025");
+    const second = await snap();
+    expect(second.result.lost).toEqual(["line_025"]);
+    expect(second.state.player.loadout.line).toBe("line_02");
+    // Стартовый набор не тратится
+    const third = await snap();
+    expect(third.result.lost).toEqual([]);
+    expect(third.state.inventory.line_02).toBe(1);
+    expect(third.state.inventory.hook_small).toBe(1);
+  });
+
+  it("an abandoned fight still costs the hook and the line", async () => {
+    await set("line_025", 3);
+    await set("hook_mid", 3);
+    await wear({ rod: "rod_hazel", reel: "reel_simple", line: "line_025", hook: "hook_mid", bait: "bait_worm" }, "reed_pond");
+    for (let i = 0; i < 20; i++) {
+      const c = await api("POST", "/api/cast");
+      await ageCast(c.json.result.castId, c.json.result.biteDelayMs + 400);
+      if ((await api("POST", "/api/hook", { castId: c.json.result.castId })).json.result.ok) break;
+    }
+    // Бой не доведён до конца, игрок просто забросил снова
+    const next = await api("POST", "/api/cast");
+    expect(next.json.state.inventory.line_025).toBe(2);
+    expect(next.json.state.inventory.hook_mid).toBe(2);
+  });
+
+  it("a weak reel on a giant breaks for good, even if the fish is let go early", async () => {
+    await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
+    const loadout: Loadout = { rod: "sea_wolf", reel: "reel_spin", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" };
+    for (const id of Object.values(loadout)) await set(id, id === "hook_sea" ? 2 : 1);
+    await set("reel_rapids", 1);
+    await wear(loadout, "open_sea");
+    const loc = LOCATION_BY_ID.open_sea!, gear = resolveLoadout(loadout);
+    let seed = 1;
+    for (;; seed++) {
+      const roll = rollCast(seed, loc, gear);
+      if (!roll.noBite && fightParams(roll, loc, gear).breakAt?.what === "reel") break;
+    }
+    const c = await api("POST", "/api/cast");
+    const castId = c.json.result.castId;
+    await pool.query("UPDATE casts SET seed = $2, status = 'waiting' WHERE id = $1", [castId, seed]);
+    await ageCast(castId, rollCast(seed, loc, gear).biteDelayMs + 400);
+    const h = await api("POST", "/api/hook", { castId });
+    expect(h.json.result.ok).toBe(true);
+    expect(h.json.result.fight.breakAt.what).toBe("reel");
+    // Клиент не нажимает вовсе: рыба сошла бы раньше, но поломка всё равно засчитана
+    const f = await api("POST", "/api/fight/finish", { castId, toggles: [] });
+    expect(f.json.result.outcome).toBe("reel_broke");
+    expect(f.json.result.lost.sort()).toEqual(["hook_sea", "lure_troll", "reel_spin"]);
+    expect(f.json.state.inventory.reel_spin).toBeUndefined();
+    expect(f.json.state.inventory.hook_sea).toBe(1);
+    // В руках лучшая из оставшихся катушек
+    expect(f.json.state.player.loadout.reel).toBe("reel_rapids");
+    expect(f.json.state.player.loadout.rod).toBe("sea_wolf");
   });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -213,5 +213,67 @@ describe("tackle kinds", () => {
     }
     expect(empty).toBeGreaterThan(400 * 0.25);
     expect(empty).toBeLessThan(400 * 0.45);
+  });
+});
+
+describe("breakage", () => {
+  it("never breaks within the limit; odds grow with overload up to the cap", () => {
+    expect(breakChance("reel", 10, 10)).toBe(0);
+    expect(breakChance("reel", 5, 10)).toBe(0);
+    expect(1 / breakChance("reel", 10.5, 10)).toBeGreaterThan(400);
+    expect(1 / breakChance("reel", 10.5, 10)).toBeLessThan(500);
+    expect(1 / breakChance("reel", 20, 10)).toBeCloseTo(95, 0);
+    expect(breakChance("reel", 100, 10)).toBe(0.5);
+    expect(breakChance("reel", 1000, 10)).toBe(0.5);
+    // Удилище ломается вдвое реже и не чаще 1 из 4
+    expect(breakChance("rod", 20, 10)).toBeCloseTo(breakChance("reel", 20, 10) / 2);
+    expect(breakChance("rod", 1000, 10)).toBe(0.25);
+  });
+  it("starter and pearl gear never breaks or runs out", () => {
+    for (const id of Object.values(STARTER_LOADOUT)) {
+      const g = GEAR_BY_ID[id]!;
+      expect(isBreakable(g), id).toBe(false);
+      expect(isConsumable(g), id).toBe(false);
+    }
+    for (const g of GEAR.filter((x) => x.premium)) {
+      expect(isBreakable(g), g.id).toBe(false);
+      expect(isConsumable(g), g.id).toBe(false);
+    }
+    expect(packSize(GEAR_BY_ID.line_braid!)).toBe(ECON.spool);
+    expect(packSize(GEAR_BY_ID.hook_mid!)).toBe(ECON.spool);
+    expect(packSize(GEAR_BY_ID.reel_spin!)).toBe(1);
+  });
+  it("a weak reel on a huge fish breaks about every second fight, and the fight ends with it", () => {
+    const loc = LOCATION_BY_ID.open_sea!;
+    const weak = resolveLoadout({ rod: "sea_wolf", reel: "reel_spin", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" });
+    let broke = 0;
+    const N = 2000;
+    for (let i = 0; i < N; i++) {
+      const at = rollBreak({ noBite: false, fishId: "marlin", weightKg: 400, biteDelayMs: 0, fightSeed: i * 7919 + 1 }, weak);
+      if (at) { broke++; expect(at.what).toBe("reel"); expect(at.ms % TICK_MS).toBe(0); }
+    }
+    expect(broke / N).toBeGreaterThan(0.45);
+    expect(broke / N).toBeLessThan(0.55);
+    const roll = { noBite: false, fishId: "marlin", weightKg: 400, biteDelayMs: 0, fightSeed: 1 };
+    let seed = 1;
+    while (!rollBreak({ ...roll, fightSeed: seed }, weak)) seed++;
+    const p = fightParams({ ...roll, fightSeed: seed }, loc, weak);
+    const f = new Fight(p);
+    while (!f.state.done) f.step(f.state.tension < 0.5);
+    expect(f.state.done).toBe("reel_broke");
+    expect(f.state.t).toBe(p.breakAt!.ms);
+  });
+  it("gear of the location level is not dangerous; starter-level gear in the open sea is", () => {
+    for (const loc of LOCATIONS) {
+      const ref = bestReference(loc, 3)!;
+      expect(gearRisk(loc, ref.gear), loc.id).not.toBe("danger");
+      // Расходы на поломки у подходящей снасти малы: реже одной поломки на 2000 поклёвок
+      expect(breakRisk(loc, ref.gear), loc.id).toBeLessThan(1 / 2000);
+    }
+    const sea = LOCATION_BY_ID.open_sea!;
+    const weak = resolveLoadout({ rod: "sea_pier", reel: "reel_spin", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" });
+    expect(gearRisk(sea, weak)).toBe("danger");
+    expect(gearRisk(LOCATION_BY_ID.reed_pond!, resolveLoadout(STARTER_LOADOUT))).toBe("safe");
+    expect(referenceLoadouts(sea).length).toBeGreaterThan(0);
   });
 });

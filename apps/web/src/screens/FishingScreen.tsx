@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, pressedAt, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { formatLeft, formatScore } from "./TournamentsScreen";
@@ -10,7 +10,7 @@ import { renderRod } from "../rodArt";
 import { haptic } from "../telegram";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
-interface Result { key: MsgKey; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
+interface Result { key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
 
 interface Props extends ScreenProps {
   setBusy: (b: boolean) => void;
@@ -182,8 +182,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       if (res.tournament) setScore(res.tournament.score);
       return end({ key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament });
     }
-    const keys: Record<string, MsgKey> = { line_broke: "lineBroke", escaped: "escaped", timeout: "timeout", rejected: "error" };
-    end({ key: keys[res.outcome] ?? "error" });
+    const keys: Record<string, MsgKey> = { line_broke: "lineBroke", reel_broke: "reelBroke", rod_broke: "rodBroke", escaped: "escaped", timeout: "timeout", rejected: "error" };
+    end({ key: keys[res.outcome] ?? "error", lost: res.lost });
   };
 
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : state.player.locationId]!;
@@ -209,6 +209,10 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   // Снасть не подходит к приманке или к воде: забросить нельзя, объясняем почему
   const problem = rodGear?.slot === "rod" && baitGear?.slot === "bait" ? tackleProblem(rodGear, baitGear, loc) : null;
   const problemText = problem === "bait_mismatch" ? t("baitMismatch") : problem === "water_mismatch" ? t(loc.water === "sea" ? "needSeaRod" : "needFreshRod") : null;
+  // Оценка снасти для этой локации: предупреждаем до заброса, поломка не должна быть сюрпризом
+  const risk = useMemo(() => {
+    try { return problem ? "safe" : gearRisk(loc, resolveLoadout(inHands)); } catch { return "safe"; }
+  }, [loc, inHands, problem]);
   const rodSource = useMemo(() => (rodGear?.slot === "rod" ? renderRod(rodGear.look, true) : undefined), [rodGear]);
 
   return (
@@ -246,12 +250,14 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         ) : result ? (
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
             <b>{t(result.key)}</b>
+            {result.lost?.length ? <span>{t("lostGear")}: {result.lost.map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
             {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}
           </div>
         ) : (
           <p className="hint">{problemText ?? (kit ? t("tGear_kit") : `${baitGear?.name[lang] ?? t("slot_bait")}: ${baitLeft} ${t("pcs")}`)}</p>
         )}
 
+        {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
         {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
         {phase === "casting" && <button className="big" disabled>…</button>}
         {/* Удочка в воде: до поклёвки её можно достать, на поклёвке подсечь. В бою кнопки нет, тянем нажатием на экран. */}

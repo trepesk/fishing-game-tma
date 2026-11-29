@@ -220,3 +220,8 @@ section > .row:first-of-type { border-top: 0; }
 .shop-confirm-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 4px; }
 .shop-confirm-btns .mini { min-height: 46px; font-size: 15px; }
 .shop-hero h3, .shop-confirm h3 { text-transform: none; letter-spacing: 0; color: #fff; }
+
+/* Оценка снасти перед забросом: стеклянная плашка, жёлтая для риска на трофеях, красная для опасной снасти */
+.hint.risk { justify-self: center; margin: 0 auto 10px; padding: 7px 14px; max-width: 86%; border-radius: 14px; font-size: 13px; text-shadow: none;
+  background: rgba(20, 24, 30, .46); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 210, 90, .55); color: #ffe2a0; }
+.hint.risk.danger { border-color: rgba(255, 110, 100, .7); color: #ffc2bb; }

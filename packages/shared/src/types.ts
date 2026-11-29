@@ -104,7 +104,8 @@ export type RodKind = "float" | "spin" | "sea";
 export type Water = "fresh" | "sea";
 
 export interface Rod extends GearBase { slot: "rod"; kind: RodKind; maxKg: number; look: RodLook }
-export interface Reel extends GearBase { slot: "reel"; reelSpeed: number; drag: number }
+/** maxKg: предел катушки. Рыба тяжелее может её сломать, и тем вероятнее, чем больше перегруз. */
+export interface Reel extends GearBase { slot: "reel"; reelSpeed: number; drag: number; maxKg: number }
 export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number }
 export interface Hook extends GearBase { slot: "hook"; minKg: number; maxKg: number }
 export interface Bait extends GearBase {

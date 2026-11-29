@@ -51,13 +51,13 @@ const FLOAT: Rod[] = [
 // Спиннинги: короче и мощнее, длинная рукоять под две руки, крупные кольца
 const S = { guideSize: 1.25 };
 const SPIN: Rod[] = [
-  { id: "spin_start", slot: "rod", kind: "spin", name: { ru: "Спиннинг «Старт»", en: "Spinning “Starter”" }, price: AUTO, premium: false, minLevel: 8, maxKg: 4,
+  { id: "spin_start", slot: "rod", kind: "spin", name: { ru: "Спиннинг «Старт»", en: "Spinning “Starter”" }, price: AUTO, premium: false, minLevel: 8, maxKg: 5,
     look: look("#e6dcb8", "plain", "cork", CORK, "#b03a2e", STEEL, 5, 1.1, { ...S, gripLen: 1.3 }) },
-  { id: "spin_perch", slot: "rod", kind: "spin", name: { ru: "Ультралайт «Окунь»", en: "Ultralight “Perch”" }, price: AUTO, premium: false, minLevel: 12, maxKg: 3,
+  { id: "spin_perch", slot: "rod", kind: "spin", name: { ru: "Ультралайт «Окунь»", en: "Ultralight “Perch”" }, price: AUTO, premium: false, minLevel: 12, maxKg: 6,
     look: look("#3f8f4a", "plain", "cork", "#d6ad72", "#f2c230", "#c8ced6", 6, 0.95, { guideSize: 1.05, gripLen: 1.1, split: true, tip: "#f2f4f6" }) },
-  { id: "spin_jig", slot: "rod", kind: "spin", name: { ru: "Джиговый «Бровка»", en: "Jig “Drop-Off”" }, price: AUTO, premium: false, minLevel: 17, maxKg: 7,
+  { id: "spin_jig", slot: "rod", kind: "spin", name: { ru: "Джиговый «Бровка»", en: "Jig “Drop-Off”" }, price: AUTO, premium: false, minLevel: 17, maxKg: 9,
     look: look("#24272d", "carbon", "eva", EVA, "#f08a24", GUN, 6, 1.1, { ...S, gripLen: 1.5, split: true, tip: "#ffd23a" }) },
-  { id: "spin_twitch", slot: "rod", kind: "spin", name: { ru: "Твичинговый «Молния»", en: "Twitching “Lightning”" }, price: AUTO, premium: false, minLevel: 22, maxKg: 8,
+  { id: "spin_twitch", slot: "rod", kind: "spin", name: { ru: "Твичинговый «Молния»", en: "Twitching “Lightning”" }, price: AUTO, premium: false, minLevel: 22, maxKg: 11,
     look: look("#8a1f2a", "carbon", "cork", CORK, "#17191d", "#d5dae0", 6, 1.12, { ...S, gripLen: 1.25, butt: "ball" }) },
   { id: "spin_pike", slot: "rod", kind: "spin", name: { ru: "Спиннинг «Щука»", en: "Spinning “Pike”" }, price: AUTO, premium: false, minLevel: 27, maxKg: 12,
     look: look("#1f3d33", "carbon", "cork", "#c9a26a", "#c9ced6", "#d5dae0", 6, 1.2, { ...S, gripLen: 1.5, split: true }) },
@@ -84,17 +84,17 @@ const SEA: Rod[] = [
     look: look("#f08a24", "spiral", "eva", "#17191d", "#17191d", GUN, 6, 1.3, { guideSize: 1.7, gripLen: 2.1, foreLen: 1.2, split: true, tip: "#f2f4f6" }) },
   { id: "sea_reef", slot: "rod", kind: "sea", name: { ru: "Лодочное «Риф»", en: "Boat “Reef”" }, price: AUTO, premium: false, minLevel: 48, maxKg: 60,
     look: look("#1b6b63", "carbon", "eva", "#101418", "#ffd23a", STEEL, 5, 1.5, { ...M, guideSize: 1.2, gripLen: 1.7, foreLen: 1.8 }) },
-  { id: "sea_storm", slot: "rod", kind: "sea", name: { ru: "Морское «Шторм»", en: "Sea “Storm”" }, price: AUTO, premium: false, minLevel: 55, maxKg: 90,
+  { id: "sea_storm", slot: "rod", kind: "sea", name: { ru: "Морское «Шторм»", en: "Sea “Storm”" }, price: AUTO, premium: false, minLevel: 55, maxKg: 150,
     look: look("#2b3038", "carbon", "eva", "#17191d", "#c8322f", "#7d848e", 6, 1.58, { ...M, guideSize: 1.25, gripLen: 1.8, foreLen: 2 }) },
-  { id: "sea_troll", slot: "rod", kind: "sea", name: { ru: "Троллинговое «Кильватер»", en: "Trolling “Wake”" }, price: AUTO, premium: false, minLevel: 62, maxKg: 130,
+  { id: "sea_troll", slot: "rod", kind: "sea", name: { ru: "Троллинговое «Кильватер»", en: "Trolling “Wake”" }, price: AUTO, premium: false, minLevel: 62, maxKg: 450,
     look: look("#f2f4f6", "spiral", "eva", "#14233a", "#14233a", GOLD, 5, 1.64, { ...M, guideSize: 1.3, gripLen: 1.9, foreLen: 2.1 }) },
-  { id: "sea_marlin", slot: "rod", kind: "sea", name: { ru: "«Марлин»", en: "“Marlin”" }, price: AUTO, premium: false, minLevel: 70, maxKg: 200,
+  { id: "sea_marlin", slot: "rod", kind: "sea", name: { ru: "«Марлин»", en: "“Marlin”" }, price: AUTO, premium: false, minLevel: 70, maxKg: 600,
     look: look("#12356b", "carbon", "wood", "#5a3a22", "#d9b25a", GOLD, 6, 1.7, { ...M, guideSize: 1.3, gripLen: 1.9, foreLen: 2.1 }) },
-  { id: "sea_tuna", slot: "rod", kind: "sea", name: { ru: "«Синий тунец»", en: "“Bluefin”" }, price: AUTO, premium: false, minLevel: 78, maxKg: 320,
+  { id: "sea_tuna", slot: "rod", kind: "sea", name: { ru: "«Синий тунец»", en: "“Bluefin”" }, price: AUTO, premium: false, minLevel: 78, maxKg: 750,
     look: look("#0f6fa8", "spiral", "eva", "#0d1520", "#e9eef2", "#d5dae0", 6, 1.78, { ...M, guideSize: 1.35, gripLen: 2, foreLen: 2.2 }) },
-  { id: "sea_deep", slot: "rod", kind: "sea", name: { ru: "Глубоководное «Бездна»", en: "Deep-Sea “Abyss”" }, price: AUTO, premium: false, minLevel: 88, maxKg: 500,
+  { id: "sea_deep", slot: "rod", kind: "sea", name: { ru: "Глубоководное «Бездна»", en: "Deep-Sea “Abyss”" }, price: AUTO, premium: false, minLevel: 88, maxKg: 900,
     look: look("#141418", "carbon", "eva", "#0d0f12", "#8a3ff0", "#3a3f47", 5, 1.88, { ...M, guideSize: 1.4, gripLen: 2.1, foreLen: 2.3, tip: "#8a3ff0" }) },
-  { id: "sea_wolf", slot: "rod", kind: "sea", name: { ru: "«Морской волк»", en: "“Sea Wolf”" }, price: AUTO, premium: false, minLevel: 100, maxKg: 800,
+  { id: "sea_wolf", slot: "rod", kind: "sea", name: { ru: "«Морской волк»", en: "“Sea Wolf”" }, price: AUTO, premium: false, minLevel: 100, maxKg: 1200,
     look: look("#f2f4f6", "carbon", "wood", "#2a1a12", "#14233a", GOLD, 6, 1.95, { ...M, guideSize: 1.4, gripLen: 2.1, foreLen: 2.3, tip: "#d9b25a" }) }
 ];
 

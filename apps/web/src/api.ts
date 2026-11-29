@@ -64,6 +64,6 @@ export const api = {
   createTournament: (draft: TournamentDraft) => call<R<{ id: number }>>("/admin/tournaments", draft),
   hook: (castId: string) => call<R<{ ok: true; fight: FightParams } | { ok: false; reason: "too_early" | "missed" }>>("/hook", { castId }),
   finish: (castId: string, toggles: number[]) =>
-    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" }>>(
+    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" | "reel_broke" | "rod_broke"; lost?: string[] }>>(
       "/fight/finish", { castId, toggles })
 };

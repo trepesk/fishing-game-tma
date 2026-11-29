@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GEAR, GEAR_BY_ID, SLOTS, type Gear, type Lang, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { ECON, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, type Gear, type Lang, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -9,7 +9,7 @@ type T = (k: MsgKey) => string;
 function stats(g: Gear, t: T): string {
   switch (g.slot) {
     case "rod": return `≤ ${g.maxKg} ${t("kg")}`;
-    case "reel": return `×${g.reelSpeed}`;
+    case "reel": return `×${g.reelSpeed} · ≤ ${g.maxKg} ${t("kg")}`;
     case "line": return `${g.breakKg} ${t("kg")}`;
     case "hook": return `${g.minKg}–${g.maxKg} ${t("kg")}`;
     case "bait": return `${g.pack} ${t("pcs")} · ${t(`for_${g.tackle}` as MsgKey)}${g.lure ? ` · ${t("lureNote")}` : ""}`;
@@ -22,14 +22,17 @@ const KINDS: RodKind[] = ["float", "spin", "sea"];
 const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" ? g.kind : g.slot === "bait" ? g.tackle : null);
 const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
 
+/** Леска и крючки за монеты продаются запасом на несколько обрывов */
+const spare = (g: Gear, t: T): [string, string][] => (isConsumable(g) ? [[t("f_spool"), `${ECON.spool} ${t("spoolBreaks")}`]] : []);
+
 /** Характеристики для крупной карточки: подпись и значение */
 function facts(g: Gear, t: T): [string, string][] {
   const kg = t("kg");
   switch (g.slot) {
     case "rod": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`]];
-    case "reel": return [[t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`]];
-    case "line": return [[t("f_break"), `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`]];
-    case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`]];
+    case "reel": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`], [t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`]];
+    case "line": return [[t("f_break"), `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], ...spare(g, t)];
+    case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
     case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string]] : [])];
   }
 }
@@ -53,14 +56,18 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
   const cta = (g: Gear) => {
     const have = qty(g) > 0, isBait = g.slot === "bait";
     const wallet = g.premium ? pearls : coins;
-    if (!isBait && loadout[g.slot] === g.id) return <span className="shop-cta done">{t("equipped")}</span>;
-    if (!isBait && have) return <button className="shop-cta ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>;
+    // Леску и крючки докупают: пока надеты, кнопка предлагает купить ещё запас
+    const more = isConsumable(g) && loadout[g.slot] === g.id;
+    if (!isBait && !more && loadout[g.slot] === g.id) return <span className="shop-cta done">{t("equipped")}</span>;
+    if (!isBait && !more && have) return <button className="shop-cta ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>;
     if (level < g.minLevel) return <span className="shop-cta locked">{t("needLevel")} {g.minLevel}</span>;
     if (wallet < g.price) return <span className="shop-cta locked">{t("notEnough")} {money(g.price - wallet, lang)}</span>;
+    if (more) return <button className="shop-cta" onClick={() => setConfirm(g)}>{t("buyMore")} {money(g.price, lang)}</button>;
     return <button className="shop-cta" onClick={() => setConfirm(g)}>{g.price === 0 ? `${t("buy")} · ${t("free")}` : `${t("buyFor")} ${money(g.price, lang)}`}</button>;
   };
   const stepNote = (g: Gear) => {
     if (g.slot === "bait") return qty(g) > 0 ? `${priceText(g)} · ${t("owned").toLowerCase()} ${qty(g)}` : level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
+    if (isConsumable(g) && qty(g) > 0) return `${loadout[g.slot] === g.id ? t("equipped") : t("bought")} · ${qty(g)}`;
     if (loadout[g.slot] === g.id) return t("equipped");
     if (qty(g) > 0) return t("bought");
     return level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
@@ -83,7 +90,7 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
         <dl>
           {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
-          {sel.slot === "bait" && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
+          {(sel.slot === "bait" || isConsumable(sel)) && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
           <div><dt>{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>
         </dl>
         {cta(sel)}
@@ -107,7 +114,7 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
             <div className="shop-confirm modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
               <h3>{t("buyQ")}</h3>
               <div className={`shop-art ${confirm.slot === "rod" ? "" : "square"}`}><GearArt gear={confirm} size={72} /></div>
-              <b>{confirm.name[lang]}{confirm.slot === "bait" ? ` · ${confirm.pack} ${t("pcs")}` : ""}</b>
+              <b>{confirm.name[lang]}{packSize(confirm) > 1 ? ` · ${packSize(confirm)} ${t("pcs")}` : ""}</b>
               <dl>
                 <div><dt>{t("price")}</dt><dd className={`shop-price ${confirm.premium ? "pearl" : ""}`}>{priceText(confirm)}</dd></div>
                 <div><dt>{t(confirm.premium ? "pearlsLeft" : "coinsLeft")}</dt><dd>{money(wallet - confirm.price, lang)}</dd></div>

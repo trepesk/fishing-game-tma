@@ -1,4 +1,4 @@
-import { GEAR, GEAR_BY_ID, SLOTS, type MsgKey } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -26,7 +26,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
                   <GearArt gear={g} />
                   <span className="grow">
                     <b>{g.name[lang]}</b>
-                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
+                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
                   </span>
                   <span className="acts">
                     {misfit

@@ -1,5 +1,6 @@
 import { FISH_BY_ID } from "./data/fish";
 import { GEAR_BY_ID } from "./data/gear";
+import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
 import type { Bait, Hook, Line, Loadout, Location, Reel, Rod } from "./types";
 
@@ -99,6 +100,52 @@ export interface FightParams {
   drag: number;
   breakKg: number;
   rodMaxKg: number;
+  /** Снасть не выдержит: что сломается и на какой миллисекунде боя */
+  breakAt?: { what: "reel" | "rod"; ms: number };
+}
+
+/**
+ * Сломается ли снасть на этой рыбе. Решается по сиду заброса, поэтому одинаково на сервере и клиенте.
+ * Первой проверяется вещь с большим перегрузом. Ломается что-то одно.
+ */
+export function rollBreak(roll: CastRoll, gear: ResolvedGear): FightParams["breakAt"] {
+  const r = rng((roll.fightSeed ^ 0x5bd1e995) >>> 0);
+  const parts = ([["reel", gear.reel], ["rod", gear.rod]] as const)
+    .filter(([, g]) => isBreakable(g))
+    .sort((a, b) => roll.weightKg / b[1].maxKg - roll.weightKg / a[1].maxKg);
+  for (const [what, g] of parts) {
+    if (r() < breakChance(what, roll.weightKg, g.maxKg)) return { what, ms: Math.round((1500 + r() * 4000) / TICK_MS) * TICK_MS };
+  }
+  return undefined;
+}
+
+/** Оценка снасти для локации: доля поклёвок, на которых что-то сломается. 0 = выдержит любую рыбу. */
+export function breakRisk(loc: Location, gear: ResolvedGear): number {
+  let total = 0, risk = 0;
+  for (const s of loc.spawns) {
+    const f = FISH_BY_ID[s.fishId];
+    const w = f ? s.weight * (gear.bait.attracts[s.fishId] ?? 0) : 0;
+    if (!f || w <= 0) continue;
+    total += w;
+    // Вес рыбы распределён как в rollCast: мелкая встречается чаще
+    let p = 0;
+    const N = 40;
+    for (let i = 0; i < N; i++) {
+      const kg = f.minKg + (f.maxKg - f.minKg) * Math.pow((i + 0.5) / N, 2.4);
+      const reel = isBreakable(gear.reel) ? breakChance("reel", kg, gear.reel.maxKg) : 0;
+      const rod = isBreakable(gear.rod) ? breakChance("rod", kg, gear.rod.maxKg) : 0;
+      p += 1 - (1 - reel) * (1 - rod);
+    }
+    risk += w * (p / N);
+  }
+  return total > 0 ? risk / total : 0;
+}
+
+export type GearRisk = "safe" | "trophy" | "danger";
+/** Три ступени для игрока: выдержит (поломка реже 1 из 20 000 поклёвок), риск на трофеях (реже 1 из 300), опасно */
+export function gearRisk(loc: Location, gear: ResolvedGear): GearRisk {
+  const p = breakRisk(loc, gear);
+  return p < 1 / 20000 ? "safe" : p < 1 / 300 ? "trophy" : "danger";
 }
 
 export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): FightParams {
@@ -112,7 +159,8 @@ export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): 
     drag: gear.reel.drag,
     // Крючок не по размеру разгибается раньше, чем рвётся леска
     breakKg: Math.min(gear.line.breakKg, gear.hook.maxKg * 1.5),
-    rodMaxKg: gear.rod.maxKg
+    rodMaxKg: gear.rod.maxKg,
+    breakAt: rollBreak(roll, gear)
   };
 }
 
@@ -122,7 +170,7 @@ export const MAX_FIGHT_MS = 90_000;
 /** Бой начинается с середины шкалы, в зелёной зоне */
 export const FIGHT_START_TENSION = 0.5;
 
-export type FightOutcome = "landed" | "line_broke" | "escaped" | "timeout";
+export type FightOutcome = "landed" | "line_broke" | "escaped" | "timeout" | "reel_broke" | "rod_broke";
 
 export interface FightState {
   t: number;
@@ -185,6 +233,9 @@ export class Fight {
     // Края шкалы без запаса: на максимуме леска рвётся сразу, на минимуме рыба сразу сходит
     if (s.tension >= 1) s.done = "line_broke";
     else if (s.tension <= 0) s.done = "escaped";
+
+    // Снасть не выдержала: решено заранее по сиду, от нажатий не зависит
+    if (!s.done && p.breakAt && s.t >= p.breakAt.ms) s.done = p.breakAt.what === "reel" ? "reel_broke" : "rod_broke";
 
     if (!s.done && s.distance <= 0) {
       s.distance = 0;

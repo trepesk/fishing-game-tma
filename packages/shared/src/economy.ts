@@ -29,9 +29,23 @@ export const ECON = {
   saturationStep: 0,
   saturationFloor: 0.3,
   /** Доля заработка между двумя ступенями, которую забирает снасть */
-  share: { rod: 0.3, reel: 0.07, line: 0.05, hook: 0.03, boat: 0.4 },
+  share: { rod: 0.3, reel: 0.07, boat: 0.4 },
   /** Нижняя граница цены в часах дохода, чтобы частые ранние ступени не стоили копейки */
-  minHours: { rod: 0.34, reel: 0.15, line: 0.06, hook: 0.04 },
+  minHours: { rod: 0.34, reel: 0.15 },
+  /**
+   * Леска и крючки это расходники: при обрыве уходит кусок лески и крючок.
+   * Продаются запасом на spool обрывов, один обрыв стоит столько минут дохода.
+   */
+  spool: 5,
+  breakMinutes: { line: 1.2, hook: 0.8 },
+  /**
+   * Поломка катушки и удилища. Перегруз = вес рыбы / предел снасти. До предела не ломается никогда,
+   * дальше шанс за одно вываживание = base * перегруз^power, но не больше cap.
+   * Катушка: чуть тяжелее предела около 1 из 450, вдвое 1 из 95, в 10 раз 1 из 2.
+   */
+  breakPower: 2.4,
+  breakBase: { reel: 0.002, rod: 0.001 },
+  breakCap: { reel: 0.5, rod: 0.25 },
   /** Первая снасть новой ветки считается так, будто прошлая куплена на столько уровней раньше */
   branchLead: 5,
   /** Наживка: доля от того, что на неё поймаешь; расчётное число забросов в час */
@@ -105,11 +119,42 @@ export function priceGear<T extends Gear>(items: T[]): T[] {
       price.set(g.id, roundPrice(g.lure ? (income / 60) * ECON.lureMinutes : (ECON.baitShare * income * g.pack) / ECON.castsPerHour));
       continue;
     }
+    if (g.slot === "line" || g.slot === "hook") {
+      price.set(g.id, roundPrice((income / 60) * ECON.breakMinutes[g.slot] * ECON.spool));
+      continue;
+    }
     const from = prev ?? Math.max(1, g.minLevel - ECON.branchLead);
     const byShare = ECON.share[g.slot] * grossBetween(from, g.minLevel);
     price.set(g.id, roundPrice(Math.max(byShare, ECON.minHours[g.slot] * income)));
   }
   return items.map((g) => (price.has(g.id) ? { ...g, price: price.get(g.id)! } : g));
+}
+
+/** Бесплатная стартовая снасть: бесконечная и не ломается, чтобы игрок без монет не застрял */
+export function isStarter(g: Gear): boolean {
+  return !g.premium && g.price === 0;
+}
+
+/** Расходуется при обрыве: леска и крючки за монеты. Стартовые и жемчужные не тратятся. */
+export function isConsumable(g: Gear): boolean {
+  return (g.slot === "line" || g.slot === "hook") && !g.premium && !isStarter(g);
+}
+
+/** Может сломаться насовсем: катушки и удилища за монеты. Стартовые и жемчужные не ломаются. */
+export function isBreakable(g: Gear): boolean {
+  return (g.slot === "reel" || g.slot === "rod") && !g.premium && !isStarter(g);
+}
+
+/** Сколько штук даёт одна покупка */
+export function packSize(g: Gear): number {
+  return g.slot === "bait" ? g.pack : isConsumable(g) ? ECON.spool : 1;
+}
+
+/** Шанс поломки за одно вываживание */
+export function breakChance(what: "reel" | "rod", weightKg: number, maxKg: number): number {
+  const over = weightKg / maxKg;
+  if (!(over > 1)) return 0;
+  return Math.min(ECON.breakCap[what], ECON.breakBase[what] * Math.pow(over, ECON.breakPower));
 }
 
 /** Путёвка на день: несколько минут дохода локации */
