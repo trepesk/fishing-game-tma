@@ -37,6 +37,12 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `crystal_palace.jpg` | Хрустальный дворец |
+| `sleeping_ice.jpg` | Озеро Спящего Льда |
+| `stargazer_hole.jpg` | Полынья Звездочёта |
+| `ice_grotto.jpg` | Ледяной грот |
+| `aurora_hole.jpg` | Прорубь под сиянием |
+| `frozen_lake.jpg` | Замёрзшее озеро |
 | `sky_falls.jpg` | Небесные водопады (платная) |
 | `sailfish_isle.jpg` | Остров парусников |
 | `galleon_reef.jpg` | Риф затонувшего галеона |

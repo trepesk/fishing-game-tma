@@ -1143,7 +1143,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 20,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.585,
     regionId: "winter", mapX: 0.5, mapY: 0.86,
     spawns: [
       { fishId: "snow_roach", weight: 30 },
@@ -1165,7 +1165,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 22,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.6,
     regionId: "winter", mapX: 0.33, mapY: 0.7,
     spawns: [
       { fishId: "moon_smelt", weight: 28 },
@@ -1188,7 +1188,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 22,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.54,
     regionId: "winter", mapX: 0.64, mapY: 0.56,
     spawns: [
       { fishId: "icicle_fish", weight: 28 },
@@ -1212,7 +1212,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 26,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.469,
     regionId: "winter", mapX: 0.38, mapY: 0.38,
     spawns: [
       { fishId: "rime_fish", weight: 28 },
@@ -1236,7 +1236,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 28,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.435,
     regionId: "winter", mapX: 0.58, mapY: 0.2,
     spawns: [
       { fishId: "rime_fish", weight: 26 },
@@ -1263,7 +1263,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 24,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.492,
     regionId: "winter", mapX: 0.66, mapY: 0.37,
     spawns: [
       { fishId: "glow_char", weight: 22 },
@@ -1274,6 +1274,111 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "snowman_perch", weight: 8 },
       { fishId: "ice_dragon", weight: 6 },
       { fishId: "star_sturgeon", weight: 4 }
+    ]
+  },
+  {
+    id: "rusty_canal",
+    free: true,
+    pearlFee: 30,
+    name: { ru: "Ржавый канал", en: "Rusty Canal" },
+    description: {
+      ru: "Заброшенный канал у старой станции. Из труб течёт тёплая зелёная вода, и рыба в ней выросла не такой, как везде. Вход по пропуску за жемчуг.",
+      en: "An abandoned canal by an old station. Warm green water runs from the pipes, and the fish in it grew up unlike anywhere else. Entry by a pearl pass."
+    },
+    minLevel: 45,
+    econLevel: 55,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "zone", mapX: 0.5, mapY: 0.84,
+    spawns: [
+      { fishId: "rust_roach", weight: 28 },
+      { fishId: "two_head_ruffe", weight: 24 },
+      { fishId: "three_eyed_perch", weight: 22 },
+      { fishId: "toothy_crucian", weight: 14 },
+      { fishId: "glow_bream", weight: 8 },
+      { fishId: "spiky_pike", weight: 4 }
+    ]
+  },
+  {
+    id: "drowned_funfair",
+    free: true,
+    pearlFee: 40,
+    refKind: "spin",
+    name: { ru: "Затонувшая ярмарка", en: "Drowned Funfair" },
+    description: {
+      ru: "Парк развлечений ушёл под воду. Между каруселью и ржавыми горками ходит панцирный карп, а в кабинках прячется угорь-гидра. Вход по пропуску за жемчуг.",
+      en: "A funfair that sank under water. Armored carp cruise between the carousel and the rusty coaster, and the hydra eel hides in the cabins. Entry by a pearl pass."
+    },
+    minLevel: 58,
+    econLevel: 68,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "zone", mapX: 0.34, mapY: 0.62,
+    spawns: [
+      { fishId: "toothy_crucian", weight: 24 },
+      { fishId: "glow_bream", weight: 22 },
+      { fishId: "shell_carp", weight: 18 },
+      { fishId: "spiky_pike", weight: 16 },
+      { fishId: "hydra_eel", weight: 12 },
+      { fishId: "tentacle_catfish", weight: 8 }
+    ]
+  },
+  {
+    id: "meteor_crater",
+    free: true,
+    pearlFee: 50,
+    refKind: "spin",
+    name: { ru: "Метеоритный кратер", en: "Meteor Crater" },
+    description: {
+      ru: "Озеро в воронке от упавшего метеорита. Со дна светят фиолетовые кристаллы, и рыба вокруг них сама стала наполовину камнем. Вход по пропуску за жемчуг.",
+      en: "A lake in the crater of a fallen meteorite. Violet crystals glow from the bottom, and the fish around them turned half to stone. Entry by a pearl pass."
+    },
+    minLevel: 72,
+    econLevel: 82,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "zone", mapX: 0.64, mapY: 0.42,
+    spawns: [
+      { fishId: "glow_bream", weight: 22 },
+      { fishId: "crystal_zander", weight: 22 },
+      { fishId: "shell_carp", weight: 16 },
+      { fishId: "hydra_eel", weight: 14 },
+      { fishId: "tentacle_catfish", weight: 12 },
+      { fishId: "neon_sturgeon", weight: 8 },
+      { fishId: "meteor_fish", weight: 6 }
+    ]
+  },
+  {
+    id: "zone_heart",
+    free: true,
+    pearlFee: 60,
+    refKind: "spin",
+    name: { ru: "Сердце Зоны", en: "Heart of the Zone" },
+    description: {
+      ru: "В самом центре Зоны над водой висит светящаяся аномалия, а камни вокруг неё парят в воздухе. Здесь живёт Левиафан. Вход по пропуску за жемчуг.",
+      en: "At the very centre of the Zone a glowing anomaly hangs over the water and the rocks around it float in the air. The Leviathan lives here. Entry by a pearl pass."
+    },
+    minLevel: 86,
+    econLevel: 96,
+    reserve: false,
+    castDistance: 28,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "zone", mapX: 0.46, mapY: 0.2,
+    spawns: [
+      { fishId: "crystal_zander", weight: 24 },
+      { fishId: "hydra_eel", weight: 20 },
+      { fishId: "tentacle_catfish", weight: 18 },
+      { fishId: "neon_sturgeon", weight: 16 },
+      { fishId: "meteor_fish", weight: 10 },
+      { fishId: "anomaly_fish", weight: 8 },
+      { fishId: "zone_leviathan", weight: 4 }
     ]
   }
 ];
@@ -1293,6 +1398,6 @@ export const REGIONS: Region[] = [
   { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, tint: "#2a5f8a" },
   { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, tint: "#e0b45a" },
   { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, tint: "#bfe0f2" },
-  { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, soon: [45, 86], tint: "#7a8a52" },
+  { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, tint: "#7a8a52" },
   { id: "worldsend", name: { ru: "Край света", en: "World's End" }, worldX: 0.915, worldY: 0.7, soon: [90, 100], tint: "#5a4a6a" }
 ];
