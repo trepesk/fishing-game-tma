@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, PEARL_PASSES, REGIONS, boatClass, boatForClass, groupPassPrice, passGroup, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
+import { ConfirmBuy, type BuyAsk } from "./ConfirmBuy";
+import { Pic } from "./Loading";
 
 interface Props {
   state: GameState;
@@ -21,6 +23,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
   const region = regionId ? REGIONS.find((r) => r.id === regionId) : undefined;
   const spots = region ? LOCATIONS.filter((l) => l.regionId === region.id) : [];
   const sel = selId ? LOCATION_BY_ID[selId] : undefined;
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
   // Лодка игрока: своя или взятая сегодня напрокат
   const myBoat = boatClass([...Object.keys(state.inventory).filter((id) => state.inventory[id]! > 0), ...state.rentedBoats]);
   const open = (id: string | null) => { setSelId(null); setRegionId(id); };
@@ -88,6 +91,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
         </div>
       )}
 
+      {ask && <ConfirmBuy ask={ask} wallet={ask.currency === "pearls" ? state.player.pearls : state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       {sel && (() => {
         const locked = state.player.level < sel.minLevel;
         const paid = sel.pearlFee ? !!state.passes?.[sel.id] : sel.dailyFee === 0 || state.permits.includes(sel.id);
@@ -130,7 +134,12 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                         {PEARL_PASSES.map((ps) => {
                           const price = groupPassPrice(sel.id, state.player.level, ps.id);
                           return (
-                            <button key={ps.id} className="mini pearl pass" disabled={state.player.pearls < price} onClick={() => onGo(sel.id, ps.id)}>
+                            <button key={ps.id} className="mini pearl pass" disabled={state.player.pearls < price} onClick={() => setAsk({
+                              title: "passQ", name: passGroup(sel).length > 1 ? `${t("passRegion")} · ${REGIONS.find((r) => r.id === sel.regionId)?.name[lang] ?? ""}` : sel.name[lang],
+                              art: <Pic className="pass-art confirm" src={`/gear/pass_${passGroup(sel)[0]?.id ?? sel.id}.png`} ph={{ w: 84, h: 84, round: true }} />,
+                              lines: [[t("f_term"), t(`pass_${ps.id}`)], ...(passGroup(sel).length > 1 ? [[t("f_spots"), passGroup(sel).map((l) => l.name[lang]).join(", ")] as [string, string]] : [])],
+                              price, currency: "pearls", ok: "confirmPay", onOk: () => onGo(sel.id, ps.id)
+                            })}>
                               <b>{t(`pass_${ps.id}`)}</b><small>{price} {t("pearlUnit")}</small>
                             </button>
                           );
@@ -143,7 +152,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                     {passGroup(sel).length > 1 && <p className="pass-note">{t("passGroupNote")}: {passGroup(sel).map((l) => l.name[lang]).join(", ")}</p>}
                   </>
                 ) : (
-                  <button className="mini" onClick={() => onGo(sel.id)}>
+                  <button className="mini" onClick={() => (paid ? onGo(sel.id) : setAsk({ title: "permitQ", name: sel.name[lang], lines: [[t("f_term"), t("pass_day")]], price: sel.dailyFee, currency: "coins", ok: "confirmPay", onOk: () => onGo(sel.id) }))}>
                     {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
                   </button>
                 )

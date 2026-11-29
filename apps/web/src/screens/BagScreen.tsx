@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type Gear, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, GEAR_SLOTS, isConsumable, repairPrice, type Gear, type MsgKey, type GearSlot, type RodKind } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
+import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 import { bitesList, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
 import { passGroups } from "@bite/shared";
@@ -12,17 +13,19 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<Slot | "pass">("rod");
+  const [tab, setTab] = useState<GearSlot | "pass">("rod");
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
   // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
   const [kind, setKind] = useState<RodKind>(rodKind);
   const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
   const grouped = tab === "rod" || tab === "reel" || tab === "bait";
-  const has = (slot: Slot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
+  const has = (slot: GearSlot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
   return (
     <div className="list bag">
+      {ask && <ConfirmBuy ask={ask} wallet={state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       <div className="shop-tabs bag-tabs">
-        {SLOTS.map((s) => (
+        {GEAR_SLOTS.map((s) => (
           <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
             {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
           </button>
@@ -48,7 +51,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
                 <GearArt gear={g} />
                 <span className="grow"><b>{g.name[lang]}</b><small>{t("broken")}</small></span>
                 <span className="acts">
-                  <button className="mini" disabled={state.player.coins < repairPrice(g)} onClick={() => run(() => api.repair(g.id))}>{t("repairFor")} {repairPrice(g)}</button>
+                  <button className="mini" disabled={state.player.coins < repairPrice(g)} onClick={() => setAsk({ title: "repairQ", name: g.name[lang], art: <div className={`shop-art ${g.slot === "rod" ? "" : "square"}`}><GearArt gear={g} size={72} /></div>, price: repairPrice(g), currency: "coins", ok: "confirmPay", onOk: () => run(() => api.repair(g.id)) })}>{t("repairFor")} {repairPrice(g)}</button>
                 </span>
               </div>
             ))}

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type LineType, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, GEAR_SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type GearSlot, type Landing, type LineType, type MsgKey, type RodKind } from "@bite/shared";
 import { api, type Trophy } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
+import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 
 type T = (k: MsgKey) => string;
 
@@ -15,7 +16,12 @@ function stats(g: Gear, t: T): string {
     case "line": return g.breakKg >= NO_SNAP ? t("noSnap") : `${g.breakKg} ${t("kg")}`;
     case "hook": return `${g.minKg}–${g.maxKg} ${t("kg")}`;
     case "bait": return `${g.pack} ${t("pcs")} · ${t(`for_${g.tackle}` as MsgKey)}${g.lure ? ` · ${t("lureNote")}` : ""}`;
+    case "landing": return `${g.reachM} ${t("m")} · ${landWeight(g, t)}${g.seaOnly ? ` · ${t("landSeaOnly")}` : ""}`;
   }
+}
+/** Вес рыбы, которую берёт подхват: «до 8 кг» или «15–220 кг» */
+export function landWeight(g: Landing, t: T): string {
+  return g.minKg > 0 ? `${g.minKg}–${g.maxKg} ${t("kg")}` : `${t("upTo")} ${g.maxKg} ${t("kg")}`;
 }
 export { stats as gearStats };
 
@@ -52,6 +58,7 @@ function facts(g: Gear, t: T): [string, string][] {
     case "line": return [[t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], [t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
     case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
     case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string], [t("f_ownHook"), t("ownHookNote")] as [string, string]] : [])];
+    case "landing": return [[t("f_reach"), `${g.reachM} ${t("m")}`], [t("f_landWeight"), landWeight(g, t)], [t("f_landWhere"), t(g.seaOnly ? "landSeaOnly" : "landAnywhere")]];
   }
 }
 
@@ -60,14 +67,15 @@ export function ShopScreen(props: ScreenProps) {
   const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [tab, setTab] = useState<Slot | "boat" | "pass">("rod");
-  const slot: Slot = tab === "boat" || tab === "pass" ? "rod" : tab;
+  const [tab, setTab] = useState<GearSlot | "boat" | "pass">("rod");
+  const slot: GearSlot = tab === "boat" || tab === "pass" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const inHandsLine = GEAR_BY_ID[loadout.line];
   const [fam, setFam] = useState<Fam>(inHandsLine?.slot === "line" && !inHandsLine.premium ? famOf(inHandsLine.look.type) : "mono");
   const [selId, setSelId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Gear | null>(null);
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
 
   const grouped = slot === "rod" || slot === "reel" || slot === "bait";
   // Жемчужная леска одна на все семейства: она на полке в каждой вкладке
@@ -90,7 +98,7 @@ export function ShopScreen(props: ScreenProps) {
       const fix = repairPrice(g);
       return coins < fix
         ? <span className="shop-cta locked">{t("notEnough")} {money(fix - coins, lang)}</span>
-        : <button className="shop-cta" onClick={() => run(() => api.repair(g.id))}>{t("repairFor")} {money(fix, lang)}</button>;
+        : <button className="shop-cta" onClick={() => setAsk({ title: "repairQ", name: g.name[lang], art: <div className={`shop-art ${g.slot === "rod" ? "" : "square"}`}><GearArt gear={g} size={72} /></div>, price: fix, currency: "coins", ok: "confirmPay", onOk: () => run(() => api.repair(g.id)) })}>{t("repairFor")} {money(fix, lang)}</button>;
     }
     if (!isBait && !more && loadout[g.slot] === g.id) return <span className="shop-cta done">{t("equipped")}</span>;
     if (!isBait && !more && have) return <button className="shop-cta ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>;
@@ -119,7 +127,7 @@ export function ShopScreen(props: ScreenProps) {
   return (
     <div className="shop">
       <div className="shop-tabs five six">
-        {([...SLOTS, "boat", "pass"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+        {([...GEAR_SLOTS, "boat", "pass"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
       {tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : <>
       {grouped && (
@@ -158,6 +166,7 @@ export function ShopScreen(props: ScreenProps) {
       <p className="tip">{t("premiumSoon")}</p>
       </>}
 
+      {ask && <ConfirmBuy ask={ask} wallet={coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       {confirm && (() => {
         const wallet = confirm.premium ? pearls : coins;
         return (

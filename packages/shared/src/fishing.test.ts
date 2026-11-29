@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles, Retrieve, retrieveParams, simulateRetrieve, playRetrieveLikeHuman,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, landingReach, LANDING_MAX_M, MIN_FIGHT_M, type FightParams, type Landing
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -373,5 +373,41 @@ describe("сила заброса", () => {
     expect(castMeters("sea", 1)).toBe(110);
     expect(castEmptyChance(1)).toBe(SPIN_EMPTY_CHANCE);
     expect(castEmptyChance(0)).toBeGreaterThan(castEmptyChance(0.5));
+  });
+});
+
+describe("landing gear", () => {
+  const net = GEAR_BY_ID["net_fold"] as Landing;
+  const harpoon = GEAR_BY_ID["harp_hand"] as Landing;
+  it("reaches only fish that fit by weight and water", () => {
+    expect(landingReach(net, 2, "fresh")).toBe(1.5);
+    expect(landingReach(net, 20, "fresh")).toBe(0);
+    expect(landingReach(harpoon, 100, "fresh")).toBe(0);
+    expect(landingReach(harpoon, 100, "sea")).toBe(5);
+    expect(landingReach(undefined, 2, "fresh")).toBe(0);
+  });
+  it("never reaches further than the cap and the fight never starts closer than the minimum", () => {
+    expect(landingReach({ ...harpoon, reachM: 50 }, 100, "sea")).toBe(LANDING_MAX_M);
+    for (const g of GEAR.filter((x) => x.slot === "landing")) expect((g as Landing).reachM).toBeLessThanOrEqual(LANDING_MAX_M);
+    for (const loc of LOCATIONS) {
+      const roll = rollCast(11, loc, gear);
+      if (!roll.noBite) expect(fightParams(roll, loc, gear, 1).startDistance).toBeGreaterThanOrEqual(MIN_FIGHT_M);
+    }
+  });
+  it("lands the fish earlier in the fight", () => {
+    const base = { seed: 7, weightKg: 1, power: 0.3, startDistance: 20, reelSpeed: 3, drag: 0.5, breakKg: 10, rodMaxKg: 10 };
+    const run = (landAt: number) => {
+      const f = new Fight({ ...base, landAt });
+      let pressed = true;
+      while (!f.state.done) { pressed = f.state.tension < 0.5 ? true : f.state.tension > 0.7 ? false : pressed; f.step(pressed); }
+      return f.state;
+    };
+    const plain = run(0), withNet = run(3);
+    expect(plain.done).toBe("landed");
+    expect(withNet.done).toBe("landed");
+    expect(withNet.t).toBeLessThan(plain.t);
+  });
+  it("is priced and sold for every item", () => {
+    for (const g of GEAR.filter((x) => x.slot === "landing")) expect(g.price).toBeGreaterThan(0);
   });
 });

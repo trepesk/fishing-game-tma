@@ -262,7 +262,7 @@ describe("tackle kinds", () => {
     // Проводка: подсечка проверяется по журналу нажатий, бой начинается с дистанции поклёвки
     const lureGear = resolveLoadout(c.json.state.player.loadout);
     for (let i = 0; i < 20; i++) {
-      const cc = i === 0 ? c : await api("POST", "/api/cast");
+      const cc = await api("POST", "/api/cast");
       if (cc.json.result.noBite) continue;
       const roll = { noBite: false, fishId: "", weightKg: 0, biteDelayMs: cc.json.result.biteDelayMs, fightSeed: 0, castM: cc.json.result.castM };
       const rp = retrieveParams(roll, lureGear);
