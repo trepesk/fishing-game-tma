@@ -3,7 +3,7 @@ import { config } from "./config";
 import type { Db } from "./db";
 import { GameError, lockPlayer } from "./game";
 
-export const isAdmin = (id: number): boolean => config.adminIds.includes(id) || (config.devAuth && config.adminIds.length === 0);
+export const isAdmin = (id: number): boolean => config.adminIds.includes(id);
 
 /** Конструктор: администратор создаёт турнир с любым сочетанием правил */
 export async function createTournament(db: Db, adminId: number, draft: unknown): Promise<{ id: number }> {
@@ -102,5 +102,5 @@ export async function listTournaments(db: Db, id: number) {
       me: ranked.find((e) => e.playerId === id) ?? null
     });
   }
-  return { now: new Date().toISOString(), isAdmin: isAdmin(id), tournaments };
+  return { now: new Date().toISOString(), tournaments };
 }

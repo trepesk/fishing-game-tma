@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout, Order, Text, Treasure, TournamentDraft, TournamentRules } from "@bite/shared";
+import type { FightParams, Lang, Loadout, Order, Text, Treasure, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -10,6 +10,8 @@ export interface GameState {
     loadout: Loadout; locationId: string;
     /** Тонус на момент ответа сервера и ёмкость шкалы на уровне; дальше сам растёт на 10% шкалы в час */
     tonus: number; tonusMax: number;
+    /** Карма на момент ответа сервера и размер шкалы; дальше сама тает */
+    karma: number; karmaMax: number;
   };
   inventory: Record<string, number>;
   keepnet: CatchItem[];
@@ -34,7 +36,7 @@ export interface TournamentInfo {
   id: number; title: Text; rules: TournamentRules; startsAt: string; endsAt: string;
   entrants: number; top: TournamentEntry[]; me: TournamentEntry | null;
 }
-export interface TournamentList { now: string; isAdmin: boolean; tournaments: TournamentInfo[] }
+export interface TournamentList { now: string; tournaments: TournamentInfo[] }
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }
@@ -78,7 +80,7 @@ export const api = {
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
   useChum: (gearId: string) => call<R<null>>("/chum", { gearId }),
-  release: (catchId: number) => call<R<{ released: number }>>("/release", { catchId }),
+  release: (catchId: number) => call<R<{ released: number; karmaGain: number; karma: number }>>("/release", { catchId }),
   butcher: (catchId: number) => call<R<{ materials: Record<string, number> }>>("/butcher", { catchId }),
   craft: (recipeId: string) => call<R<{ out: string; qty: number }>>("/craft", { recipeId }),
   sellArtifact: (itemId: string) => call<R<{ coins: number }>>("/artifact/sell", { itemId }),
@@ -87,7 +89,6 @@ export const api = {
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),
   joinTournament: (tournamentId: number) => call<R<null>>("/tournaments/join", { tournamentId }),
-  createTournament: (draft: TournamentDraft) => call<R<{ id: number }>>("/admin/tournaments", draft),
   hook: (castId: string, retrieve?: number[]) => call<R<{ ok: true; fight: FightParams } | { ok: false; reason: "too_early" | "missed" }>>("/hook", { castId, retrieve }),
   finish: (castId: string, toggles: number[]) =>
     call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; catchId: number; price: number; found: string | null; treasure: Treasure | null; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" | "reel_broke" | "rod_broke"; lost?: string[] }>>(
