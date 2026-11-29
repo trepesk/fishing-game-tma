@@ -381,3 +381,19 @@ section > .row:first-of-type { border-top: 0; }
 .g-read small { font-size: 10px; font-weight: 600; opacity: .75; }
 .locbtn { flex-wrap: wrap; max-width: calc(100% - 80px); text-align: left; }
 .chumchip { flex-basis: 100%; font-style: normal; font-size: 11px; font-weight: 600; color: #ffe08a; padding-left: 22px; margin-top: -3px; }
+
+/* Материалы, мастерская, заказы */
+.maticon { flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.row.recipe .needs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
+.row.recipe .needs span { display: inline-flex; align-items: center; gap: 3px; }
+.row.recipe .needs .miss { color: #e8836f; }
+.row.order .reward { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--ink); }
+.row.order .reward .coin { font-weight: 700; color: #f2c14e; }
+.row.order.done { opacity: .55; }
+.orders { margin-bottom: 14px; }
+.catch-chips .catch-found { display: inline-flex; align-items: center; gap: 5px; background: rgba(242, 193, 78, .18); }
+
+.catch-chips .catch-found.treasure { background: rgba(242, 193, 78, .3); font-weight: 600; }
+.catch-chips .catch-found.treasure.pearl { background: rgba(185, 199, 255, .25); color: var(--pearl); }
+.catch-chips .catch-found .catch-coin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a6, var(--gold) 60%, #b97a0a); }
+.row.valuable .acts .mini { white-space: nowrap; }

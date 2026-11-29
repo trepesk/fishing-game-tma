@@ -15,8 +15,8 @@ import type { RodKind, Text } from "./types";
 
 /** Системы игры, которых ещё нет: задания на них лежат в данных, но скрыты, пока система не включена */
 export type QuestFeature = "buildings" | "crafting" | "orders";
-/** Включённые системы. Когда постройки, мастерская или заказы появятся в игре, добавить сюда. */
-export const QUEST_FEATURES: ReadonlySet<QuestFeature> = new Set<QuestFeature>([]);
+/** Включённые системы. Когда появятся постройки (рестораны, коптильни...), добавить сюда "buildings". */
+export const QUEST_FEATURES: ReadonlySet<QuestFeature> = new Set<QuestFeature>(["crafting", "orders"]);
 
 /** Фильтр улова: какая рыба, где, какой редкости и веса, на какую снасть */
 export interface CatchFilter {

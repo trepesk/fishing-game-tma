@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOAT_BY_ID, FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, QUESTS, QUEST_ECON, REGIONS, grossBetween, itemCoinValue,
+  BOAT_BY_ID, FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, QUESTS, QUEST_ECON, QUEST_FEATURES, REGIONS, grossBetween, itemCoinValue,
   questEnabled, questFeature, questIncrement, questProgress, questTarget, questVisible, speciesPool, type Quest
 } from "./index";
 
@@ -86,13 +86,15 @@ describe("quest data", () => {
     }
     const all = enabled.reduce((a, q) => a + coinValue(q), 0);
     expect(all / grossBetween(1, 101)).toBeLessThan(0.25);
-    expect(enabled.reduce((a, q) => a + q.reward.pearls, 0)).toBeLessThanOrEqual(1200);
+    expect(enabled.reduce((a, q) => a + q.reward.pearls, 0)).toBeLessThanOrEqual(1300);
   });
 
   it("quests of future systems are hidden until the system exists", () => {
-    const gated = QUESTS.filter((q) => questFeature(q.goal));
+    const gated = QUESTS.filter((q) => { const f = questFeature(q.goal); return f && !QUEST_FEATURES.has(f); });
     expect(gated.length).toBeGreaterThan(0);
     for (const q of gated) expect(questVisible(q, 100)).toBe(false);
+    // Мастерская и заказы уже в игре: их задания видны
+    expect(questVisible(QUESTS.find((q) => q.id === "orders_first")!, 100)).toBe(true);
   });
 });
 

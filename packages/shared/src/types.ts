@@ -327,7 +327,11 @@ export interface Landing extends GearBase { slot: "landing"; kind: LandingKind; 
  * Своей рыбе поднимает частоту (boost) и потолок шанса (capMul), и рыба берёт крупнее (trophy, как у наживки).
  * С прикормкой на всю рыбу клюёт и та, которой наживка не по вкусу.
  */
-export interface Chum extends GearBase { slot: "chum"; hours: number; targets?: string[]; regionId?: string; boost: number; capMul: number; trophy: number }
+export interface Chum extends GearBase {
+  slot: "chum"; hours: number; targets?: string[]; regionId?: string; boost: number; capMul: number; trophy: number;
+  /** Делается только в мастерской из материалов, в магазине не продаётся */
+  craftOnly?: boolean;
+}
 
 export type Gear = Rod | Reel | Line | Hook | Bait | Landing | Chum;
 

@@ -100,4 +100,11 @@ describe("quests", () => {
     expect(c.json.state.player.coins).toBe(me.player.coins + QUEST_BY_ID.own_net!.reward.coins);
     expect(START_COINS).toBeGreaterThan(0);
   });
+
+  it("cleaning a fish counts for the workshop quest", async () => {
+    const res = await landOne();
+    const b = await api("POST", "/api/butcher", { catchId: res.result.catchId });
+    expect(b.status).toBe(200);
+    expect(b.json.state.quests.progress.craft_butcher1).toBe(1);
+  });
 });

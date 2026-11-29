@@ -3,6 +3,7 @@ import { GEAR_BY_ID } from "./data/gear";
 import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
 import { vigorEffect } from "./tonus";
+import { karmaCapMul, karmaWeightMul } from "./karma";
 import { SLOTS, type Bait, type Chum, type Hook, type Landing, type Line, type Loadout, type Water, type Location, type Reel, type Rod, type Slot } from "./types";
 
 /**
@@ -202,7 +203,7 @@ export function sizeBoost(gear: ResolvedGear, fishId: string): number {
  * Наживка главный рычаг, но не единственный: нелюбимая наживка даёт редкий прилов, а доля редкой,
  * эпической и легендарной рыбы ограничена потолком. Трофейная наживка поднимает потолок.
  */
-export function spawnChances(loc: Location, gear: ResolvedGear): SpawnChance[] {
+export function spawnChances(loc: Location, gear: ResolvedGear, luck = 0): SpawnChance[] {
   const chum = gear.chum;
   // Прикормка на всю рыбу собирает к месту всех, даже если наживка никому не по вкусу
   const anyBait = !!chum && !chum.targets;
@@ -221,8 +222,9 @@ export function spawnChances(loc: Location, gear: ResolvedGear): SpawnChance[] {
     const shy = 1 - gear.line.visibility * 0.12 * (f.rarity - 1);
     // Крючок слишком мал для этой рыбы
     const hookFit = f.minKg > gear.hook.maxKg ? 0.1 : 1;
-    const cap = Math.min(1, (RARITY_CAP[Math.min(5, Math.max(1, f.rarity))] ?? 1) * Math.max(gear.bait.trophy ?? 1, hit ? chum!.capMul : 1));
-    return { fishId: s.fishId, w: s.weight * baitMul * Math.max(0.2, shy) * hookFit, cap, common: f.rarity <= 2 };
+    // Карма (удача) поднимает частоту редкой рыбы и немного её потолок, но не выше трофейной наживки и прикормки
+    const cap = Math.min(1, (RARITY_CAP[Math.min(5, Math.max(1, f.rarity))] ?? 1) * Math.max(gear.bait.trophy ?? 1, hit ? chum!.capMul : 1, karmaCapMul(f.rarity, luck)));
+    return { fishId: s.fishId, w: s.weight * baitMul * Math.max(0.2, shy) * hookFit * karmaWeightMul(f.rarity, luck), cap, common: f.rarity <= 2 };
   }).filter((x) => x.w > 0);
   if (!rows.length) return [];
   // Кто выше потолка, получает ровно потолок. Его излишек уходит обычной и необычной рыбе по их весам,
@@ -236,9 +238,10 @@ export function spawnChances(loc: Location, gear: ResolvedGear): SpawnChance[] {
 }
 
 /** Сервер решает, кто клюнет, какого веса и когда. */
-export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power = 1): CastRoll {
+/** luck: удача от кармы 0..1, вне турниров. Сервер хранит её в забросе, чтобы повторять бросок. */
+export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power = 1, luck = 0): CastRoll {
   const r = rng(seed);
-  const chances = spawnChances(loc, gear);
+  const chances = spawnChances(loc, gear, luck);
   // Сумма шансов может быть меньше 1: тогда остаток это заброс без поклёвки
   let pick = r();
   const spawn = chances.find((c) => (pick -= c.p) < 0);

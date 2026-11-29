@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, karmaForRelease, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey, type Treasure } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
@@ -19,9 +19,10 @@ import { useLocationBg } from "../loader";
 import { LocationLoading } from "../components/Loading";
 import { GearDock } from "../components/GearDock";
 import { SnackSheet, TonusChip, useTonus } from "../components/Tonus";
+import { KarmaChip, KarmaSheet, fmtKarma, useKarma } from "../components/Karma";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
-interface Result { badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
+interface Result { found?: string | null; treasure?: Treasure | null; badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; karma?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
 
 interface Props extends ScreenProps {
   setBusy: (b: boolean) => void;
@@ -46,6 +47,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
   const [snacks, setSnacks] = useState(false);
   const { tonus, max: tonusMax } = useTonus(state);
   const noTonus = tonus < TONUS.minToCast;
+  const { karma, max: karmaMax } = useKarma(state);
+  const [karmaOpen, setKarmaOpen] = useState(false);
   /** Игрок уже зажимал экран в этом забросе: подсказку про экран больше не показываем */
   const [touched, setTouched] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -288,7 +291,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
       if (res.tournament) setScore(res.tournament.score);
       const old = before[res.fishId];
       const badge: MsgKey | undefined = !old ? "trophyNew" : res.weightKg > old.kg ? "trophyBest" : undefined;
-      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament, catchId: res.catchId, price: res.price, released: res.released });
+      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament, catchId: res.catchId, price: res.price, released: res.released, found: res.found, treasure: res.treasure });
     }
     const keys: Record<string, MsgKey> = { line_broke: "lineBroke", reel_broke: "reelBroke", rod_broke: "rodBroke", escaped: "escaped", timeout: "timeout", rejected: "error" };
     end({ key: keys[res.outcome] ?? "error", lost: res.lost });
@@ -359,8 +362,13 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
 
       {/* Тонус виден, только пока удочка на берегу: нажатие открывает перекус */}
       {!pickLoc && chargePower == null && idle && (
-        <div className={`tonus-slot ${tour ? "tour" : ""}`}><TonusChip value={tonus} max={tonusMax} t={t} onClick={() => setSnacks(true)} /></div>
+        <div className={`tonus-slot ${tour ? "tour" : ""}`}>
+          <TonusChip value={tonus} max={tonusMax} t={t} onClick={() => setSnacks(true)} />
+          {/* Карма: в турнире не действует, поэтому там не показываем */}
+          {!tour && <KarmaChip value={karma} max={karmaMax} t={t} onClick={() => setKarmaOpen(true)} />}
+        </div>
       )}
+      {karmaOpen && idle && <KarmaSheet state={state} t={t} onClose={() => setKarmaOpen(false)} />}
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 
       {pickLoc && idle && !tour && (
@@ -385,7 +393,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
 
       {phase === "result" && result?.key === "landed" && result.fishId && !result.note && (
         <CatchDialog lang={lang} t={t} busy={acting}
-          info={{ fishId: result.fishId, weightKg: result.weightKg!, xp: result.xp!, price: result.price ?? 0, badge: result.badge, tournament: result.tournament, released: result.released }}
+          info={{ fishId: result.fishId, weightKg: result.weightKg!, xp: result.xp!, price: result.price ?? 0, badge: result.badge, tournament: result.tournament, released: result.released, found: result.found, treasure: result.treasure, karma: karmaForRelease(FISH_BY_ID[result.fishId]!, result.weightKg!) }}
           onClose={() => setResult({ ...result, note: result.released ? "catchReleased" : "catchKeep" })}
           onSell={async () => {
             setActing(true);
@@ -397,7 +405,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
             setActing(true);
             const r = await run(() => api.release(result.catchId!));
             setActing(false);
-            if (r) setResult({ ...result, note: "catchReleased" });
+            if (r) setResult({ ...result, note: "catchReleased", karma: r.karmaGain });
           }} />
       )}
 
@@ -409,7 +417,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
             ? <p className="hint tn-hint low">{t("tonusFightLow")}</p>
           : null
         ) : result ? (
-          result.key === "landed" ? (result.note ? <p className="hint">{t(result.note)}{result.coins ? ` · +${result.coins}` : ""}</p> : null) :
+          result.key === "landed" ? (result.note ? <p className="hint">{t(result.note)}{result.coins ? ` · +${result.coins}` : ""}{result.karma ? ` · +${fmtKarma(result.karma)} ${t("karmaUnit")}` : ""}</p> : null) :
           <div className="result">
             <b>{t(result.key)}</b>
             {result.lost?.some((id) => !state.broken.includes(id)) ? <span>{t("lostGear")}: {result.lost.filter((id) => !state.broken.includes(id)).map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
