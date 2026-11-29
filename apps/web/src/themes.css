@@ -180,3 +180,10 @@
 .pass-card .mini.pass { min-height: 52px; border-radius: 16px; }
 .pass-note { margin: 6px 0 0; font-size: 12px; color: var(--pearl); }
 .pass-fee { margin: -4px 0 0; font-size: 13px; color: var(--mute); }
+.pass-timer { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--pearl, #c9a24a) 14%, transparent); }
+.pass-timer small { font-size: 12px; color: var(--mute); }
+.pass-timer b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.pass-timer.soon b { color: #e0663d; }
+.bag-tabs:not(.bag-kinds) { grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
+.bag-tabs:not(.bag-kinds)::-webkit-scrollbar { display: none; }
+.bag-tabs:not(.bag-kinds) button { padding-inline: 9px; overflow: visible; }

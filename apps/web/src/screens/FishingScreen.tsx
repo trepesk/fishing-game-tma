@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Retrieve, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
+import { FishArt } from "../components/FishArt";
 import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
@@ -331,6 +332,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           fighting && !touched ? <p className="hint">{t("pressToReel")}</p> : null
         ) : result ? (
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
+            {result.key === "landed" && result.fishId && <FishArt id={result.fishId} width={150} />}
             <b>{t(result.key)}</b>
             {result.lost?.some((id) => !state.broken.includes(id)) ? <span>{t("lostGear")}: {result.lost.filter((id) => !state.broken.includes(id)).map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
             {result.lost?.some((id) => state.broken.includes(id)) ? <span>{t("brokenGear")}</span> : null}
