@@ -1,7 +1,5 @@
-import { useEffect, useRef } from "react";
-import type { RodKind } from "@bite/shared";
-import { DEMO_REELS, type DemoReel } from "../demo/reels";
-import { renderReel, type ReelLook } from "../reelArt";
+import { REELS as DEMO_REELS, type Reel as DemoReel, type RodKind } from "@bite/shared";
+import { ReelCanvas } from "../components/GearArt";
 import { PearlCard, PearlShelf } from "../components/PearlCard";
 
 const KINDS: { kind: RodKind; title: string; note: string }[] = [
@@ -11,25 +9,13 @@ const KINDS: { kind: RodKind; title: string; note: string }[] = [
 ];
 const price = (r: DemoReel) => (r.price === 0 ? "бесплатно" : `${r.price.toLocaleString("ru-RU")} ${r.premium ? "жемчуга" : "монет"}`);
 
-function ReelCanvas({ look, size, stub = true }: { look: ReelLook; size: number; stub?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
-    const src = renderReel(look, px, stub);
-    const cv = ref.current!;
-    cv.width = px; cv.height = px;
-    cv.getContext("2d")!.drawImage(src, 0, 0);
-  }, [look, size, stub]);
-  return <canvas ref={ref} style={{ width: size, height: size }} />;
-}
-
 /** Все катушки, как они выглядят в магазине и крупно: открыть /?demo=reels */
 export function ReelsDemo() {
   return (
     <div className="rodsdemo">
       <header>
         <h1>Катушки: {DEMO_REELS.length}</h1>
-        <p>Нарисованы кодом, как удилища: тип катушки и цвета заданы параметрами в данных. Пока только демо, в игру не встроены.</p>
+        <p>Нарисованы кодом, как удилища: тип катушки и цвета заданы параметрами в данных. Те же катушки продаются в магазине.</p>
       </header>
       {KINDS.map(({ kind, title, note }) => {
         const reels = DEMO_REELS.filter((r) => r.kind === kind && !r.premium);

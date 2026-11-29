@@ -4,7 +4,6 @@ import { RodStrip } from "../components/GearArt";
 import { Scene, type SceneView } from "../components/Scene";
 import { renderRod } from "../rodArt";
 import { PearlCard, PearlShelf } from "../components/PearlCard";
-import { PEARL_RODS } from "../demo/pearlRods";
 
 const KINDS: { kind: RodKind; title: string }[] = [
   { kind: "float", title: "Поплавочные" }, { kind: "spin", title: "Спиннинги" }, { kind: "sea", title: "Морские" }
@@ -16,13 +15,13 @@ export function RodsDemo() {
   return (
     <div className="rodsdemo">
       <header>
-        <h1>Удилища: {RODS.filter((r) => !r.premium).length + PEARL_RODS.length}</h1>
+        <h1>Удилища: {RODS.length}</h1>
         <p>Одна база, вид задаётся параметрами в данных: бланк, рукоять, обмотки, кольца, толщина. Катушки отдельно.</p>
       </header>
 
       {KINDS.map(({ kind, title }) => {
         const rods = RODS.filter((r) => r.kind === kind && !r.premium);
-        const pearls = PEARL_RODS.filter((r) => r.kind === kind);
+        const pearls = RODS.filter((r) => r.kind === kind && r.premium);
         // в руках: последнее монетное и оба жемчужных
         const picks: Rod[] = [rods[rods.length - 1]!, ...pearls];
         return (
@@ -30,7 +29,7 @@ export function RodsDemo() {
             <h2>{title} · {rods.length} + {pearls.length} за жемчуг</h2>
             <PearlShelf>
               {pearls.map((r) => (
-                <PearlCard key={r.id} wide role={r.role} name={r.name.ru} en={r.name.en} level={r.minLevel} price={r.price}
+                <PearlCard key={r.id} wide role={r.role!} name={r.name.ru} en={r.name.en} level={r.minLevel} price={r.price}
                   stats={`до ${r.maxKg} кг`} art={<RodStrip look={r.look} />} />
               ))}
             </PearlShelf>

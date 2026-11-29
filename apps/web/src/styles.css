@@ -267,3 +267,18 @@ section > .row:first-of-type { border-top: 0; }
 .pearl-price { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #f1e8ff; white-space: nowrap; }
 .reel-grid figure.pearl-fig { border-color: rgba(227, 212, 255, .55); background: linear-gradient(135deg, rgba(255, 214, 232, .1), rgba(205, 239, 253, .1), rgba(227, 212, 255, .12)); box-shadow: 0 0 14px rgba(190, 170, 255, .2); }
 .pearl-card.wide .gearart.wide { flex: none; width: 100%; }
+/* Магазин: жемчужные снасти */
+.shop .pearl-shelf { margin: 0 0 4px; }
+.shop-step.pearl { position: relative; background: rgba(18, 16, 30, .72); border-color: rgba(227, 212, 255, .45); box-shadow: 0 0 12px rgba(190, 170, 255, .16); }
+.shop-step.pearl[data-role="top"] { border-color: rgba(217, 178, 90, .7); box-shadow: 0 0 14px rgba(217, 178, 90, .22); }
+.shop-step.pearl.sel { border-color: #fff; }
+.shop-step .pearl-role, .shop-hero h3 em.pearl-role { display: inline-block; font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; margin: 0 6px 0 0; border-radius: 999px; vertical-align: 1px; }
+.shop-hero h3 em.pearl-role { font-size: 11px; margin: 0 0 0 8px; vertical-align: middle; }
+.pearl-role.role-boost { color: #10221c; background: linear-gradient(90deg, #cdeffd, #d4fff0); }
+.pearl-role.role-top { color: #2a1d05; background: linear-gradient(90deg, #d9b25a, #fff3cc); }
+.shop-hero.pearl { position: relative; isolation: isolate; border-color: transparent;
+  background: radial-gradient(120% 120% at 0% 0%, rgba(227, 212, 255, .16), rgba(205, 239, 253, .06) 50%, rgba(18, 16, 30, .6)); box-shadow: 0 0 26px rgba(190, 170, 255, .22); }
+.shop-hero.pearl::before { content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; z-index: -1;
+  background: linear-gradient(120deg, #ffd6e8, #cdeffd, #e3d4ff, #fff3cc, #d4fff0, #ffd6e8); background-size: 300% 100%; animation: pearl-flow 6s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.shop-hero.pearl[data-role="top"]::before { background: linear-gradient(120deg, #d9b25a, #fff3cc, #e3d4ff, #cdeffd, #d9b25a); background-size: 300% 100%; }

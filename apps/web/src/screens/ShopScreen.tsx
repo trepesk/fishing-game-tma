@@ -19,8 +19,8 @@ function stats(g: Gear, t: T): string {
 export { stats as gearStats };
 
 const KINDS: RodKind[] = ["float", "spin", "sea"];
-/** Удилища и приманки делятся на вкладки по виду, остальные снасти общие */
-const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" ? g.kind : g.slot === "bait" ? g.tackle : null);
+/** Удилища, катушки и приманки делятся на вкладки по виду, остальные снасти общие */
+const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
 const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
 
 /** Леска и крючки за монеты продаются запасом на несколько обрывов */
@@ -50,8 +50,10 @@ export function ShopScreen(props: ScreenProps) {
   const [selId, setSelId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Gear | null>(null);
 
-  const grouped = slot === "rod" || slot === "bait";
+  const grouped = slot === "rod" || slot === "reel" || slot === "bait";
   const items = GEAR.filter((g) => g.slot === slot && (!grouped || kindOf(g) === kind));
+  // Снасти за жемчуг стоят на отдельной подсвеченной полке над обычной линейкой
+  const pearlItems = items.filter((g) => g.premium), coinItems = items.filter((g) => !g.premium);
   // Если ничего не выбрано, показываем лучшее из доступного по уровню
   const sel = items.find((g) => g.id === selId) ?? [...items].reverse().find((g) => level >= g.minLevel && !g.premium) ?? items[0]!;
   const priceText = (g: Gear) => (g.price === 0 ? t("free") : money(g.price, lang));
@@ -85,6 +87,14 @@ export function ShopScreen(props: ScreenProps) {
     return level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
   };
 
+  const step = (g: Gear) => (
+    <button key={g.id} className={`shop-step ${sel.id === g.id ? "sel" : ""} ${level < g.minLevel ? "locked" : ""} ${g.slot === "rod" ? "" : "side"} ${g.premium ? "pearl" : ""}`} data-role={g.role} onClick={() => setSelId(g.id)}>
+      <GearArt gear={g} size={40} />
+      <span>{g.name[lang]}</span>
+      <small>{g.role && <i className={`pearl-role role-${g.role}`}>{t(`role_${g.role}` as MsgKey)}</i>}{stepNote(g)}</small>
+    </button>
+  );
+
   return (
     <div className="shop">
       <div className="shop-tabs five six">
@@ -97,9 +107,9 @@ export function ShopScreen(props: ScreenProps) {
         </div>
       )}
 
-      <article className="shop-hero" key={sel.id}>
-        <div className={`shop-art ${sel.slot === "rod" ? "" : "square"}`}><GearArt gear={sel} size={92} /></div>
-        <h3>{sel.name[lang]}{sel.premium && <em className="pearl">{t("pearls")}</em>}</h3>
+      <article className={`shop-hero ${sel.premium ? "pearl" : ""}`} data-role={sel.role} key={sel.id}>
+        <div className={`shop-art ${sel.slot === "rod" ? "" : "square"}`}><GearArt gear={sel} size={sel.slot === "reel" ? 120 : 92} /></div>
+        <h3>{sel.name[lang]}{sel.premium && <em className="pearl">{t("pearls")}</em>}{sel.role && <em className={`pearl-role role-${sel.role}`}>{t(`role_${sel.role}` as MsgKey)}</em>}</h3>
         <dl>
           {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
@@ -109,15 +119,13 @@ export function ShopScreen(props: ScreenProps) {
         {cta(sel)}
       </article>
 
-      <div className="shop-ladder">
-        {items.map((g) => (
-          <button key={g.id} className={`shop-step ${sel.id === g.id ? "sel" : ""} ${level < g.minLevel ? "locked" : ""} ${g.slot === "rod" ? "" : "side"}`} onClick={() => setSelId(g.id)}>
-            <GearArt gear={g} size={40} />
-            <span>{g.name[lang]}</span>
-            <small>{stepNote(g)}</small>
-          </button>
-        ))}
-      </div>
+      {pearlItems.length > 0 && (
+        <div className="pearl-shelf">
+          <div className="pearl-shelf-head"><span className="pearl-dot" />{t("pearlShelf")}<small>{t("noBreak")}</small></div>
+          <div className="shop-ladder">{pearlItems.map(step)}</div>
+        </div>
+      )}
+      <div className="shop-ladder">{coinItems.map(step)}</div>
       <p className="tip">{t("premiumSoon")}</p>
       </>}
 

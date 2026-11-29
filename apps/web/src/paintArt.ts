@@ -2,17 +2,7 @@
  * Необычные раскраски для снастей за жемчуг: общие для катушек (reelArt.ts) и удилищ (rodArt.ts).
  * Рисуют поверх основного цвета внутри уже заданного клипа.
  */
-export type Paint =
-  /** Перламутр: переливы розового, голубого и сиреневого, как у раковины */
-  | "pearl"
-  /** Анодированный градиент из основного цвета во второй */
-  | "gradient"
-  /** Чешуя, как у рыбы */
-  | "scales"
-  /** Дамасская сталь: текучие светлые и тёмные волны */
-  | "damascus";
-
-export interface PaintSpec { paint?: Paint; /** второй цвет для градиента и чешуи */ second?: string }
+import type { PaintSpec } from "@bite/shared";
 
 function rgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);

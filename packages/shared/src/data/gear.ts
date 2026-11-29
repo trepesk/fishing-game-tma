@@ -1,18 +1,10 @@
 import type { Gear, Loadout } from "../types";
 import { AUTO, priceGear } from "../economy";
+import { REELS } from "./reels";
 import { RODS } from "./rods";
 
 /** price: AUTO значит, что цену считает формула (economy.ts). Число задаёт цену вручную, 0 это бесплатная стартовая снасть. */
 const OTHER: Gear[] = [
-  // Катушки
-  { id: "reel_simple", slot: "reel", name: { ru: "Простая катушка", en: "Basic reel" }, price: 0, premium: false, minLevel: 1, tint: ["#8c8f94", "#5a3d22"], reelSpeed: 1.1, drag: 0.3, maxKg: 4 },
-  { id: "reel_spin", slot: "reel", name: { ru: "Безынерционная катушка", en: "Spinning reel" }, price: AUTO, premium: false, minLevel: 4, tint: ["#2d3540", "#c0c6cf"], reelSpeed: 1.5, drag: 0.5, maxKg: 10 },
-  { id: "reel_otter", slot: "reel", name: { ru: "Катушка «Выдра»", en: "Otter reel" }, price: 90, premium: true, minLevel: 5, tint: ["#6b4a2a", "#e9c46a"], reelSpeed: 1.9, drag: 0.7, maxKg: 14 },
-  { id: "reel_rapids", slot: "reel", name: { ru: "Катушка «Стремнина»", en: "“Rapids” Reel" }, price: AUTO, premium: false, minLevel: 12, tint: ["#2f6fb0", "#e9eef2"], reelSpeed: 1.8, drag: 0.6, maxKg: 25 },
-  { id: "reel_multi", slot: "reel", name: { ru: "Мультипликатор «Баркас»", en: "Multiplier “Longboat”" }, price: AUTO, premium: false, minLevel: 27, tint: ["#1f3d55", "#d9b25a"], reelSpeed: 2.3, drag: 0.8, maxKg: 60 },
-  { id: "reel_squall", slot: "reel", name: { ru: "Морская катушка «Шквал»", en: "“Squall” Sea Reel" }, price: AUTO, premium: false, minLevel: 42, tint: ["#3aa6d9", "#e9eef2"], reelSpeed: 2.7, drag: 0.85, maxKg: 160 },
-  { id: "reel_biggame", slot: "reel", name: { ru: "Морская катушка «Кашалот»", en: "Big-Game Reel “Sperm Whale”" }, price: AUTO, premium: false, minLevel: 60, tint: ["#d9b25a", "#14233a"], reelSpeed: 3.2, drag: 0.9, maxKg: 450 },
-  { id: "reel_narwhal", slot: "reel", name: { ru: "Морская катушка «Нарвал»", en: "“Narwhal” Sea Reel" }, price: AUTO, premium: false, minLevel: 80, tint: ["#e9eef2", "#8a3ff0"], reelSpeed: 3.6, drag: 0.92, maxKg: 900 },
   // Лески. За монеты это расходник: покупается запасом на несколько обрывов (ECON.spool)
   { id: "line_02", slot: "line", name: { ru: "Леска 0,2 мм", en: "Line 0.2 mm" }, price: 0, premium: false, minLevel: 1, tint: ["#dfe9ee", "#9fb3bd"], breakKg: 2, visibility: 0.5 },
   { id: "line_025", slot: "line", name: { ru: "Леска 0,25 мм", en: "Line 0.25 mm" }, price: AUTO, premium: false, minLevel: 3, tint: ["#bfe3c8", "#5d9f74"], breakKg: 4, visibility: 0.6 },
@@ -60,7 +52,7 @@ const OTHER: Gear[] = [
     attracts: { tuna: 2.2, marlin: 2, swordfish: 1.6, bluefish: 1 } }
 ];
 
-export const GEAR: Gear[] = [...RODS, ...priceGear(OTHER)];
+export const GEAR: Gear[] = [...RODS, ...REELS, ...priceGear(OTHER)];
 
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 

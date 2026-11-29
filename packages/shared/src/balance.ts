@@ -22,7 +22,7 @@ export function referenceLoadouts(loc: Location, kind?: RodKind): ResolvedGear[]
   const best = <T extends Gear>(slot: T["slot"], pred: (g: T) => boolean = () => true): T | undefined =>
     (GEAR.filter((g) => g.slot === slot && ok(g)) as T[]).filter(pred).sort((a, b) => b.minLevel - a.minLevel)[0];
   const rod = best<Rod>("rod", (r) => r.kind === k);
-  const reel = best<Reel>("reel");
+  const reel = best<Reel>("reel", (r) => r.kind === k);
   const line = best<Line>("line");
   const hook = best<Hook>("hook");
   if (!rod || !reel || !line || !hook) return [];
