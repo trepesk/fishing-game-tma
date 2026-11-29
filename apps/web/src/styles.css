@@ -340,7 +340,7 @@ section > .row:first-of-type { border-top: 0; }
 .strike-demo .demo-scene.fishing { height: auto; }
 
 /* Трофеи: непойманная рыба видна только чёрным силуэтом */
-.fishart.unknown { filter: brightness(0); opacity: .9; }
+.fishart.unknown { filter: brightness(0) blur(7px); opacity: .8; transform: scale(.8); }
 .empty.inlist { position: static; padding: 40px 10px; text-align: center; }
 .trophy-total { display: grid; gap: 8px; background: var(--panel); border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; padding: 12px 14px; }
 .trophy-total i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
