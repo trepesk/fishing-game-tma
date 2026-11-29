@@ -1,5 +1,9 @@
 import { FISH_BY_ID, type MsgKey } from "@bite/shared";
+import { useEffect, useState } from "react";
 import { FishArt } from "./FishArt";
+
+/** Сколько секунд кнопки продажи и выпуска заблокированы, чтобы не нажать их случайно. */
+const LOCK_S = 3;
 
 export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean }
 
@@ -9,6 +13,13 @@ export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }:
   onSell: () => void; onRelease: () => void; onClose: () => void;
 }) {
   const fish = FISH_BY_ID[info.fishId]!;
+  const [left, setLeft] = useState(LOCK_S);
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(id);
+  }, [left]);
+  const locked = left > 0;
   const rarity = Math.min(5, Math.max(1, fish.rarity));
   return (
     <div className="catch-dim" onClick={onClose}>
@@ -32,9 +43,9 @@ export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }:
           <button className="catch-sell wide" onClick={onClose}>{t("catchOk")}</button>
         ) : (
           <>
-            <div className="catch-acts">
-              <button className="catch-release" disabled={busy} onClick={onRelease}>{t("catchRelease")}</button>
-              <button className="catch-sell" disabled={busy} onClick={onSell}>{t("sell")} <b className="catch-coin">{info.price.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</b></button>
+            <div className={`catch-acts ${locked ? "locked" : ""}`}>
+              <button className="catch-release" disabled={busy || locked} onClick={onRelease}>{t("catchRelease")}{locked && <em>{left}</em>}</button>
+              <button className="catch-sell" disabled={busy || locked} onClick={onSell}>{t("sell")} <b className="catch-coin">{info.price.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</b>{locked && <em>{left}</em>}</button>
             </div>
             <button className="catch-keep" disabled={busy} onClick={onClose}>{t("catchKeep")}</button>
           </>

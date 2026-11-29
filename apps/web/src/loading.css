@@ -146,3 +146,8 @@
 .catch-keep { min-height: 42px; padding: 0 14px; background: none; color: rgba(255, 255, 255, .7); font-size: 14px; font-weight: 600; }
 .catch-card button:active:not(:disabled) { transform: translateY(1px); filter: brightness(.94); }
 .catch-card button:disabled { opacity: .55; }
+.catch-acts button { position: relative; overflow: hidden; }
+.catch-acts.locked button:disabled { opacity: 1; filter: saturate(.35) brightness(.72); }
+.catch-acts.locked button::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .2); transform-origin: left; animation: catchlock 3s linear forwards; pointer-events: none; }
+@keyframes catchlock { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.catch-acts em { position: absolute; top: 5px; right: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 700; font-style: normal; line-height: 20px; z-index: 1; }
