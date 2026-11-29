@@ -29,6 +29,7 @@ export function PassShop({ state, t, run }: ScreenProps) {
         return (
           <article className={`shop-hero pearl pass-card ${locked ? "locked" : ""}`} key={first.id}>
             <header>
+              <img className="pass-art" src={`/gear/pass_${first.id}.png`} alt="" draggable={false} />
               <span className="pass-kicker">{region?.name[lang]}</span>
               <h3>{multi ? t("passRegion") : first.name[lang]}</h3>
               {multi && <span className="pass-badge">{t("passAllSpots")} · {group.length}</span>}
@@ -91,6 +92,7 @@ export function BagPasses({ state, t }: Pick<ScreenProps, "state" | "t">) {
         return (
           <article className="shop-hero pearl pass-card bag-pass" key={first.id}>
             <header>
+              <img className="pass-art" src={`/gear/pass_${first.id}.png`} alt="" draggable={false} />
               <span className="pass-kicker">{region?.name[lang]}</span>
               <h3>{group.length > 1 ? t("passRegion") : first.name[lang]}</h3>
             </header>

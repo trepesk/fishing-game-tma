@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ECON, FISH_BY_ID, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type LineType, type MsgKey, type RodKind, type Slot } from "@bite/shared";
-import { api } from "../api";
+import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type LineType, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { api, type Trophy } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { BoatShop } from "./BoatShop";
@@ -20,11 +20,13 @@ function stats(g: Gear, t: T): string {
 export { stats as gearStats };
 
 /** Рыба, которая клюёт на наживку: сначала та, что берёт охотнее всего */
-export function bitesList(g: Gear, lang: Lang): string[] {
+/** Игрок видит только ту рыбу, которую уже сам поймал на эту наживку; остальное выясняется на воде */
+export function bitesList(g: Gear, lang: Lang, known: Record<string, Trophy>): string[] {
   if (g.slot !== "bait") return [];
   // Трофейная наживка берёт всю рыбу раздела, список был бы на полэкрана
   if (g.trophy) return [lang === "ru" ? "вся рыба, редкая берёт охотнее, вес крупнее" : "all fish, rare ones bite more often and come heavier"];
-  return Object.entries(g.attracts).sort((a, b) => b[1] - a[1]).map(([id]) => FISH_BY_ID[id]?.name[lang]).filter((n): n is string => !!n);
+  const names = Object.entries(g.attracts).sort((a, b) => b[1] - a[1]).filter(([id]) => known[id]?.baits.includes(g.id)).map(([id]) => FISH_BY_ID[id]?.name[lang]).filter((n): n is string => !!n);
+  return names.length ? names : [MESSAGES[lang].bitesUnknown];
 }
 
 const KINDS: RodKind[] = ["float", "spin", "sea"];
@@ -137,7 +139,7 @@ export function ShopScreen(props: ScreenProps) {
         <h3>{sel.name[lang]}{sel.premium && <em className="pearl">{t("pearls")}</em>}{sel.role && <em className={`pearl-role role-${sel.role}`}>{t(`role_${sel.role}` as MsgKey)}</em>}</h3>
         <dl>
           {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          {sel.slot === "bait" && <div className="bites"><dt>{t("f_bites")}</dt><dd>{bitesList(sel, lang).join(", ")}</dd></div>}
+          {sel.slot === "bait" && <div className="bites"><dt>{t("f_bites")}</dt><dd>{bitesList(sel, lang, state.trophies).join(", ")}</dd></div>}
           <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
           {(sel.slot === "bait" || isConsumable(sel)) && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
           <div><dt>{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>

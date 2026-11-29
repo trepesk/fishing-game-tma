@@ -106,7 +106,10 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                 const sea = rod?.slot === "rod" && rod.kind === "sea";
                 return sea !== (sel.water === "sea") ? <p className="lock">{t(sel.water === "sea" ? "needSeaRod" : "needFreshRod")}</p> : null;
               })()}
-              <p className="locfish">{t("fishHere")}: {sel.spawns.map((sp) => FISH_BY_ID[sp.fishId]!.name[lang]).join(", ")}</p>
+              {(() => {
+                const got = sel.spawns.filter((sp) => state.trophies[sp.fishId]?.locations.includes(sel.id));
+                return <p className="locfish">{t("fishKnown")}: {got.length} {t("of")} {sel.spawns.length}{got.length ? `. ${got.map((sp) => FISH_BY_ID[sp.fishId]!.name[lang]).join(", ")}` : ""}</p>;
+              })()}
               {here ? (
                 <span className="tagon">{t("youAreHere")}</span>
               ) : locked ? (
