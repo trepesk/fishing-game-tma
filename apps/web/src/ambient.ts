@@ -7,12 +7,12 @@
 
 /** Прямоугольник в долях картинки: [u0, v0, u1, v1] */
 type R = [number, number, number, number];
+/** Точка в долях картинки: [u, v] */
+type P = [number, number];
 
 export type Fx =
   /** Рябь отражений: вода под горизонтом колышется (перерисовываем полоски самой картинки со сдвигом) */
   | { k: "water"; r: R; amp?: number; speed?: number }
-  /** Камыш, пальмы, листва: верх покачивается, низ на месте */
-  | { k: "sway"; r: R; amp?: number; speed?: number; hang?: boolean }
   /** Солнечные искры на воде */
   | { k: "glints"; r: R; n: number; color?: string; size?: number }
   /** Светлячки, искры, пыльца: светящиеся точки, плавают и мерцают; rise > 0 поднимаются вверх */
@@ -94,14 +94,25 @@ export function ambientOff(): boolean {
  * Рисует живые слои. img и rect: картинка фона и где она лежит на экране (как в drawBg).
  * alpha: проявление вместе с фоном. W, H: размер сцены в css-пикселях.
  */
-export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLImageElement, rect: Rect, W: number, H: number, t: number, alpha: number) {
+export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLImageElement, rect: Rect, W: number, H: number, t: number, alpha: number, water?: { poly: P[][]; cut?: P[][] }) {
   const X = (u: number) => rect.x + u * rect.bw;
   const Y = (v: number) => rect.y + v * rect.bh;
+  // Рябь, блики и круги только внутри воды: берега, камни, коряги и постройки стоят на месте
+  let waterPath: Path2D | null = null;
+  if (water) {
+    waterPath = new Path2D();
+    for (const poly of [...water.poly, ...(water.cut ?? [])]) {
+      poly.forEach(([u, v], i) => i ? waterPath!.lineTo(X(u), Y(v)) : waterPath!.moveTo(X(u), Y(v)));
+      waterPath.closePath();
+    }
+  }
   /** Единица размера: 1 на экране шириной 390 */
   const px = Math.min(1.6, Math.max(0.8, W / 390));
   const k = rect.bh / img.height;
   ctx.save();
   for (const e of fx) {
+    const clip = waterPath && (e.k === "water" || e.k === "glints" || e.k === "rings");
+    if (clip) { ctx.save(); ctx.clip(waterPath!, "evenodd"); }
     ctx.globalAlpha = alpha;
     ctx.globalCompositeOperation = "source-over";
     switch (e.k) {
@@ -119,20 +130,6 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
           const dy = a * 0.35 * Math.sin(ph * 0.8 - t * 1.3 * sp);
           const sy = (y - rect.y + dy) / k;
           ctx.drawImage(img, sx, Math.max(0, sy), sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
-        }
-        break;
-      }
-      case "sway": {
-        // Сдвиг по строкам растёт к верху области: стебли гнутся от основания
-        const top = Y(e.r[1]), bot = Y(e.r[3]);
-        const sx = e.r[0] * img.width, sw = (e.r[2] - e.r[0]) * img.width;
-        const amp = (e.amp ?? 2) * px, sp = e.speed ?? 1;
-        const step = 2;
-        for (let y = top; y < bot; y += step) {
-          const h = e.hang ? (y - top) / Math.max(1, bot - top) : 1 - (y - top) / Math.max(1, bot - top);
-          const gust = 0.6 + 0.4 * Math.sin(t * 0.37 * sp);
-          const dx = amp * h * h * gust * Math.sin(t * 1.4 * sp + h * 1.2);
-          ctx.drawImage(img, sx, (y - rect.y) / k, sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
         }
         break;
       }
@@ -367,17 +364,43 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         break;
       }
     }
+    if (clip) ctx.restore();
   }
   ctx.restore();
 }
+
+/** Где на картинке вода (полигоны в долях картинки) и что в ней не должно колыхаться (cut: камни, коряги, кувшинки) */
+export const WATER: Record<string, { poly: P[][]; cut?: P[][] }> = {
+  reed_pond: { poly: [[[0.2, 0.495], [1, 0.495], [1, 0.565], [0.92, 0.575], [0.88, 0.66], [0.86, 0.79], [0.7, 0.85], [0.4, 0.87], [0.25, 0.84], [0.22, 0.7], [0.24, 0.6], [0.22, 0.52]]] },
+  alder_creek: { poly: [[[0.1, 0.645], [0.65, 0.64], [1, 0.665], [1, 0.9], [0, 0.9], [0, 0.7], [0.1, 0.68]]] },
+  village_dam: { poly: [[[0, 0.5], [1, 0.5], [1, 0.72], [0.85, 0.75], [0.7, 0.8], [0.5, 0.82], [0.3, 0.85], [0, 0.86]]] },
+  mill_pool: { poly: [[[0, 0.58], [0.2, 0.56], [0.9, 0.555], [1, 0.58], [1, 0.83], [0, 0.84]]] },
+  mill_deep: { poly: [[[0, 0.47], [0.15, 0.455], [1, 0.45], [1, 1], [0, 1]]] },
+  forest_lake: { poly: [[[0.3, 0.455], [0.85, 0.44], [0.88, 0.5], [0.85, 0.6], [1, 0.62], [1, 0.86], [0.6, 0.88], [0.3, 0.86], [0, 0.82], [0, 0.62], [0.18, 0.6], [0.2, 0.5]]] },
+  fish_farm: { poly: [[[0, 0.47], [1, 0.47], [1, 0.91], [0, 0.91]]] },
+  sand_spit: { poly: [[[0, 0.495], [0.15, 0.5], [0.25, 0.525], [0.5, 0.54], [0.8, 0.55], [1, 0.56], [1, 0.95], [0.6, 0.9], [0.3, 0.85], [0, 0.8]]] },
+  oxbow: { poly: [[[0, 0.62], [0.3, 0.6], [0.7, 0.6], [1, 0.6], [1, 0.86], [0, 0.87]]], cut: [[[0, 0.685], [0.38, 0.69], [0.38, 0.715], [0, 0.725]]] },
+  river_dam: { poly: [[[0, 0.5], [1, 0.5], [1, 0.86], [0.7, 0.9], [0.4, 0.93], [0, 0.95]]] },
+  fairway: { poly: [[[0, 0.55], [1, 0.545], [1, 1], [0, 1]]] },
+  drowned_forest: { poly: [[[0, 0.55], [1, 0.55], [1, 1], [0, 1]]], cut: [[[0.83, 0.56], [1, 0.56], [1, 0.62], [0.86, 0.61]]] },
+  reed_delta: { poly: [[[0, 0.565], [1, 0.56], [1, 1], [0, 1]]] },
+  merchant_wharf: { poly: [[[0, 0.585], [1, 0.585], [1, 0.94], [0, 0.94]]] },
+  mountain_stream: { poly: [[[0, 0.6], [1, 0.6], [1, 0.92], [0.4, 0.92], [0, 0.86]]] },
+  glacier_lake: { poly: [[[0, 0.565], [1, 0.565], [1, 0.82], [0.6, 0.85], [0, 0.87]]] },
+  rapids_canyon: { poly: [[[0, 0.52], [1, 0.52], [1, 1], [0.75, 1], [0, 0.77]]] },
+  taiga_river: { poly: [[[0, 0.56], [1, 0.56], [1, 0.86], [0, 0.86]]] },
+  crater_lake: { poly: [[[0, 0.505], [1, 0.505], [1, 1], [0, 1]]] },
+  stone_abbey: { poly: [[[0, 0.6], [1, 0.6], [1, 0.95], [0, 0.95]]] },
+  coral_atoll: { poly: [[[0, 0.43], [1, 0.43], [1, 1], [0, 1]]] },
+  aurora_hole: { poly: [[[0.05, 0.6], [0.95, 0.6], [0.98, 0.68], [0.9, 0.76], [0.75, 0.8], [0.5, 0.82], [0.25, 0.8], [0.1, 0.76], [0.03, 0.68]]] },
+  jaguar_temple: { poly: [[[0, 0.5], [1, 0.5], [1, 1], [0, 1]]] },
+};
 
 /** Наборы эффектов по локациям (ключ: картинка локации, как в public/locations) */
 export const AMBIENT: Record<string, Fx[]> = {
   // Тихий пруд на закате: колышется вода, солнечная дорожка, камыш на ветру, туман, птицы, плеск рыбы
   reed_pond: [
     { k: "water", r: [0, 0.495, 1, 0.9], amp: 1.6, speed: 0.8 },
-    { k: "sway", r: [0, 0.48, 0.24, 0.72], amp: 2.2, speed: 0.9 },
-    { k: "sway", r: [0.82, 0.56, 1, 0.8], amp: 1.8, speed: 1.1 },
     { k: "glints", r: [0.02, 0.5, 0.5, 0.7], n: 10, color: "#ffd9a8", size: 0.75 },
     { k: "mist", r: [0, 0.44, 1, 0.53], n: 7, color: "rgba(255,226,205,1)", alpha: 0.22, speed: 1 },
     { k: "rings", r: [0.25, 0.55, 0.8, 0.85], every: 7 },
@@ -399,8 +422,6 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "glints", r: [0.05, 0.5, 0.7, 0.66], n: 7, color: "#ffe0b0", size: 0.7 },
     { k: "smoke", at: [0.862, 0.29], n: 7 },
     { k: "birds", r: [0.1, 0.06, 0.7, 0.24], every: 14, n: 4, color: "rgba(80,60,60,.8)", size: 0.85 },
-    { k: "sway", r: [0.8, 0.7, 1, 0.86], amp: 1.8 },
-    { k: "sway", r: [0, 0.82, 0.2, 0.9], amp: 1.4, speed: 1.2 },
     { k: "rings", r: [0.15, 0.55, 0.85, 0.82], every: 7 }
   ],
   // Мельничный омут: закат, с колеса капает вода, светлячки, листва покачивается
@@ -408,7 +429,6 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "water", r: [0, 0.555, 1, 0.86], amp: 1.6, speed: 0.8 },
     { k: "fall", r: [0.37, 0.47, 0.46, 0.545], n: 10, color: "rgba(255,235,200,1)", speed: 1.1 },
     { k: "glints", r: [0.0, 0.57, 0.7, 0.76], n: 7, color: "#ffd9a0", size: 0.7 },
-    { k: "sway", r: [0, 0, 0.3, 0.28], amp: 1.5, hang: true, speed: 0.8 },
     { k: "birds", r: [0.15, 0.08, 0.7, 0.28], every: 16, n: 3, color: "rgba(60,45,50,.8)", size: 0.85 },
     { k: "motes", r: [0.0, 0.45, 1, 0.62], n: 10, color: "#ffe680", size: 0.45 },
     { k: "rings", r: [0.2, 0.6, 0.9, 0.85], every: 8 }
@@ -434,8 +454,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   fish_farm: [
     { k: "water", r: [0, 0.465, 1, 0.91], amp: 2, speed: 1 },
     { k: "glints", r: [0, 0.48, 1, 0.85], n: 10, color: "#ffffff", size: 0.7 },
-    { k: "sway", r: [0, 0.25, 0.16, 0.45], amp: 1.3 },
-    { k: "sway", r: [0.84, 0.3, 1, 0.45], amp: 1.3, speed: 1.1 },
     { k: "birds", r: [0.1, 0.06, 0.9, 0.25], every: 13, n: 3, color: "rgba(40,50,60,.75)", size: 0.85 },
     { k: "rings", r: [0.15, 0.55, 0.85, 0.85], every: 7 }
   ],
@@ -444,7 +462,6 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "water", r: [0, 0.535, 1, 0.97], amp: 2.2, speed: 1.2 },
     { k: "glints", r: [0, 0.56, 1, 0.82], n: 10, color: "#ffffff", size: 0.7 },
     { k: "birds", r: [0.1, 0.04, 0.9, 0.26], every: 12, n: 2, color: "rgba(255,255,255,.95)", size: 1 },
-    { k: "sway", r: [0.82, 0.38, 1, 0.47], amp: 1.2 },
     { k: "rings", r: [0.15, 0.6, 0.85, 0.85], every: 9 }
   ],
   // Старица: золотой туман, лучи, ивы качают ветвями, светлячки
@@ -452,8 +469,6 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "water", r: [0, 0.6, 1, 0.88], amp: 1.2, speed: 0.6 },
     { k: "mist", r: [0, 0.48, 1, 0.64], n: 8, color: "rgba(255,245,200,1)", alpha: 0.28 },
     { k: "rays", r: [0.3, 0.0, 1, 0.6], n: 6, colors: ["rgba(255,240,170,1)"], alpha: 0.1, width: 0.06, tilt: 0.15, speed: 0.6 },
-    { k: "sway", r: [0, 0, 0.45, 0.36], amp: 1.8, hang: true, speed: 0.7 },
-    { k: "sway", r: [0.84, 0.3, 1, 0.55], amp: 1.4, hang: true, speed: 0.9 },
     { k: "motes", r: [0.0, 0.4, 1, 0.75], n: 14, color: "#fff2a0", size: 0.45 },
     { k: "rings", r: [0.2, 0.64, 0.85, 0.85], every: 8 }
   ],
@@ -483,8 +498,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Дельта в камышах: камыш качается, пыльца, птицы, лёгкая рябь
   reed_delta: [
     { k: "water", r: [0, 0.54, 1, 1], amp: 1.6, speed: 0.8 },
-    { k: "sway", r: [0, 0.12, 0.26, 0.53], amp: 2.5, speed: 0.9 },
-    { k: "sway", r: [0.74, 0.2, 1, 0.55], amp: 2.5, speed: 1.1 },
     { k: "glints", r: [0.3, 0.56, 0.7, 0.9], n: 7, color: "#fff4d8", size: 0.65 },
     { k: "motes", r: [0.1, 0.3, 0.9, 0.6], n: 8, color: "#fff6c0", size: 0.4 },
     { k: "birds", r: [0.3, 0.05, 0.9, 0.2], every: 15, n: 3, color: "rgba(50,55,60,.8)", size: 0.85 },
@@ -496,7 +509,6 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "glow", at: [0.62, 0.45], size: 0.07, color: "rgba(255,190,100,1)", alpha: 0.35, pulse: 0.7 },
     { k: "glow", at: [0.78, 0.45], size: 0.06, color: "rgba(255,190,100,1)", alpha: 0.3, pulse: 0.9 },
     { k: "glow", at: [0.45, 0.5], size: 0.06, color: "rgba(255,190,100,1)", alpha: 0.3, pulse: 0.6 },
-    { k: "sway", r: [0.78, 0.4, 1, 0.5], amp: 1.2, speed: 1.4 },
     { k: "glints", r: [0.2, 0.6, 0.9, 0.82], n: 8, color: "#ffcf9a", size: 0.65 },
     { k: "birds", r: [0.1, 0.05, 0.9, 0.2], every: 12, n: 2, color: "rgba(255,245,240,.95)", size: 1 }
   ],
@@ -505,7 +517,6 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "water", r: [0, 0.57, 1, 0.97], amp: 2.8, speed: 1.6 },
     { k: "mist", r: [0.1, 0.47, 1, 0.6], n: 7, color: "rgba(245,250,255,1)", alpha: 0.25, speed: 3 },
     { k: "glints", r: [0, 0.48, 1, 0.62], n: 10, color: "#ffffff", size: 0.6 },
-    { k: "sway", r: [0, 0, 0.35, 0.36], amp: 1, speed: 0.8 },
     { k: "birds", r: [0.3, 0.03, 0.9, 0.15], every: 18, n: 1, color: "rgba(40,40,45,.85)", size: 1.3 }
   ],
   // Ледниковое озеро: холодные блики, дымка над ледником
@@ -527,7 +538,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   taiga_river: [
     { k: "water", r: [0, 0.55, 1, 0.88], amp: 2, speed: 1.3 },
     { k: "mist", r: [0, 0.25, 1, 0.56], n: 8, color: "rgba(220,235,240,1)", alpha: 0.2 },
-    { k: "sway", r: [0.1, 0.05, 0.5, 0.5], amp: 0.8, speed: 0.7 },
     { k: "birds", r: [0.1, 0.03, 0.9, 0.15], every: 17, n: 3, color: "rgba(30,35,40,.85)", size: 0.85 },
     { k: "rings", r: [0.2, 0.6, 0.8, 0.85], every: 9 }
   ],
@@ -549,7 +559,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Атолл: бирюзовая вода играет, блики солнца, качаются пальмы, чайки
   coral_atoll: [
     { k: "water", r: [0, 0.37, 1, 1], amp: 2.6, speed: 1.1 },
-    { k: "sway", r: [0.15, 0.22, 0.72, 0.34], amp: 1.2, speed: 0.8 },
     { k: "glints", r: [0, 0.37, 1, 1], n: 22, color: "#ffffff", size: 0.8 },
     { k: "birds", r: [0.05, 0.08, 0.95, 0.22], every: 11, n: 2, color: "rgba(255,255,255,.95)", size: 1.1 },
     { k: "rings", r: [0.15, 0.5, 0.85, 0.85], every: 9 }
