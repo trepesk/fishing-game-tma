@@ -676,6 +676,133 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "muddy_river",
+    name: { ru: "Мутная река", en: "Muddy River" },
+    description: {
+      ru: "Широкая бурая река под стеной джунглей. Пираньи хватают всё, что упало в воду.",
+      en: "A wide brown river under a wall of jungle. Piranhas grab anything that hits the water."
+    },
+    minLevel: 48,
+    econLevel: 48,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "jungle", mapX: 0.5, mapY: 0.86,
+    spawns: [
+      { fishId: "piranha", weight: 30 },
+      { fishId: "pacu", weight: 22 },
+      { fishId: "peacock_bass", weight: 16 },
+      { fishId: "arowana", weight: 12 },
+      { fishId: "tiger_catfish", weight: 10 },
+      { fishId: "black_piranha", weight: 6 },
+      { fishId: "electric_eel", weight: 4 }
+    ]
+  },
+  {
+    id: "flooded_jungle",
+    boat: 2,
+    name: { ru: "Затопленные джунгли", en: "Flooded Jungle" },
+    description: {
+      ru: "В сезон дождей река заходит в лес. Между стволами охотятся аравана и паяра, только с лодки.",
+      en: "In the rainy season the river floods the forest. Arowana and payara hunt between the trunks, boat only."
+    },
+    minLevel: 55,
+    econLevel: 55,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "jungle", mapX: 0.33, mapY: 0.69,
+    spawns: [
+      { fishId: "arowana", weight: 24 },
+      { fishId: "pacu", weight: 18 },
+      { fishId: "payara", weight: 16 },
+      { fishId: "peacock_bass", weight: 14 },
+      { fishId: "piranha", weight: 12 },
+      { fishId: "redtail", weight: 10 },
+      { fishId: "tiger_catfish", weight: 4 },
+      { fishId: "arapaima", weight: 2 }
+    ]
+  },
+  {
+    id: "rainbow_falls",
+    name: { ru: "Водопад Трёх Радуг", en: "Three Rainbows Falls" },
+    description: {
+      ru: "Три каскада падают в глубокую чашу, и в брызгах стоят радуги. Под струёй бьёт золотой дорадо.",
+      en: "Three cascades drop into a deep bowl with rainbows in the spray. Golden dorado strike under the falls."
+    },
+    minLevel: 62,
+    econLevel: 62,
+    reserve: false,
+    castDistance: 28,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "jungle", mapX: 0.6, mapY: 0.42,
+    spawns: [
+      { fishId: "golden_dorado", weight: 22 },
+      { fishId: "tiger_catfish", weight: 20 },
+      { fishId: "payara", weight: 16 },
+      { fishId: "motoro", weight: 16 },
+      { fishId: "peacock_bass", weight: 14 },
+      { fishId: "pacu", weight: 8 },
+      { fishId: "redtail", weight: 4 }
+    ]
+  },
+  {
+    id: "black_lake",
+    boat: 3,
+    name: { ru: "Чёрное озеро", en: "Black Lake" },
+    description: {
+      ru: "Тёмное, как чай, лесное озеро. В его глубине живут арапайма и огромная пираиба.",
+      en: "A forest lake dark as tea. Arapaima and the huge piraiba live in its depths."
+    },
+    minLevel: 66,
+    econLevel: 66,
+    reserve: false,
+    castDistance: 30,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "jungle", mapX: 0.36, mapY: 0.24,
+    spawns: [
+      { fishId: "redtail", weight: 20 },
+      { fishId: "tiger_catfish", weight: 18 },
+      { fishId: "electric_eel", weight: 16 },
+      { fishId: "motoro", weight: 14 },
+      { fishId: "black_piranha", weight: 14 },
+      { fishId: "arowana", weight: 8 },
+      { fishId: "arapaima", weight: 6 },
+      { fishId: "piraiba", weight: 4 }
+    ]
+  },
+  {
+    id: "jaguar_temple",
+    free: true,
+    pearlFee: 28,
+    name: { ru: "Храм ягуара", en: "Jaguar Temple" },
+    description: {
+      ru: "Затерянный в джунглях древний храм над изумрудной лагуной. Рыбу здесь не тревожили веками. Путёвка за жемчуг.",
+      en: "An ancient temple lost in the jungle above an emerald lagoon. Its fish have been left alone for centuries. The permit costs pearls."
+    },
+    minLevel: 58,
+    econLevel: 70,
+    reserve: false,
+    castDistance: 28,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "jungle", mapX: 0.7, mapY: 0.62,
+    spawns: [
+      { fishId: "peacock_bass", weight: 22 },
+      { fishId: "arowana", weight: 18 },
+      { fishId: "golden_dorado", weight: 18 },
+      { fishId: "payara", weight: 14 },
+      { fishId: "pacu", weight: 10 },
+      { fishId: "redtail", weight: 8 },
+      { fishId: "motoro", weight: 6 },
+      { fishId: "arapaima", weight: 4 }
+    ]
+  },
+  {
     id: "open_sea",
     name: { ru: "Открытое море", en: "Open Sea" },
     description: {
@@ -838,7 +965,7 @@ export const REGIONS: Region[] = [
   { id: "bigriver", name: { ru: "Большая река", en: "Big River" }, worldX: 0.335, worldY: 0.51 },
   { id: "highlands", name: { ru: "Горный край", en: "Highlands" }, worldX: 0.235, worldY: 0.33, tint: "#8d8f86" },
   { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.455, worldY: 0.38, tint: "#4f97b6" },
-  { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, soon: [48, 66], tint: "#3f8a4e" },
+  { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, tint: "#3f8a4e" },
   { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, tint: "#2a5f8a" },
   { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, soon: [70, 88], tint: "#e0b45a" },
   { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, soon: [22, 90], tint: "#bfe0f2" },

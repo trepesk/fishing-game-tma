@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -669,6 +669,66 @@ function SeasideMap() {
  * Открытое море: одна вода, маршрут идёт от выхода из порта на север, к тунцовой банке, платформе,
  * полям водорослей, вулканическому острову и акульей отмели. Координаты как у mapX/mapY (x*100, y*140).
  */
+function JungleMap() {
+  const W = "#8a7a4a", SHORE = "#c9b877";
+  const water = { fill: W, stroke: SHORE, strokeWidth: 1.3, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const trees: [number, number, number][] = [];
+  for (let i = 0; i < 150; i++) {
+    const x = (i * 37.7) % 104 - 2, y = (i * 61.3 + (i % 7) * 9) % 144 - 2;
+    trees.push([x, y, 0.9 + ((i * 13) % 5) / 10]);
+  }
+  const trunks: [number, number][] = [[24, 92], [28, 99], [33, 90], [38, 101], [41, 94], [22, 101], [30, 105], [36, 96], [43, 103], [26, 96]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="jland" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#3f8a4e" /><stop offset=".55" stopColor="#2f7446" /><stop offset="1" stopColor="#24603f" />
+        </linearGradient>
+        <radialGradient id="jvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#0c2418" stopOpacity=".6" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#jland)" />
+      {trees.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <circle cx="0" cy="0" r="2.6" fill={i % 3 ? "#2c6a3f" : "#357a45"} /><circle cx="-.8" cy="-.8" r="1.4" fill={i % 2 ? "#4c9a55" : "#5aa85a"} opacity=".8" />
+        </g>
+      ))}
+      {/* Мутная река: бурое русло снизу вверх */}
+      <path d="M40 143 Q42 128 50 120 Q56 112 48 104 Q40 98 44 90 Q50 80 58 72 Q62 66 60 60 H66 Q70 68 64 78 Q56 88 56 96 Q64 108 60 120 Q56 130 60 143Z" {...water} />
+      {/* Затопленные джунгли: разлив со стволами */}
+      <path d="M46 90 Q36 84 24 86 Q16 92 18 102 Q24 110 36 110 Q46 108 50 102Z" {...water} fill="#6f7f4a" stroke="#4c8a50" />
+      {trunks.map(([x, y], i) => <g key={i}><path d={`M${x} ${y} v-3.4`} stroke="#4a3a2a" strokeWidth=".7" strokeLinecap="round" /><circle cx={x} cy={y - 4} r="1.6" fill="#3f8a4e" /></g>)}
+      {/* лагуна и Храм ягуара */}
+      <path d="M62 82 Q66 80 70 82" fill="none" stroke={W} strokeWidth="2.4" />
+      <ellipse cx="74" cy="88" rx="10" ry="6" fill="#2fa58a" stroke="#bfe6c8" strokeWidth="1" />
+      <g transform="translate(75 77)">
+        <path d="M-6 3 H6 L4.6 0 H-4.6Z" fill="#b9ad8a" /><path d="M-4.6 0 H4.6 L3.2 -3 H-3.2Z" fill="#c9bd98" /><path d="M-3.2 -3 H3.2 L2 -6 H-2Z" fill="#d9cda6" />
+        <rect x="-1.4" y="-8.4" width="2.8" height="2.4" fill="#e8c24a" /><path d="M-.6 -6 V3" stroke="#7d7358" strokeWidth="1.1" />
+        <path d="M-5 2 q1 -2 2 0 M3 1 q1 -2 2 0" fill="none" stroke="#3f8a4e" strokeWidth=".9" />
+      </g>
+      {/* Водопад Трёх Радуг: уступ и чаша */}
+      <path d="M52 52 Q62 48 74 52 L72 57 Q62 54 54 57Z" fill="#6f6a5a" />
+      <ellipse cx="63" cy="61" rx="9" ry="4.4" fill="#5fb0b8" stroke="#e8f6fb" strokeWidth=".8" />
+      {[57, 63, 69].map((x) => <path key={x} d={`M${x} 53 V59`} stroke="#eef9fc" strokeWidth="1.6" strokeLinecap="round" />)}
+      {["#e2574a", "#f2c230", "#4a9be2"].map((c, i) => <path key={c} d={`M${55 - i} 60 Q63 ${44 - i * 1.6} ${71 + i} 60`} fill="none" stroke={c} strokeWidth=".6" opacity=".8" />)}
+      {/* верхняя река к Чёрному озеру */}
+      <path d="M60 50 Q56 42 48 38" fill="none" stroke={SHORE} strokeWidth="4.2" strokeLinecap="round" /><path d="M60 50 Q56 42 48 38" fill="none" stroke={W} strokeWidth="3" strokeLinecap="round" />
+      <path d="M22 34 Q24 24 36 22 Q50 22 52 32 Q50 42 38 44 Q26 44 22 34Z" fill="#1f2a2a" stroke="#4c8a50" strokeWidth="1.2" />
+      <path d="M28 30 q3 -1.6 6 0 M38 36 q3 -1.6 6 0" fill="none" stroke="#5f7a78" strokeWidth=".5" />
+      {/* хижина на сваях у пристани */}
+      <g transform="translate(62 126)"><path d="M-2 2 V4 M2 2 V4" stroke="#5b4a2c" strokeWidth=".7" /><rect x="-2.6" y="-.4" width="5.2" height="2.6" fill="#c9a56a" /><path d="M-3.4 -.4 L0 -3.4 L3.4 -.4Z" fill="#8a6a3a" /></g>
+      {/* маршрут */}
+      <g fill="none" strokeLinecap="round">
+        {["M48 116 Q42 108 38 102", "M40 92 Q50 78 58 66", "M58 54 Q52 44 44 38"].map((d) => (
+          <g key={d}><path d={d} stroke="#0c2418" strokeWidth="2" opacity=".3" /><path d={d} stroke="#f6f3df" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#jvig)" />
+    </svg>
+  );
+}
+
 function DeepseaMap() {
   const weeds: [number, number, number][] = [[58, 74, 1.2], [68, 72, 1], [72, 80, 1.3], [60, 83, 1], [78, 74, .9], [66, 88, 1.1], [54, 80, .8], [80, 84, 1]];
   const fins: [number, number][] = [[52, 28], [68, 26], [64, 38], [72, 34], [54, 37]];
