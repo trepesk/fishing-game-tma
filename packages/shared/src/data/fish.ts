@@ -101,8 +101,8 @@ export const FISH: Fish[] = [
   // Край света
   { id: "anglerfish", name: { ru: "Удильщик", en: "Anglerfish" }, minKg: 5, maxKg: 40, power: 0.6, rarity: 3 },
   { id: "abyss_eel", name: { ru: "Угорь бездны", en: "Abyss eel" }, minKg: 10, maxKg: 80, power: 0.85, rarity: 3 },
-  { id: "ember_fish", name: { ru: "Рыба-уголёк", en: "Emberfish" }, minKg: 1, maxKg: 8, power: 0.5, rarity: 2 },
-  { id: "lava_grouper", name: { ru: "Лавовый групер", en: "Lava grouper" }, minKg: 10, maxKg: 90, power: 0.8, rarity: 3 },
+  { id: "ember_fish", name: { ru: "Бронзовая рыба", en: "Bronzefish" }, minKg: 1, maxKg: 8, power: 0.5, rarity: 2 },
+  { id: "lava_grouper", name: { ru: "Каменный групер", en: "Stone grouper" }, minKg: 10, maxKg: 90, power: 0.8, rarity: 3 },
   { id: "ghost_fish", name: { ru: "Рыба-призрак", en: "Ghostfish" }, minKg: 5, maxKg: 50, power: 0.8, rarity: 4 },
   { id: "bone_tuna", name: { ru: "Костяной тунец", en: "Bone tuna" }, minKg: 30, maxKg: 250, power: 0.9, rarity: 4 },
   { id: "oarfish", name: { ru: "Сельдяной король", en: "Oarfish" }, minKg: 20, maxKg: 150, power: 0.7, rarity: 4 },

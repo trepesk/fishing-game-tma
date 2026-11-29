@@ -1482,12 +1482,12 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
     ]
   },
   {
-    id: "fire_island",
+    id: "sunken_colossus",
     boat: 5,
-    name: { ru: "Огненный остров", en: "Fire Island" },
+    name: { ru: "Затонувший колосс", en: "The Sunken Colossus" },
     description: {
-      ru: "Вулкан посреди океана льёт лаву прямо в воду. В тёплом течении у его подножия держится лавовый групер и большая белая акула.",
-      en: "A volcano in the middle of the ocean pours lava straight into the water. Lava grouper and the great white keep to the warm current at its foot."
+      ru: "Из океана поднимаются голова и рука с трезубцем: статуя морского бога высотой с гору, поставленная неизвестно кем. В её тени держится каменный групер и большая белая акула.",
+      en: "A head and a hand with a trident rise from the ocean: a statue of a sea god as tall as a mountain, raised by no one knows whom. Stone grouper and the great white keep to its shadow."
     },
     minLevel: 97,
     econLevel: 104,
@@ -1519,7 +1519,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
     reserve: false,
     castDistance: 60,
     water: "sea",
-    bgHorizon: 0.5,
+    bgHorizon: 0.417,
     regionId: "worldsend", mapX: 0.56, mapY: 0.2,
     spawns: [
       { fishId: "abyss_eel", weight: 24 },

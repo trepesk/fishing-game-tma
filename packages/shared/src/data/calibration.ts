@@ -62,6 +62,6 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   storm_cape: { coin: 565, xp: 21.2 },
   whale_graveyard: { coin: 811, xp: 25.7 },
   last_lighthouse: { coin: 950, xp: 20.1 },
-  fire_island: { coin: 762, xp: 20.3 },
+  sunken_colossus: { coin: 762, xp: 20.3 },
   the_abyss: { coin: 897, xp: 20.1 }
 };

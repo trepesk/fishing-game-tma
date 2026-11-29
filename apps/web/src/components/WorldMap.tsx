@@ -995,11 +995,13 @@ function WorldsendMap() {
       <path d="M62 82 L66 76 L72 78 L76 82Z" {...rock} />
       <g transform="translate(69 76)"><path d="M-1.8 0 L-1.2 -10 H1.2 L1.8 0Z" fill="#e8e2d0" /><path d="M-1.5 -5 H1.5 M-1.3 -8 H1.3" stroke="#c2413a" strokeWidth="1" /><rect x="-1.5" y="-12" width="3" height="2" fill="#ffe98a" /><path d="M-1.9 -12 L0 -14 L1.9 -12Z" fill="#3a3350" /></g>
       <path d="M69 64 L60 40 L78 40Z" fill="#ffe98a" opacity=".18" />
-      {/* Огненный остров: вулкан и лава */}
-      <circle cx="38" cy="52" r="10" fill="url(#elava)" />
-      <path d="M26 62 L34 48 H42 L50 62Z" {...rock} />
-      <path d="M35 48 Q38 50 41 48 L42.4 54 L40 52 L38.6 58 L37 52 L35 55Z" fill="#ff7a2a" />
-      <path d="M38 47 q-2 -4 0 -7 q2 -3 0 -6" fill="none" stroke="#8a8494" strokeWidth="1.4" strokeLinecap="round" opacity=".7" />
+      {/* Затонувший колосс: голова и рука с трезубцем */}
+      <ellipse cx="38" cy="62" rx="14" ry="3" fill="#c9d3e6" opacity=".22" />
+      <path d="M31 62 V54 Q31 46 38 46 Q45 46 45 54 V62Z" fill="#7d8c8a" stroke="#c9d6d0" strokeWidth=".6" />
+      <path d="M30.4 52 Q38 42 45.6 52 L44 49 L41.6 51 L38 47.4 L34.4 51 L32 49Z" fill="#b89a4a" />
+      <path d="M34.4 55 h2.2 M39.4 55 h2.2 M36.6 59 h2.8" stroke="#2b2633" strokeWidth=".7" strokeLinecap="round" />
+      <path d="M49 62 V52 M49 52 V42 M46.6 46 V42 M51.4 46 V42 M46.6 46 H51.4" fill="none" stroke="#b89a4a" strokeWidth="1" strokeLinecap="round" />
+      <path d="M47.4 62 V55 h3.2 V62Z" fill="#7d8c8a" stroke="#c9d6d0" strokeWidth=".5" />
       {/* Бездна: водоворот */}
       <g fill="none" stroke="#bcd0ee" strokeLinecap="round">
         <ellipse cx="56" cy="28" rx="15" ry="7.4" strokeWidth=".7" opacity=".5" /><ellipse cx="56" cy="28" rx="10.4" ry="5" strokeWidth=".8" opacity=".7" /><ellipse cx="56" cy="28" rx="6" ry="2.8" strokeWidth=".9" />
