@@ -37,6 +37,7 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `stargazer_hole.jpg` | Полынья Звездочёта |
 | `ice_grotto.jpg` | Ледяной грот |
 | `aurora_hole.jpg` | Прорубь под сиянием |
 | `frozen_lake.jpg` | Замёрзшее озеро |
