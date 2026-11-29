@@ -187,3 +187,7 @@
 .bag-tabs:not(.bag-kinds) { grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
 .bag-tabs:not(.bag-kinds)::-webkit-scrollbar { display: none; }
 .bag-tabs:not(.bag-kinds) button { padding-inline: 9px; overflow: visible; }
+
+/* Картинка пропуска стоит справа в шапке карточки */
+.pass-card header { position: relative; padding-right: 64px; min-height: 76px; align-content: center; }
+.pass-card .pass-art { position: absolute; right: 0; top: 50%; transform: translateY(-50%); height: 84px; width: auto; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .25)); }
