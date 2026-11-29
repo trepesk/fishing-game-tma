@@ -68,13 +68,13 @@ export function TournamentsSkeleton() {
 export function Pic({ src, className = "", style, imgStyle, ph, onError }: {
   src: string; className?: string; style?: CSSProperties; imgStyle?: CSSProperties;
   /** Размер заглушки, пока картинка не пришла */
-  ph?: { w: number; h: number; round?: boolean }; onError?: () => void;
+  ph?: { w: number; h: number; shape?: "fish" | "ticket" }; onError?: () => void;
 }) {
   const [ok, setOk] = useState(false);
   const [seen, setSeen] = useState(src);
   if (seen !== src) { setSeen(src); setOk(false); }
   return (
-    <span className={`pic ${ok ? "" : "loading"} ${ph?.round ? "round" : ""} ${className}`}
+    <span className={`pic ${ok ? "" : "loading"} ${ph?.shape ?? ""} ${className}`}
       style={{ ...(ok || !ph ? null : { minWidth: ph.w, minHeight: ph.h }), ...style }}>
       <img src={src} alt="" draggable={false} style={imgStyle} onLoad={() => setOk(true)} onError={onError}
         ref={(el) => { if (el?.complete && el.naturalWidth > 0 && !ok) setOk(true); }} />
