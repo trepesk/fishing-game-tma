@@ -102,7 +102,6 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   },
   {
     id: "mill_deep",
-    art: "mill_pool",
     boat: 1,
     name: { ru: "Мельничный омут: яма", en: "Mill Pool: The Deep" },
     description: {
@@ -114,9 +113,8 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 20,
     water: "fresh",
-    bgHorizon: 0.62,
+    bgHorizon: 0.54,
     regionId: "lakeland", mapX: 0.7, mapY: 0.38,
-    bgFocusX: 0.42,
     spawns: [
       { fishId: "carp", weight: 30 },
       { fishId: "bream", weight: 22 },
