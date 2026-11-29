@@ -7,8 +7,11 @@ import { RodsDemo } from "./screens/RodsDemo";
 import { FloatsDemo } from "./screens/FloatsDemo";
 import { StrikeDemo } from "./screens/StrikeDemo";
 import { initTelegram } from "./telegram";
+import { initTheme } from "./theme";
 import "./styles.css";
+import "./themes.css";
 
 initTelegram();
+initTheme();
 const demo = new URLSearchParams(location.search).get("demo");
 createRoot(document.getElementById("root")!).render(demo === "rods" ? <RodsDemo /> : demo === "reels" ? <ReelsDemo /> : demo === "lines" ? <LinesDemo /> : demo === "tackle" ? <TackleDemo /> : demo === "floats" ? <FloatsDemo /> : demo === "strike" ? <StrikeDemo /> : <App />);
