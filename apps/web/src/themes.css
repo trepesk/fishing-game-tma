@@ -191,3 +191,24 @@
 /* Картинка пропуска стоит справа в шапке карточки */
 .pass-card header { position: relative; padding-right: 64px; min-height: 76px; align-content: center; }
 .pass-card .pass-art { position: absolute; right: 0; top: 50%; transform: translateY(-50%); height: 84px; width: auto; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .25)); }
+
+/* ---------- Профиль в шапке: круглая кнопка слева ---------- */
+.top .me { flex: none; width: 32px; height: 32px; margin-left: -4px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: inherit; transition: background .15s, color .15s; }
+.top .me svg { width: 20px; height: 20px; }
+.top .me.on { background: #fff; color: #0b1620; }
+[data-ui] .app:not([data-tab="fish"]) .top .me { background: var(--pill-bg); color: var(--bar-ink); box-shadow: inset 0 0 0 1px var(--m-sep); }
+[data-ui] .app:not([data-tab="fish"]) .top .me.on { background: var(--tab-on-bg); color: var(--tab-on-ink); box-shadow: inset 0 0 0 1.5px var(--tab-on-ink); }
+
+/* ---------- Главная кнопка «Рыбалка»: круг по центру нижней панели, без подписи ---------- */
+.tabs { grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; }
+.tabs button.main, [data-ui] .tabs button.main, [data-ui] .app:not([data-tab="fish"]) .tabs button.main {
+  justify-self: center; width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 50%; place-content: center; gap: 0;
+  background: #fff; color: #0b1620; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); transition: transform .15s; }
+.tabs button.main:active { transform: scale(.94); }
+.tabs button.main .lbl { display: none; }
+.tabs button.main .ico { height: 32px; }
+.tabs button.main .ico svg { width: 32px; height: 32px; stroke-width: 2; }
+/* В светлой теме белый круг теряется на белой панели: круг тёмный, значок белый */
+[data-ui="light"] .app:not([data-tab="fish"]) .tabs button.main { background: #0f1c2a; color: #fff; box-shadow: 0 4px 12px rgba(15, 28, 42, .22); }
+/* Выбранная вкладка на рыбалке: полупрозрачная подложка */
+.tabs button:not(.main).on { background: rgba(255, 255, 255, .14); }

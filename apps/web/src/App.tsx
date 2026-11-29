@@ -15,13 +15,13 @@ import { loadImage } from "./loader";
 type Tab = "fish" | "keepnet" | "bag" | "shop" | "cup" | "profile";
 /** Турнир, в зачёт которого игрок сейчас ловит */
 export type ActiveTournament = Pick<TournamentInfo, "id" | "title" | "rules" | "endsAt">;
-const TABS: { id: Tab; label: MsgKey }[] = [
-  { id: "fish", label: "tabFish" },
+/** Нижняя панель: «Рыбалка» в центре и выделена, профиль открывается из шапки */
+const TABS: { id: Exclude<Tab, "profile">; label: MsgKey }[] = [
   { id: "keepnet", label: "tabKeepnet" },
   { id: "bag", label: "tabBag" },
+  { id: "fish", label: "tabFish" },
   { id: "shop", label: "tabShop" },
-  { id: "cup", label: "tabCup" },
-  { id: "profile", label: "tabProfile" }
+  { id: "cup", label: "tabCup" }
 ];
 
 export interface ScreenProps {
@@ -93,6 +93,9 @@ export function App() {
   return (
     <div className="app" data-tab={tab}>
       <header className="top">
+        <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "fish" : "profile")} aria-label={t("tabProfile")}>
+          <Icon name="profile" />
+        </button>
         <span className="pill">{t("level")} {p.level}</span>
         <span className="xpbar" aria-label={t("xp")}>
           <i style={{ width: `${Math.min(100, ((p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart)) * 100)}%` }} />
@@ -114,9 +117,9 @@ export function App() {
 
       <nav className="tabs">
         {TABS.map((x) => (
-          <button key={x.id} className={tab === x.id ? "on" : ""} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
+          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} aria-label={t(x.label)} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
             <span className="ico"><Icon name={x.id} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
-            {t(x.label)}
+            <span className="lbl">{t(x.label)}</span>
           </button>
         ))}
       </nav>
