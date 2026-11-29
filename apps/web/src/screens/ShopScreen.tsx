@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ECON, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { ECON, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type LineType, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -11,7 +11,7 @@ function stats(g: Gear, t: T): string {
   switch (g.slot) {
     case "rod": return `≤ ${g.maxKg} ${t("kg")}`;
     case "reel": return `×${g.reelSpeed} · ≤ ${g.maxKg} ${t("kg")}`;
-    case "line": return `${g.breakKg} ${t("kg")}`;
+    case "line": return g.breakKg >= NO_SNAP ? t("noSnap") : `${g.breakKg} ${t("kg")}`;
     case "hook": return `${g.minKg}–${g.maxKg} ${t("kg")}`;
     case "bait": return `${g.pack} ${t("pcs")} · ${t(`for_${g.tackle}` as MsgKey)}${g.lure ? ` · ${t("lureNote")}` : ""}`;
   }
@@ -19,6 +19,12 @@ function stats(g: Gear, t: T): string {
 export { stats as gearStats };
 
 const KINDS: RodKind[] = ["float", "spin", "sea"];
+/** Лески делятся на вкладки по семействам; тросы лежат вместе с морскими шнурами */
+type Fam = "mono" | "fluoro" | "braid" | "sea";
+const FAMS: Fam[] = ["mono", "fluoro", "braid", "sea"];
+const famOf = (type: LineType): Fam => (type === "cable" ? "sea" : type);
+/** Прочность, выше которой леска считается неразрывной (жемчужная «Паутина») */
+const NO_SNAP = 10000;
 /** Удилища, катушки и приманки делятся на вкладки по виду, остальные снасти общие */
 const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
 const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
@@ -32,7 +38,7 @@ function facts(g: Gear, t: T): [string, string][] {
   switch (g.slot) {
     case "rod": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`]];
     case "reel": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`], [t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`], [t("f_fitsRods"), t(`fits_${g.kind}` as MsgKey)]];
-    case "line": return [[t("f_break"), `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], ...spare(g, t)];
+    case "line": return [[t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], [t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
     case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
     case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string]] : [])];
   }
@@ -47,11 +53,15 @@ export function ShopScreen(props: ScreenProps) {
   const slot: Slot = tab === "boat" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
+  const inHandsLine = GEAR_BY_ID[loadout.line];
+  const [fam, setFam] = useState<Fam>(inHandsLine?.slot === "line" && !inHandsLine.premium ? famOf(inHandsLine.look.type) : "mono");
   const [selId, setSelId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Gear | null>(null);
 
   const grouped = slot === "rod" || slot === "reel" || slot === "bait";
-  const items = GEAR.filter((g) => g.slot === slot && (!grouped || kindOf(g) === kind));
+  // Жемчужная леска одна на все семейства: она на полке в каждой вкладке
+  const items = GEAR.filter((g) => g.slot === slot && (!grouped || kindOf(g) === kind) && (g.slot !== "line" || g.premium || famOf(g.look.type) === fam))
+    .sort((a, b) => a.minLevel - b.minLevel);
   // Снасти за жемчуг стоят на отдельной подсвеченной полке над обычной линейкой
   const pearlItems = items.filter((g) => g.premium), coinItems = items.filter((g) => !g.premium);
   // Если ничего не выбрано, показываем лучшее из доступного по уровню
@@ -106,6 +116,12 @@ export function ShopScreen(props: ScreenProps) {
           {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}
         </div>
       )}
+      {slot === "line" && <>
+        <div className="shop-tabs sub">
+          {FAMS.map((f) => <button key={f} className={fam === f ? "on" : ""} onClick={() => { setFam(f); setSelId(null); }}>{t(`fam_${f}` as MsgKey)}</button>)}
+        </div>
+        <p className="tip fam-note">{t(`famNote_${fam}` as MsgKey)}</p>
+      </>}
 
       <article className={`shop-hero ${sel.premium ? "pearl" : ""}`} data-role={sel.role} key={sel.id}>
         <div className={`shop-art ${sel.slot === "rod" ? "" : "square"}`}><GearArt gear={sel} size={sel.slot === "reel" ? 120 : 92} /></div>
@@ -126,6 +142,7 @@ export function ShopScreen(props: ScreenProps) {
         </div>
       )}
       <div className="shop-ladder">{coinItems.map(step)}</div>
+      {slot === "line" && <p className="tip">{t("lineStrongNote")}</p>}
       <p className="tip">{t("premiumSoon")}</p>
       </>}
 
