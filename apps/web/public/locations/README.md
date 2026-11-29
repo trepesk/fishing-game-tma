@@ -37,6 +37,7 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `meteor_crater.jpg` | Метеоритный кратер |
 | `drowned_funfair.jpg` | Затонувшая ярмарка |
 | `rusty_canal.jpg` | Ржавый канал |
 | `crystal_palace.jpg` | Хрустальный дворец |
