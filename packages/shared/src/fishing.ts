@@ -65,13 +65,79 @@ export function spinRetrieveMs(loc: Location): number {
 /** Доля пустых проводок у спиннинга: хищник берёт не на каждом забросе */
 export const SPIN_EMPTY_CHANCE = 0.35;
 
+/**
+ * Активная проводка: приманка на спиннинге или морском удилище. Заброс далеко, приманку ведут к берегу,
+ * рыба берёт только играющую приманку (скорость в зоне lo..hi) и может клюнуть на любой дистанции.
+ */
+export function isRetrieve(gear: Pick<ResolvedGear, "rod" | "bait">): boolean {
+  return Boolean(gear.bait.lure) && gear.rod.kind !== "float";
+}
+
+/** Зона скорости, в которой приманка играет. Блесны прощают, воблеры капризнее, тяжёлые морские медленнее. */
+export function retrieveZone(bait: Bait): { lo: number; hi: number } {
+  const id = bait.id;
+  if (bait.tackle === "sea") return /troll/.test(id) ? { lo: 0.4, hi: 0.72 } : { lo: 0.18, hi: 0.46 };
+  if (/wobbler|jerk|crank|popper|minnow/.test(id)) return { lo: 0.36, hi: 0.64 };
+  return { lo: 0.28, hi: 0.72 };
+}
+
+/** Проводка: разгон и торможение шкалы в секунду, метров в секунду на единицу скорости катушки, предел по времени */
+export const RETRIEVE = { accel: 1.4, decel: 1.1, mps: 3, maxMs: 120_000 };
+
+export interface RetrieveParams {
+  castM: number;
+  reelSpeed: number;
+  lo: number;
+  hi: number;
+  /** Сколько миллисекунд игры приманки нужно до поклёвки; null: поклёвки не будет */
+  biteGoodMs: number | null;
+}
+
+export interface RetrieveState { t: number; speed: number; dist: number; good: number; done: "bite" | "shore" | "timeout" | null }
+
+/** Пошаговая модель проводки: клиент гоняет её вживую, сервер повторяет по журналу нажатий */
+export class Retrieve {
+  readonly p: RetrieveParams;
+  state: RetrieveState;
+  constructor(p: RetrieveParams) { this.p = p; this.state = { t: 0, speed: 0, dist: p.castM, good: 0, done: null }; }
+  step(pressed: boolean): RetrieveState {
+    const s = this.state;
+    if (s.done) return s;
+    const dt = TICK_MS / 1000;
+    s.speed = Math.min(1, Math.max(0, s.speed + (pressed ? RETRIEVE.accel : -RETRIEVE.decel) * dt));
+    s.dist = Math.max(0, s.dist - s.speed * this.p.reelSpeed * RETRIEVE.mps * dt);
+    if (s.speed >= this.p.lo && s.speed <= this.p.hi) s.good += TICK_MS;
+    s.t += TICK_MS;
+    if (this.p.biteGoodMs !== null && s.good >= this.p.biteGoodMs && s.dist > 0) s.done = "bite";
+    else if (s.dist <= 0) s.done = "shore";
+    else if (s.t >= RETRIEVE.maxMs) s.done = "timeout";
+    return s;
+  }
+}
+
+export function retrieveParams(roll: CastRoll, gear: ResolvedGear): RetrieveParams {
+  const z = retrieveZone(gear.bait);
+  return { castM: roll.castM ?? 0, reelSpeed: gear.reel.reelSpeed, lo: z.lo, hi: z.hi, biteGoodMs: roll.noBite ? null : roll.biteDelayMs };
+}
+
+/** Сервер: прогоняем проводку по журналу нажатий до конца или до момента untilMs */
+export function simulateRetrieve(p: RetrieveParams, toggles: number[], untilMs = RETRIEVE.maxMs): RetrieveState {
+  const r = new Retrieve(p);
+  const cur = { i: 0 };
+  while (!r.state.done && r.state.t < untilMs) r.step(pressedAt(toggles, r.state.t, cur));
+  return r.state;
+}
+
 export interface CastRoll {
   /** Поклёвки не будет: пустая проводка спиннингом или рыба здесь на эту приманку не берёт */
   noBite: boolean;
   fishId: string;
   weightKg: number;
-  /** Когда клюнет, а если поклёвки нет, то когда заброс заканчивается впустую */
+  /** Когда клюнет, а если поклёвки нет, то когда заброс заканчивается впустую.
+   *  При проводке приманкой: сколько миллисекунд приманка должна поиграть до поклёвки. */
   biteDelayMs: number;
+  /** Проводка приманкой: на сколько метров заброс */
+  castM?: number;
   fightSeed: number;
 }
 
@@ -93,7 +159,18 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastR
     r()
   );
   const spin = gear.rod.kind === "spin";
-  const rw = r(), rd = r(), rs = r(), re = r();
+  const rw = r(), rd = r(), rs = r(), re = r(), rc = r();
+  if (isRetrieve(gear)) {
+    // Заброс на 80–100 м (спиннинг) или 90–110 м (море). Поклёвка придёт после стольких мс игры приманки,
+    // что рыба может взять сразу или у самого берега.
+    const castM = Math.round((gear.rod.kind === "sea" ? 90 : 80) + rc * 20);
+    const z = retrieveZone(gear.bait);
+    const goodFull = (castM / (((z.lo + z.hi) / 2) * gear.reel.reelSpeed * RETRIEVE.mps)) * 1000;
+    if (!spawn || re < SPIN_EMPTY_CHANCE) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
+    const fish = FISH_BY_ID[spawn.fishId]!;
+    const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / (gear.bait.trophy ?? 1));
+    return { noBite: false, fishId: fish.id, weightKg: Math.round(w * 1000) / 1000, biteDelayMs: Math.round(600 + rd * goodFull * 0.85), fightSeed: Math.floor(rs * 2 ** 31), castM };
+  }
   // Спиннинг: проводка идёт несколько секунд, рыба берёт где-то на ней. Остальные ждут поклёвку дольше.
   const waitMs = spin ? spinRetrieveMs(loc) : Math.round(14000 * (1 + gear.line.visibility * 0.3));
   if (!spawn || (spin && re < SPIN_EMPTY_CHANCE)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: waitMs, fightSeed: 0 };
@@ -162,14 +239,17 @@ export function gearRisk(loc: Location, gear: ResolvedGear): GearRisk {
   return p < 1 / 20000 ? "safe" : p < 1 / 300 ? "trophy" : "danger";
 }
 
-export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): FightParams {
+/** startM: при проводке бой начинается с того расстояния, где клюнуло. Спиннинговая и морская катушки
+ *  на вываживании выбирают леску быстрее, иначе рыбу со ста метров не вытащить. */
+export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear, startM?: number): FightParams {
   const fish = FISH_BY_ID[roll.fishId]!;
+  const retr = isRetrieve(gear);
   return {
     seed: roll.fightSeed,
     weightKg: roll.weightKg,
     power: fish.power,
-    startDistance: loc.castDistance,
-    reelSpeed: gear.reel.reelSpeed,
+    startDistance: retr ? Math.max(2, Math.round((startM ?? roll.castM ?? loc.castDistance) * 10) / 10) : loc.castDistance,
+    reelSpeed: gear.reel.reelSpeed * (retr ? FIGHT_LURE_REEL : 1),
     drag: gear.reel.drag,
     // Крючок не по размеру разгибается раньше, чем рвётся леска
     breakKg: Math.min(gear.line.breakKg, gear.hook.maxKg * 1.5),
@@ -181,7 +261,9 @@ export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): 
 export const TICK_MS = 50;
 /** Скорости шкалы натяжения в секунду: база плюс множитель на силу рыбы на снасти */
 export const FIGHT = { riseBase: 0.06, rise: 1.9, fallBase: 0.14, fall: 1.6, surgePull: 2.5 };
-export const MAX_FIGHT_MS = 90_000;
+export const MAX_FIGHT_MS = 120_000;
+/** Во сколько раз быстрее выбирают леску в бою спиннинговая и морская катушки с приманкой */
+export const FIGHT_LURE_REEL = 2.6;
 
 /** Бой начинается с середины шкалы, в зелёной зоне */
 export const FIGHT_START_TENSION = 0.5;
@@ -261,7 +343,7 @@ export class Fight {
       s.distance = 0;
       s.done = "landed";
     }
-    if (!s.done && s.distance > p.startDistance * 1.8) s.done = "escaped";
+    if (!s.done && s.distance > Math.max(p.startDistance * 1.8, p.startDistance + 12)) s.done = "escaped";
     if (!s.done && s.t >= MAX_FIGHT_MS) s.done = "timeout";
     return s;
   }

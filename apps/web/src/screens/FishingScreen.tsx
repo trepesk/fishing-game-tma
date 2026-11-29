@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { Retrieve, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { FishArt } from "../components/FishArt";
@@ -8,6 +8,7 @@ import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
 import { BiteVignette, StrikeZone } from "../components/StrikeZone";
+import { RetrieveMeter } from "../components/RetrieveMeter";
 import { renderRod } from "../rodArt";
 import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
@@ -51,7 +52,11 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const holding = useRef(false);
   const timers = useRef<number[]>([]);
   const fight = useRef<{ f: Fight; start: number; toggles: number[]; cur: { i: number }; pressed: boolean } | null>(null);
+  /** Проводка приманкой: модель, журнал нажатий от начала проводки */
+  const retr = useRef<{ r: Retrieve; start: number; toggles: number[]; cur: { i: number }; pressed: boolean } | null>(null);
+  const [retrHud, setRetrHud] = useState({ speed: 0, dist: 0 });
   const phaseRef = useRef<Phase>("idle");
+  const hookWindow = useRef(0);
   const go = (p: Phase) => { phaseRef.current = p; setPhase(p); };
 
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
@@ -61,6 +66,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const end = (r: Result) => {
     clearTimers();
     fight.current = null;
+    retr.current = null;
     view.current = { mode: "idle", far: 0, tension: 0, surging: false };
     setResult(r);
     go("result");
@@ -71,7 +77,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     setResult(null);
     // Анимация заброса начинается сразу по нажатию, ответ сервера её не ждёт
     const castAt = performance.now();
-    view.current = { mode: "idle", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false, castAt };
+    view.current = { mode: "idle", far: kind === "spin" || lureMode ? 1 : 0, bare: kind !== "float", tension: 0, surging: false, castAt };
     go("casting");
     const res = await run(() => api.cast(tour?.id));
     if (!res) {
@@ -84,6 +90,15 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     noBite.current = res.noBite;
     holding.current = false;
     setTouched(false);
+    if (lureMode) {
+      // Проводка: приманку ведём к берегу, клюёт на играющую приманку. Цикл проводки ниже, в эффекте.
+      const roll = { noBite: res.noBite, fishId: "", weightKg: 0, biteDelayMs: res.biteDelayMs, fightSeed: 0, castM: res.castM };
+      retr.current = { r: new Retrieve(retrieveParams(roll, resolveLoadout(inHands))), start: performance.now(), toggles: [], cur: { i: 0 }, pressed: false };
+      setRetrHud({ speed: 0, dist: res.castM ?? 0 });
+      view.current = { mode: "float", far: 1, bare: true, retrieve: 0, tension: 0, surging: false, castAt };
+      hookWindow.current = res.hookWindowMs;
+      return go("waiting");
+    }
     view.current = { mode: "float", far: kind === "spin" ? 1 : 0, bare: kind !== "float", tension: 0, surging: false, castAt };
     go("waiting");
     if (kind === "spin") {
@@ -116,7 +131,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     // Поклёвки в этом забросе не будет, сервер заброс уже закрыл
     if (noBite.current) return end({ key: "rodOut" });
     go("hooking");
-    const res = await run(() => api.hook(castId.current));
+    const res = await run(() => api.hook(castId.current, retr.current?.toggles));
     if (!res) return end({ key: "error" });
     if (!res.ok) return end({ key: res.reason === "too_early" ? (early ? "rodOut" : "tooEarly") : "missed" });
     setTouched(false);
@@ -147,6 +162,49 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       window.removeEventListener("pointercancel", up);
       window.removeEventListener("blur", up);
     };
+  }, [phase]);
+
+  const setRetrPressed = (down: boolean) => {
+    const s = retr.current;
+    if (!s || s.pressed === down || s.r.state.done) return;
+    s.pressed = down;
+    s.toggles.push(Math.max(Math.round(performance.now() - s.start), s.r.state.t));
+  };
+
+  // Цикл проводки: шаги модели по реальному времени, как в бою; поклёвка, когда приманка наиграла своё
+  useEffect(() => {
+    if (phase !== "waiting" || !retr.current) return;
+    let raf = 0;
+    const up = () => setRetrPressed(false);
+    const loop = () => {
+      const s = retr.current;
+      if (!s) return;
+      const elapsed = performance.now() - s.start;
+      while (!s.r.state.done && s.r.state.t <= elapsed) s.r.step(pressedAt(s.toggles, s.r.state.t, s.cur));
+      const st = s.r.state;
+      view.current = { ...view.current, far: Math.max(0.04, st.dist / s.r.p.castM), retrieve: st.speed };
+      setRetrHud({ speed: st.speed, dist: st.dist });
+      if (st.done === "bite") {
+        view.current = { ...view.current, mode: "bite", retrieve: 0 };
+        haptic.bite();
+        go("bite");
+        timers.current.push(window.setTimeout(() => { if (phaseRef.current === "bite") void strike(); }, hookWindow.current + 300));
+        return;
+      }
+      if (st.done) return end({ key: st.done === "shore" ? "emptyRetrieve" : "spinIdle" });
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("blur", up);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("blur", up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   // Игровой цикл боя
@@ -204,8 +262,10 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const fighting = phase === "fighting" || phase === "finishing";
 
   const rodGear = GEAR_BY_ID[inHands.rod];
+  // Приманка на спиннинге или морском удилище: активная проводка вместо ожидания
+  const lureMode = useMemo(() => { try { return isRetrieve(resolveLoadout(inHands)); } catch { return false; } }, [inHands]);
   // Вываживание и проводка спиннингом: нажимать можно в любом месте экрана, а не только на кнопку
-  const pressAnywhere = fighting || phase === "bite" || (phase === "waiting" && rodGear?.slot === "rod" && rodGear.kind === "spin");
+  const pressAnywhere = fighting || phase === "bite" || (phase === "waiting" && rodGear?.slot === "rod" && rodGear.kind !== "float" && lureMode);
   const pressScreen = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
@@ -214,6 +274,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     if (phaseRef.current === "bite") { haptic.tap(); void strike(); return; }
     setTouched(true);
     if (fighting) setPressed(true);
+    else if (retr.current) setRetrPressed(true);
     else { holding.current = true; haptic.tap(); }
   };
   const baitGear = GEAR_BY_ID[inHands.bait];
@@ -262,6 +323,10 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       )}
       {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} known={state.trophies} />}
       {phase === "bite" && <BiteVignette />}
+      {phase === "waiting" && retr.current && (
+        <RetrieveMeter low={Boolean(tour)} speed={retrHud.speed} lo={retr.current.r.p.lo} hi={retr.current.r.p.hi} meters={`${Math.round(retrHud.dist)} ${t("m")}`}
+          labels={{ slow: t("lureSinks"), good: t("lurePlays"), fast: t("lureTooFast") }} />
+      )}
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
       <div className="overlay">
@@ -288,7 +353,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         {phase === "casting" && <button className="big" disabled>…</button>}
         {/* Удочка в воде: вместо кнопки зона-подсказка. Подсекают тапом в любом месте экрана, достать можно маленькой кнопкой. */}
         {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
-          <StrikeZone state={phase === "waiting" ? "wait" : phase} text={t(phase === "waiting" ? (kind === "spin" ? "pressToRetrieve" : "waitBite") : "tapToStrike")}
+          <StrikeZone state={phase === "waiting" ? "wait" : phase} text={t(phase === "waiting" ? (lureMode || kind === "spin" ? "pressToRetrieve" : "waitBite") : "tapToStrike")}
             pullOut={t("pullOutShort")} onPullOut={() => void strike()} />
         )}
       </div>

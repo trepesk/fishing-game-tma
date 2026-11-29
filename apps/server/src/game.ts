@@ -3,7 +3,7 @@ import {
   PEARL_PASSES, groupPassPrice, passGroup,
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  activeSlots, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  activeSlots, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -335,13 +335,13 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   const roll = rollCast(seed, loc, gear);
   // Клиенту отдаём только время поклёвки; вид и вес остаются на сервере до подсечки
   if (roll.noBite) await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
-  return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, noBite: roll.noBite, hookWindowMs: HOOK_WINDOW_MS, baitLeft };
+  return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, noBite: roll.noBite, hookWindowMs: HOOK_WINDOW_MS, baitLeft, castM: roll.castM };
 }
 
 async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (typeof castId !== "string" || !/^[0-9a-f-]{36}$/i.test(castId)) throw new GameError("bad_cast");
   const row = (await db.query(
-    `SELECT id, location_id, loadout, seed, status, tournament_id,
+    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m,
             EXTRACT(EPOCH FROM (now() - created_at)) * 1000 AS since_cast_ms,
             EXTRACT(EPOCH FROM (now() - hooked_at)) * 1000 AS since_hook_ms
      FROM casts WHERE id = $1 AND player_id = $2 FOR UPDATE`,
@@ -354,9 +354,22 @@ async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   return { row, loc, gear, roll };
 }
 
-export async function hook(db: Db, id: number, castId: unknown) {
+/** retrieve: журнал нажатий проводки (мс от начала проводки), только для приманки на спиннинге и море */
+export async function hook(db: Db, id: number, castId: unknown, retrieve?: unknown) {
   const { row, loc, gear, roll } = await loadCast(db, id, castId, "waiting");
-  const reaction = Number(row.since_cast_ms) - roll.biteDelayMs;
+  let biteAt = roll.biteDelayMs, startM: number | undefined;
+  if (isRetrieve(gear)) {
+    // Поклёвка наступает, когда приманка наиграла нужное время: повторяем проводку по журналу
+    if (!validToggles(retrieve)) throw new GameError("bad_toggles");
+    const r = simulateRetrieve(retrieveParams(roll, gear), retrieve);
+    if (r.done !== "bite") {
+      await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
+      return { ok: false as const, reason: "too_early" as const };
+    }
+    biteAt = r.t;
+    startM = Math.round(r.dist * 10) / 10;
+  }
+  const reaction = Number(row.since_cast_ms) - biteAt;
   if (reaction < MIN_REACTION_MS) {
     await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
     return { ok: false as const, reason: "too_early" as const };
@@ -365,8 +378,8 @@ export async function hook(db: Db, id: number, castId: unknown) {
     await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
     return { ok: false as const, reason: "missed" as const };
   }
-  await db.query("UPDATE casts SET status = 'fighting', hooked_at = now() WHERE id = $1", [row.id]);
-  return { ok: true as const, fight: fightParams(roll, loc, gear) };
+  await db.query("UPDATE casts SET status = 'fighting', hooked_at = now(), start_m = $2 WHERE id = $1", [row.id, startM ?? null]);
+  return { ok: true as const, fight: fightParams(roll, loc, gear, startM) };
 }
 
 async function castUsesKit(db: Db, tournamentId: unknown): Promise<boolean> {
@@ -428,7 +441,7 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   if (!validToggles(toggles)) throw new GameError("bad_toggles");
   const p = await lockPlayer(db, id);
   const { row, loc, gear, roll } = await loadCast(db, id, castId, "fighting");
-  const params = fightParams(roll, loc, gear);
+  const params = fightParams(roll, loc, gear, row.start_m == null ? undefined : Number(row.start_m));
   const result = simulateFight(params, toggles);
   const real = Number(row.since_hook_ms);
   const timingOk = real >= result.t - FIGHT_EARLY_GRACE_MS && real <= result.t + FIGHT_LATE_GRACE_MS;

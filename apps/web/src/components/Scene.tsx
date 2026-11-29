@@ -10,6 +10,8 @@ export interface SceneView {
   bare?: boolean;
   /** Момент заброса (performance.now()): от него играет взмах удилища и полёт оснастки */
   castAt?: number;
+  /** Скорость проводки приманки 0..1: за ней на воде идёт след, под водой блестит приманка */
+  retrieve?: number;
   tension: number;
   surging: boolean;
 }
@@ -241,6 +243,20 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         } else if (v.bare) {
           // Круги там, где леска входит в воду; при поклёвке всплеск
           const hit = v.mode === "bite";
+          const sp = !hit && !landing ? v.retrieve ?? 0 : 0;
+          if (sp > 0.02) {
+            // След от приманки: расходящиеся «усы» позади точки входа лески (в сторону от берега)
+            for (let i = 0; i < 5; i++) {
+              const k = ((time * (1.2 + sp * 2.5) + i / 5) % 1);
+              const back = 6 + k * (18 + sp * 40);
+              ctx.strokeStyle = `rgba(255,255,255,${(1 - k) * (0.25 + sp * 0.45)})`; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(fx - back * 0.55, fy - back * 0.32); ctx.quadraticCurveTo(fx, fy - back * 0.12, fx + back * 0.55, fy - back * 0.32); ctx.stroke();
+            }
+            // Блик приманки под водой, играет из стороны в сторону
+            const wob = Math.sin(time * (8 + sp * 14)) * (2 + sp * 3);
+            ctx.fillStyle = `rgba(230,240,250,${0.35 + sp * 0.4})`;
+            ctx.beginPath(); ctx.ellipse(fx + wob, fy + 5, 3.2, 1.4, wob * 0.15, 0, Math.PI * 2); ctx.fill();
+          }
           if (landing) { ctx.fillStyle = "#e8edf2"; ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill(); }
           ctx.strokeStyle = landing ? "transparent" : hit ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.5)"; ctx.lineWidth = hit ? 2 : 1.4;
           const r = hit ? 8 + ((time * 46) % 26) : 5 + ((time * 9) % 9);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
-  Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
+  Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles, Retrieve, retrieveParams, simulateRetrieve, playRetrieveLikeHuman,
   GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
@@ -218,17 +218,42 @@ describe("tackle kinds", () => {
     for (let s = 1; s <= 50; s++) expect(rollCast(s, creek, corn).noBite).toBe(true);
   });
 
-  it("spinning: some retrieves are empty, bites come during the retrieve", () => {
+  it("spinning: some retrieves are empty, bites come during a good retrieve", () => {
     const spin = resolveLoadout({ ...STARTER_LOADOUT, rod: "spin_start", bait: "lure_spinner" });
     const creek = LOCATION_BY_ID.alder_creek!;
     let empty = 0;
+    const startM: number[] = [];
     for (let s = 1; s <= 400; s++) {
       const r = rollCast(s, creek, spin);
-      if (r.noBite) empty++;
-      else expect(r.biteDelayMs).toBeLessThan(spinRetrieveMs(creek));
+      expect(r.castM).toBeGreaterThanOrEqual(80);
+      expect(r.castM).toBeLessThanOrEqual(100);
+      const rp = retrieveParams(r, spin);
+      const rt = new Retrieve(rp);
+      playRetrieveLikeHuman(rt, (rp.lo + rp.hi) / 2);
+      if (r.noBite) { empty++; expect(rt.state.done).toBe("shore"); continue; }
+      if (rt.state.done === "bite") startM.push(rt.state.dist);
     }
+    // Аккуратная проводка почти всегда доводит до поклёвки
+    expect(startM.length).toBeGreaterThan((400 - empty) * 0.95);
     expect(empty).toBeGreaterThan(400 * 0.25);
     expect(empty).toBeLessThan(400 * 0.45);
+    // Клюёт на любой дистанции: и далеко, и у самого берега
+    expect(Math.max(...startM)).toBeGreaterThan(70);
+    expect(Math.min(...startM)).toBeLessThan(15);
+  });
+  it("retrieve: too fast or standing still never gets a bite; replay is deterministic", () => {
+    const spin = resolveLoadout({ ...STARTER_LOADOUT, rod: "spin_start", bait: "lure_spinner" });
+    const creek = LOCATION_BY_ID.alder_creek!;
+    let s = 1;
+    while (rollCast(s, creek, spin).noBite) s++;
+    const rp = retrieveParams(rollCast(s, creek, spin), spin);
+    expect(simulateRetrieve(rp, [0]).done).toBe("shore");
+    expect(simulateRetrieve(rp, []).done).toBe("timeout");
+    const rt = new Retrieve(rp);
+    const toggles: number[] = [];
+    let pressed = false;
+    while (!rt.state.done) { const want = rt.state.speed < 0.5; if (want !== pressed) { toggles.push(rt.state.t); pressed = want; } rt.step(pressed); }
+    expect(simulateRetrieve(rp, toggles)).toEqual(rt.state);
   });
 });
 
