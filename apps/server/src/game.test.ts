@@ -355,9 +355,10 @@ describe("break-offs and breakage", () => {
     // Клиент не нажимает вовсе: рыба сошла бы раньше, но поломка всё равно засчитана
     const f = await api("POST", "/api/fight/finish", { castId, toggles: [] });
     expect(f.json.result.outcome).toBe("reel_broke");
-    expect(f.json.result.lost.sort()).toEqual(["hook_sea", "lure_troll", "reel_multi"]);
+    // С приманкой отдельный крючок не участвует и не теряется
+    expect(f.json.result.lost.sort()).toEqual(["lure_troll", "reel_multi"]);
     expect(f.json.state.inventory.reel_multi).toBeUndefined();
-    expect(f.json.state.inventory.hook_sea).toBe(1);
+    expect(f.json.state.inventory.hook_sea).toBe(2);
     // В руках лучшая из оставшихся катушек того же вида, что удилище
     expect(f.json.state.player.loadout.reel).toBe("reel_dock");
     expect(f.json.state.player.loadout.rod).toBe("sea_wolf");
