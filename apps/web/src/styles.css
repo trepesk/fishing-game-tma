@@ -314,3 +314,27 @@ section > .row:first-of-type { border-top: 0; }
 /* Какая рыба клюёт на наживку: подпись сверху, список во всю ширину */
 .shop-hero dl > div.bites { flex-direction: column; gap: 3px; }
 .shop-hero dl > div.bites dd { font-weight: 500; line-height: 1.35; }
+
+/* ── Подсечка тапом: зона на месте кнопки ─────────────────── */
+.strike-zone { position: relative; margin: 0 14px 14px; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 10px;
+  border-radius: 999px; border: 1px dashed rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .07); color: rgba(255, 255, 255, .85);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: none; transition: background .15s, border-color .15s; }
+.strike-text { flex: 1; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.strike-target { position: relative; width: 34px; height: 34px; flex: none; }
+.strike-target b { position: absolute; inset: 11px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+.strike-target i { position: absolute; inset: 4px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .6); animation: strike-breathe 2.4s ease-in-out infinite; }
+.strike-target i + i { animation-delay: 1.2s; }
+@keyframes strike-breathe { 0%, 100% { transform: scale(.75); opacity: .2; } 50% { transform: scale(1); opacity: .8; } }
+.strike-out { pointer-events: auto; flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .4); background: rgba(0, 0, 0, .25);
+  color: #fff; font-size: 12px; font-weight: 600; }
+.strike-zone.bite { border-style: solid; border-color: #fff; background: rgba(255, 90, 77, .88); color: #fff; animation: pulse .35s infinite alternate; }
+.strike-zone.bite .strike-target b { background: #fff; }
+.strike-zone.bite .strike-target i { border-color: #fff; animation: strike-ring .6s ease-out infinite; }
+.strike-zone.bite .strike-target i + i { animation-delay: .3s; }
+@keyframes strike-ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+.strike-zone.hooking { opacity: .6; }
+.bite-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 4; box-shadow: inset 0 0 70px 10px rgba(255, 80, 60, .55); animation: vignette .5s ease-in-out infinite alternate; }
+@keyframes vignette { from { opacity: .35; } to { opacity: 1; } }
+.demo-ripple { animation: none; opacity: .5; transform: scale(.7); }
+.strike-demo figure { min-width: 0; }
+.strike-demo .demo-scene.fishing { height: auto; }

@@ -6,6 +6,7 @@ import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
+import { BiteVignette, StrikeZone } from "../components/StrikeZone";
 import { renderRod } from "../rodArt";
 import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
@@ -197,11 +198,13 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   const rodGear = GEAR_BY_ID[inHands.rod];
   // Вываживание и проводка спиннингом: нажимать можно в любом месте экрана, а не только на кнопку
-  const pressAnywhere = fighting || (phase === "waiting" && rodGear?.slot === "rod" && rodGear.kind === "spin");
+  const pressAnywhere = fighting || phase === "bite" || (phase === "waiting" && rodGear?.slot === "rod" && rodGear.kind === "spin");
   const pressScreen = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
     tapRipple(e);
+    // Поклёвка: тап в любом месте экрана подсекает
+    if (phaseRef.current === "bite") { haptic.tap(); void strike(); return; }
     setTouched(true);
     if (fighting) setPressed(true);
     else { holding.current = true; haptic.tap(); }
@@ -244,12 +247,13 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
       )}
 
+      {phase === "bite" && <BiteVignette />}
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
       <div className="overlay">
         {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
         {!idle ? (
-          pressAnywhere && !touched ? <p className="hint">{t(fighting ? "pressToReel" : "pressToRetrieve")}</p> : null
+          fighting && !touched ? <p className="hint">{t("pressToReel")}</p> : null
         ) : result ? (
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
             <b>{t(result.key)}</b>
@@ -264,9 +268,10 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
         {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
         {phase === "casting" && <button className="big" disabled>…</button>}
-        {/* Удочка в воде: до поклёвки её можно достать, на поклёвке подсечь. В бою кнопки нет, тянем нажатием на экран. */}
+        {/* Удочка в воде: вместо кнопки зона-подсказка. Подсекают тапом в любом месте экрана, достать можно маленькой кнопкой. */}
         {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
-          <button className={`big ${phase === "bite" ? "alert" : ""}`} disabled={phase === "hooking"} onPointerDown={() => void strike()}>{t(phase === "bite" ? "hookIt" : "pullOut")}</button>
+          <StrikeZone state={phase === "waiting" ? "wait" : phase} text={t(phase === "waiting" ? (kind === "spin" ? "pressToRetrieve" : "waitBite") : "tapToStrike")}
+            pullOut={t("pullOutShort")} onPullOut={() => void strike()} />
         )}
       </div>
     </div>
