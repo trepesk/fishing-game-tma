@@ -1,20 +1,11 @@
 import type { Gear, Loadout } from "../types";
 import { AUTO, priceGear } from "../economy";
+import { LINES } from "./lines";
 import { REELS } from "./reels";
 import { RODS } from "./rods";
 
 /** price: AUTO значит, что цену считает формула (economy.ts). Число задаёт цену вручную, 0 это бесплатная стартовая снасть. */
 const OTHER: Gear[] = [
-  // Лески. За монеты это расходник: покупается запасом на несколько обрывов (ECON.spool)
-  { id: "line_02", slot: "line", name: { ru: "Леска 0,2 мм", en: "Line 0.2 mm" }, price: 0, premium: false, minLevel: 1, tint: ["#dfe9ee", "#9fb3bd"], breakKg: 2, visibility: 0.5 },
-  { id: "line_025", slot: "line", name: { ru: "Леска 0,25 мм", en: "Line 0.25 mm" }, price: AUTO, premium: false, minLevel: 3, tint: ["#bfe3c8", "#5d9f74"], breakKg: 4, visibility: 0.6 },
-  { id: "line_braid", slot: "line", name: { ru: "Плетёный шнур", en: "Braided line" }, price: AUTO, premium: false, minLevel: 8, tint: ["#e5c84a", "#8f7a1f"], breakKg: 9, visibility: 0.75 },
-  { id: "line_fluoro", slot: "line", name: { ru: "Флюорокарбон «Невидимка»", en: "Ghost fluorocarbon" }, price: 60, premium: true, minLevel: 5, tint: ["#d6ecff", "#7fb7ea"], breakKg: 7, visibility: 0.2 },
-  { id: "line_braid20", slot: "line", name: { ru: "Шнур 20 кг", en: "Braid 20 kg" }, price: AUTO, premium: false, minLevel: 22, tint: ["#7fd08a", "#2f7d4a"], breakKg: 20, visibility: 0.7 },
-  { id: "line_braid45", slot: "line", name: { ru: "Шнур 45 кг", en: "Braid 45 kg" }, price: AUTO, premium: false, minLevel: 36, tint: ["#f08a24", "#8f4a10"], breakKg: 45, visibility: 0.75 },
-  { id: "line_sea100", slot: "line", name: { ru: "Морской шнур 100 кг", en: "Sea Braid 100 kg" }, price: AUTO, premium: false, minLevel: 52, tint: ["#3aa6d9", "#14507a"], breakKg: 100, visibility: 0.7 },
-  { id: "line_sea300", slot: "line", name: { ru: "Морской шнур 300 кг", en: "Sea Braid 300 kg" }, price: AUTO, premium: false, minLevel: 68, tint: ["#e9eef2", "#7d848e"], breakKg: 300, visibility: 0.7 },
-  { id: "line_sea800", slot: "line", name: { ru: "Трос «Левиафан» 800 кг", en: "“Leviathan” Cable 800 kg" }, price: AUTO, premium: false, minLevel: 86, tint: ["#8a3ff0", "#3b1f6b"], breakKg: 800, visibility: 0.75 },
   // Крючки. За монеты тоже расходник: пачка, один уходит с рыбой при обрыве
   { id: "hook_small", slot: "hook", name: { ru: "Крючок №14", en: "Hook #14" }, price: 0, premium: false, minLevel: 1, minKg: 0, maxKg: 1.5 },
   { id: "hook_mid", slot: "hook", name: { ru: "Крючок №8", en: "Hook #8" }, price: AUTO, premium: false, minLevel: 3, minKg: 0.2, maxKg: 5 },
@@ -52,7 +43,7 @@ const OTHER: Gear[] = [
     attracts: { tuna: 2.2, marlin: 2, swordfish: 1.6, bluefish: 1 } }
 ];
 
-export const GEAR: Gear[] = [...RODS, ...REELS, ...priceGear(OTHER)];
+export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER)];
 
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 

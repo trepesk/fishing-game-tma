@@ -186,7 +186,38 @@ export interface Rod extends GearBase { slot: "rod"; kind: RodKind; maxKg: numbe
 /** maxKg: предел катушки. Рыба тяжелее может её сломать, и тем вероятнее, чем больше перегруз. */
 /** Катушки делятся по видам удилищ, как и удилища */
 export interface Reel extends GearBase { slot: "reel"; kind: RodKind; reelSpeed: number; drag: number; maxKg: number; look: ReelLook }
-export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number }
+/** Семейство лески: рисует apps/web/src/lineArt.ts, по нему же вкладки в магазине */
+export type LineType =
+  /** Монолеска: прозрачная или цветная, дешёвая, средняя заметность */
+  | "mono"
+  /** Флюорокарбон: почти невидим в воде, но слабее шнура того же уровня */
+  | "fluoro"
+  /** Плетёный шнур: прочный, но заметный */
+  | "braid"
+  /** Толстый морской шнур */
+  | "sea"
+  /** Стальной трос для самых крупных морских рыб */
+  | "cable";
+
+export interface LineLook extends PaintSpec {
+  type: LineType;
+  /** Цвет лески */
+  line: string;
+  /** Метровые метки на шнуре, камень у премиум, хомуты у троса */
+  line2?: string;
+  /** Цвет щёчек шпули */
+  spool: string;
+  /** Цвет этикетки */
+  label: string;
+  /** Размер, 1 = обычный */
+  size: number;
+  /** Класс отделки 0..4, как у катушек */
+  tier?: number;
+  /** Паутина на щёчке и перламутровый отлив лески (жемчужная «Паутина») */
+  web?: boolean;
+}
+
+export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number; look: LineLook }
 export interface Hook extends GearBase { slot: "hook"; minKg: number; maxKg: number }
 export interface Bait extends GearBase {
   slot: "bait";

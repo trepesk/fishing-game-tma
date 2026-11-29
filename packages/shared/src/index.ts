@@ -7,6 +7,7 @@ export * from "./data/fish";
 export * from "./data/locations";
 export * from "./data/rods";
 export * from "./data/reels";
+export * from "./data/lines";
 export * from "./data/gear";
 export * from "./data/boats";
 export * from "./tournament";
