@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  GEAR, LOCATIONS, LOCATION_BY_ID, SLOTS, STARTER_LOADOUT, tournamentPhase,
-  type GearRule, type Lang, type MsgKey, type Scoring, type TournamentCurrency, type TournamentDraft, type TournamentRules
-} from "@bite/shared";
+import { LOCATION_BY_ID, tournamentPhase, type Lang, type MsgKey, type TournamentCurrency, type TournamentRules } from "@bite/shared";
 import { api, type TournamentInfo, type TournamentList } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { TournamentsSkeleton } from "../components/Loading";
@@ -27,7 +24,6 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
   const [data, setData] = useState<TournamentList | null>(null);
   const [skew, setSkew] = useState(0); // разница часов сервера и телефона
   const [now, setNow] = useState(Date.now());
-  const [creating, setCreating] = useState(false);
   const [ask, setAsk] = useState<BuyAsk | null>(null);
 
   const load = useCallback(async () => {
@@ -51,11 +47,8 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
   return (
     <div className="list">
       {ask && <ConfirmBuy ask={ask} wallet={ask.currency === "pearls" ? state.player.pearls : state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
-      {data.isAdmin && !creating && <button className="mini ghost" onClick={() => setCreating(true)}>{t("tCreate")}</button>}
-      {creating && <Constructor lang={lang} t={t} onCancel={() => setCreating(false)}
-        onSave={async (d) => { const ok = await run(() => api.createTournament(d)); if (ok) { setCreating(false); await load(); } }} />}
 
-      {data.tournaments.length === 0 && !creating && <div className="empty">{t("noTournaments")}</div>}
+      {data.tournaments.length === 0 && <div className="empty">{t("noTournaments")}</div>}
 
       {data.tournaments.map((x: TournamentInfo) => {
         const r = x.rules;
@@ -119,88 +112,5 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
         );
       })}
     </div>
-  );
-}
-
-const numList = (s: string): number[] => s.split(",").map((x) => x.trim()).filter(Boolean).map(Number);
-
-/** Конструктор турнира для администратора */
-function Constructor({ lang, t, onSave, onCancel }: { lang: Lang; t: (k: MsgKey) => string; onSave: (d: TournamentDraft) => void; onCancel: () => void }) {
-  const [f, setF] = useState({
-    ru: "", en: "", locationId: LOCATIONS[0]!.id, gear: "free_only" as GearRule, kit: { ...STARTER_LOADOUT },
-    minLevel: "1", scoring: "total_weight" as Scoring, entryCurrency: "coins" as TournamentCurrency, entry: "0",
-    prizeCurrency: "coins" as TournamentCurrency, prizes: "500, 250, 100", pool: "", startIn: "0", duration: "60"
-  });
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
-  const save = () => {
-    const start = Date.now() + Number(f.startIn) * 60_000;
-    const pool = numList(f.pool);
-    onSave({
-      title: { ru: f.ru, en: f.en || f.ru },
-      startsAt: new Date(start).toISOString(),
-      endsAt: new Date(start + Number(f.duration) * 60_000).toISOString(),
-      rules: {
-        locationId: f.locationId, gear: f.gear, ...(f.gear === "kit" ? { kit: f.kit } : {}),
-        minLevel: Number(f.minLevel), scoring: f.scoring,
-        entry: { currency: f.entryCurrency, amount: Number(f.entry) },
-        prizes: numList(f.prizes), prizeCurrency: f.prizeCurrency, ...(pool.length ? { poolShares: pool } : {})
-      }
-    });
-  };
-  const currency = (k: "entryCurrency" | "prizeCurrency") => (
-    <select value={f[k]} onChange={(e) => set(k, e.target.value as TournamentCurrency)}>
-      <option value="coins">{t("coins")}</option><option value="pearls">{t("pearls")}</option>
-    </select>
-  );
-  return (
-    <section>
-      <h3>{t("tCreate")}</h3>
-      <div className="form">
-        <label>{t("tTitleRu")}<input value={f.ru} maxLength={60} onChange={(e) => set("ru", e.target.value)} /></label>
-        <label>{t("tTitleEn")}<input value={f.en} maxLength={60} onChange={(e) => set("en", e.target.value)} /></label>
-        <label>{t("location")}
-          <select value={f.locationId} onChange={(e) => set("locationId", e.target.value)}>
-            {LOCATIONS.map((l) => <option key={l.id} value={l.id}>{l.name[lang]}</option>)}
-          </select>
-        </label>
-        <label>{t("tGearRule")}
-          <select value={f.gear} onChange={(e) => set("gear", e.target.value as GearRule)}>
-            {(["free_only", "any", "kit"] as GearRule[]).map((g) => <option key={g} value={g}>{t(`tGear_${g}` as MsgKey)}</option>)}
-          </select>
-        </label>
-        {f.gear === "kit" && SLOTS.map((s) => (
-          <label key={s}>{t(`slot_${s}` as MsgKey)}
-            <select value={f.kit[s]} onChange={(e) => set("kit", { ...f.kit, [s]: e.target.value })}>
-              {GEAR.filter((g) => g.slot === s).map((g) => <option key={g.id} value={g.id}>{g.name[lang]}</option>)}
-            </select>
-          </label>
-        ))}
-        <div className="two">
-          <label>{t("tScoringRule")}
-            <select value={f.scoring} onChange={(e) => set("scoring", e.target.value as Scoring)}>
-              {(["total_weight", "biggest_fish", "count"] as Scoring[]).map((g) => <option key={g} value={g}>{t(`tScoring_${g}` as MsgKey)}</option>)}
-            </select>
-          </label>
-          <label>{t("tLevels")}<input inputMode="numeric" value={f.minLevel} onChange={(e) => set("minLevel", e.target.value)} /></label>
-        </div>
-        <div className="two">
-          <label>{t("tEntry")}<input inputMode="numeric" value={f.entry} onChange={(e) => set("entry", e.target.value)} /></label>
-          <label>{t("tCurrency")}{currency("entryCurrency")}</label>
-        </div>
-        <div className="two">
-          <label>{t("tPrizeList")}<input value={f.prizes} onChange={(e) => set("prizes", e.target.value)} /></label>
-          <label>{t("tCurrency")}{currency("prizeCurrency")}</label>
-        </div>
-        <label>{t("tPoolList")}<input value={f.pool} placeholder="50, 30, 20" onChange={(e) => set("pool", e.target.value)} /></label>
-        <div className="two">
-          <label>{t("tStartIn")}<input inputMode="numeric" value={f.startIn} onChange={(e) => set("startIn", e.target.value)} /></label>
-          <label>{t("tDuration")}<input inputMode="numeric" value={f.duration} onChange={(e) => set("duration", e.target.value)} /></label>
-        </div>
-        <div className="acts">
-          <button className="mini" onClick={save}>{t("tSave")}</button>
-          <button className="mini ghost" onClick={onCancel}>{t("cancel")}</button>
-        </div>
-      </div>
-    </section>
   );
 }
