@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout, Order, Text, Treasure, TournamentRules } from "@bite/shared";
+import type { FightParams, Lang, Loadout, Order, QuestReward, Text, Treasure, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -29,6 +29,8 @@ export interface GameState {
   rentedBoats: string[];
   /** Доска заказов на сегодня */
   orders: (Order & { done: boolean })[];
+  /** Задания: прогресс видимых и ещё не закрытых, и за какие награда уже получена */
+  quests: { progress: Record<string, number>; claimed: string[] };
 }
 
 export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number; bestFishId: string | null }
@@ -81,6 +83,7 @@ export const api = {
   repair: (gearId: string) => call<R<null>>("/shop/repair", { gearId }),
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
+  claimQuest: (questId: string) => call<R<{ reward: QuestReward }>>("/quests/claim", { questId }),
   useChum: (gearId: string) => call<R<null>>("/chum", { gearId }),
   release: (catchId: number) => call<R<{ released: number; karmaGain: number; karma: number }>>("/release", { catchId }),
   butcher: (catchId: number) => call<R<{ materials: Record<string, number> }>>("/butcher", { catchId }),

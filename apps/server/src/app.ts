@@ -9,6 +9,7 @@ import { config } from "./config";
 import { pool, tx } from "./db";
 import * as game from "./game";
 import * as tournaments from "./tournaments";
+import * as quests from "./quests";
 
 function userId(req: FastifyRequest): number {
   const h = req.headers.authorization ?? "";
@@ -72,6 +73,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.post("/api/artifact/sell", withState((db, id, b) => game.sellArtifact(db, id, b.itemId)));
   app.post("/api/ticket", withState((db, id, b) => game.useTicket(db, id, b.itemId)));
   app.post("/api/order", withState((db, id, b) => game.deliverOrder(db, id, b.idx, b.catchIds)));
+  app.post("/api/quests/claim", withState((db, id, b) => quests.claimQuest(db, id, b.questId, game.trophiesOf)));
   app.post("/api/cast", withState((db, id, b) => game.cast(db, id, b.tournamentId, b.power)));
   app.post("/api/hook", withState((db, id, b) => game.hook(db, id, b.castId, b.retrieve)));
   app.post("/api/fight/finish", withState((db, id, b) => game.finishFight(db, id, b.castId, b.toggles)));

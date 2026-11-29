@@ -7,6 +7,7 @@ import { chumLeft } from "./BagScreen";
 import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
+import type { MapGoal } from "./QuestsScreen";
 import { Gauge } from "../components/Gauge";
 import { BiteVignette, StrikeZone } from "../components/StrikeZone";
 import { RetrieveMeter } from "../components/RetrieveMeter";
@@ -31,15 +32,19 @@ interface Props extends ScreenProps {
   setTour: (t: ActiveTournament | null) => void;
   /** Открыть магазин на вкладке еды */
   toShop: () => void;
+  /** Задание прислало игрока на карту: открыть край и водоём */
+  mapGoal?: MapGoal | null;
+  clearMapGoal?: () => void;
 }
 
-export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }: Props) {
+export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, mapGoal, clearMapGoal }: Props) {
   const lang = state.player.lang;
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<Result | null>(null);
   const [acting, setActing] = useState(false);
   const [hud, setHud] = useState({ tension: 0, distance: 0 });
-  const [pickLoc, setPickLoc] = useState(false);
+  const [pickLoc, setPickLoc] = useState(!!mapGoal);
+  useEffect(() => { if (mapGoal) setPickLoc(true); }, [mapGoal]);
   const [snacks, setSnacks] = useState(false);
   const { tonus, max: tonusMax } = useTonus(state);
   const noTonus = tonus < TONUS.minToCast;
@@ -370,8 +375,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 
       {pickLoc && idle && !tour && (
-        <WorldMap state={state} lang={lang} t={t} onClose={() => setPickLoc(false)}
-          onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
+        <WorldMap state={state} lang={lang} t={t} start={mapGoal ?? undefined} onClose={() => { setPickLoc(false); clearMapGoal?.(); }}
+          onGo={async (id, pass) => { setPickLoc(false); clearMapGoal?.(); await run(() => api.location(id, pass)); }} />
       )}
 
       {idle && !pickLoc && chargePower == null && (

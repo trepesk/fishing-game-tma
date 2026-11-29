@@ -1,3 +1,4 @@
+import { bumpQuests } from "./quests";
 import { levelFromXp, payoutFor, validateTournament, type Text, type TournamentDraft, type TournamentRules } from "@bite/shared";
 import { config } from "./config";
 import type { Db } from "./db";
@@ -44,6 +45,7 @@ export async function joinTournament(db: Db, id: number, tournamentId: unknown):
     await db.query(`UPDATE players SET ${currency === "coins" ? "coins" : "pearls"} = ${currency === "coins" ? "coins" : "pearls"} - $2 WHERE id = $1`, [id, amount]);
   }
   await db.query("INSERT INTO tournament_entries (tournament_id, player_id) VALUES ($1, $2)", [tournamentId, id]);
+  await bumpQuests(db, id, level, [{ type: "tournament" }]);
   // Набрался минимум: турнир стартует сразу и идёт durationMin минут. Строка турнира заблокирована выше, гонки нет
   if (t.registration && rules.minPlayers !== undefined) {
     const n = (await db.query("SELECT count(*)::int AS n FROM tournament_entries WHERE tournament_id = $1", [tournamentId])).rows[0].n as number;

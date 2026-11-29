@@ -375,6 +375,17 @@ const ru = {
   f_fits: "Подходит",
   f_lure: "Расход",
   f_have: "В рюкзаке",
+  questsTitle: "Задания", q_claim: "Забрать награду", q_claimed: "Выполнено", q_ready: "Готово",
+  q_goLoc: "Перейти к водоёму", q_goRegion: "Перейти в край", q_none: "Здесь пока нет заданий для вашего уровня",
+  q_more: "Новые задания откроются с уровня", q_tier1: "Лёгкое", q_tier2: "Среднее", q_tier3: "Сложное", q_tier4: "Легендарное",
+  q_reward: "Награда", q_where: "Где", q_progress: "Прогресс", q_exclusive: "Эксклюзивная снасть", q_got: "Награда получена",
+  q_anyFish: "Любая рыба", q_andUp: "и выше", q_from: "от", q_everywhere: "Любой водоём", q_doneCount: "Выполнено заданий",
+  q_tackle_float: "На поплавок", q_tackle_spin: "На спиннинг", q_tackle_sea: "На морскую снасть", q_close: "Закрыть",
+  g_catch: "Поймать рыбу", g_weight: "Поймать рыбы на общий вес", g_species: "Поймать разные виды рыб", g_visit: "Порыбачить на новом водоёме",
+  g_own: "Купить", g_earn: "Заработать продажей улова", g_chum: "Бросить прикормку", g_eat: "Поесть или выпить, чтобы восстановить тонус",
+  g_release: "Отпустить рыбу из садка", g_tournament: "Принять участие в турнирах", g_repair: "Починить удилище",
+  g_build: "Построить заведение", g_craft: "Сделать вещи в мастерской", g_butcher: "Разделать рыбу", g_order: "Выполнить заказы",
+  err_quest_not_done: "Задание ещё не выполнено", err_already_claimed: "Награда уже получена",
   error: "Что-то пошло не так"
 };
 
@@ -755,6 +766,17 @@ const en: Record<MsgKey, string> = {
   f_fits: "Fits",
   f_lure: "Use",
   f_have: "In your bag",
+  questsTitle: "Quests", q_claim: "Claim reward", q_claimed: "Completed", q_ready: "Done",
+  q_goLoc: "Go to the water", q_goRegion: "Go to the region", q_none: "No quests here for your level yet",
+  q_more: "New quests unlock at level", q_tier1: "Easy", q_tier2: "Medium", q_tier3: "Hard", q_tier4: "Legendary",
+  q_reward: "Reward", q_where: "Where", q_progress: "Progress", q_exclusive: "Exclusive tackle", q_got: "Reward received",
+  q_anyFish: "Any fish", q_andUp: "and up", q_from: "from", q_everywhere: "Any water", q_doneCount: "Quests completed",
+  q_tackle_float: "On a float rod", q_tackle_spin: "On a spinning rod", q_tackle_sea: "On sea tackle", q_close: "Close",
+  g_catch: "Catch fish", g_weight: "Catch fish with a total weight of", g_species: "Catch different species", g_visit: "Fish a new water",
+  g_own: "Buy", g_earn: "Earn by selling your catch", g_chum: "Throw groundbait", g_eat: "Eat or drink to restore your stamina",
+  g_release: "Release fish from the keepnet", g_tournament: "Take part in tournaments", g_repair: "Repair a rod",
+  g_build: "Build a venue", g_craft: "Make items in the workshop", g_butcher: "Clean fish", g_order: "Complete orders",
+  err_quest_not_done: "The quest is not finished yet", err_already_claimed: "Reward already claimed",
   error: "Something went wrong"
 };
 
