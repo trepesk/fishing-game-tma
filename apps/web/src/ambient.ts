@@ -13,6 +13,9 @@ type P = [number, number];
 export type Fx =
   /** Рябь отражений: вода под горизонтом колышется (перерисовываем полоски самой картинки со сдвигом) */
   | { k: "water"; r: R; amp?: number; speed?: number }
+  /** Листва, камыш, трава на ветру. Двигается только то, что внутри poly (стволы и дома не обводим).
+   *  reed: низ стоит, верх гнётся; hang: висит сверху (ивы, лианы); leaf: листва мелко трепещет */
+  | { k: "sway"; poly: P[]; mode?: "reed" | "hang" | "leaf"; amp?: number; speed?: number }
   /** Солнечные искры на воде */
   | { k: "glints"; r: R; n: number; color?: string; size?: number }
   /** Светлячки, искры, пыльца: светящиеся точки, плавают и мерцают; rise > 0 поднимаются вверх */
@@ -131,6 +134,29 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
           const sy = (y - rect.y + dy) / k;
           ctx.drawImage(img, sx, Math.max(0, sy), sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
         }
+        break;
+      }
+      case "sway": {
+        const us = e.poly.map((q) => q[0]), vs = e.poly.map((q) => q[1]);
+        const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+        const top = Math.max(0, Y(v0)), bot = Math.min(H, Y(v1));
+        if (bot <= top) break;
+        const path = new Path2D();
+        e.poly.forEach(([u, v], i) => i ? path.lineTo(X(u), Y(v)) : path.moveTo(X(u), Y(v)));
+        path.closePath();
+        ctx.save(); ctx.clip(path);
+        const amp = (e.amp ?? 1.5) * px, sp = e.speed ?? 1, mode = e.mode ?? "leaf";
+        const sx = u0 * img.width, sw = (u1 - u0) * img.width;
+        const gust = 0.65 + 0.35 * Math.sin(t * 0.37 * sp);
+        const step = 2;
+        for (let y = top; y < bot; y += step) {
+          const f = (y - Y(v0)) / Math.max(1, Y(v1) - Y(v0));
+          let dx: number;
+          if (mode === "leaf") dx = amp * gust * (Math.sin(t * 1.9 * sp + y * 0.11) * 0.6 + Math.sin(t * 1.1 * sp + y * 0.037) * 0.4);
+          else { const h = mode === "reed" ? 1 - f : f; dx = amp * h * h * gust * Math.sin(t * 1.3 * sp + h * 1.2); }
+          ctx.drawImage(img, sx, (y - rect.y) / k, sw, step / k + 1, X(u0) + dx, y, (u1 - u0) * rect.bw, step + 0.5);
+        }
+        ctx.restore();
         break;
       }
       case "glints": {
@@ -400,6 +426,8 @@ export const WATER: Record<string, { poly: P[][]; cut?: P[][] }> = {
 export const AMBIENT: Record<string, Fx[]> = {
   // Тихий пруд на закате: колышется вода, солнечная дорожка, камыш на ветру, туман, птицы, плеск рыбы
   reed_pond: [
+    { k: "sway", poly: [[0, 0.44], [0.2, 0.44], [0.24, 0.6], [0.2, 0.72], [0, 0.74]], mode: "reed", amp: 2.2 },
+    { k: "sway", poly: [[0.86, 0.55], [1, 0.53], [1, 0.76], [0.88, 0.76]], mode: "reed", amp: 1.8, speed: 1.1 },
     { k: "water", r: [0, 0.495, 1, 0.9], amp: 1.6, speed: 0.8 },
     { k: "glints", r: [0.02, 0.5, 0.5, 0.7], n: 10, color: "#ffd9a8", size: 0.75 },
     { k: "mist", r: [0, 0.44, 1, 0.53], n: 7, color: "rgba(255,226,205,1)", alpha: 0.22, speed: 1 },
@@ -409,6 +437,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Ольховая протока: течение, лучи сквозь листву, пыльца и падающие листья
   alder_creek: [
+    { k: "sway", poly: [[0, 0], [1, 0], [1, 0.12], [0.7, 0.15], [0.5, 0.1], [0.3, 0.12], [0, 0.1]], amp: 0.9, speed: 0.8 },
+    { k: "sway", poly: [[0.72, 0.4], [1, 0.38], [1, 0.62], [0.75, 0.6]], amp: 1 },
     { k: "water", r: [0, 0.63, 1, 0.93], amp: 1.6, speed: 1.2 },
     { k: "rays", r: [0.15, 0.04, 0.85, 0.62], n: 7, colors: ["rgba(255,250,200,1)", "rgba(220,255,190,1)"], alpha: 0.09, width: 0.06, tilt: -0.18, speed: 0.7 },
     { k: "motes", r: [0.1, 0.3, 0.9, 0.66], n: 12, color: "#f4ffb8", size: 0.4 },
@@ -418,6 +448,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Деревенская запруда: вечер, дым из трубы, птицы, трава на ветру
   village_dam: [
+    { k: "sway", poly: [[0.82, 0.72], [1, 0.7], [1, 0.86], [0.82, 0.86]], mode: "reed", amp: 1.8 },
+    { k: "sway", poly: [[0.88, 0.25], [1, 0.22], [1, 0.32], [0.9, 0.33]], amp: 0.9 },
     { k: "water", r: [0, 0.49, 1, 0.88], amp: 1.6, speed: 0.8 },
     { k: "glints", r: [0.05, 0.5, 0.7, 0.66], n: 7, color: "#ffe0b0", size: 0.7 },
     { k: "smoke", at: [0.862, 0.29], n: 7 },
@@ -426,6 +458,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Мельничный омут: закат, с колеса капает вода, светлячки, листва покачивается
   mill_pool: [
+    { k: "sway", poly: [[0, 0], [0.3, 0], [0.3, 0.1], [0.15, 0.27], [0, 0.3]], mode: "hang", amp: 1.5, speed: 0.8 },
+    { k: "sway", poly: [[0, 0.86], [1, 0.85], [1, 1], [0, 1]], mode: "reed", amp: 1.5 },
     { k: "water", r: [0, 0.555, 1, 0.86], amp: 1.6, speed: 0.8 },
     { k: "fall", r: [0.37, 0.47, 0.46, 0.545], n: 10, color: "rgba(255,235,200,1)", speed: 1.1 },
     { k: "glints", r: [0.0, 0.57, 0.7, 0.76], n: 7, color: "#ffd9a0", size: 0.7 },
@@ -435,6 +469,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Мельничный плёс: сумерки, туман над водой, светлячки, дрожит закатная дорожка
   mill_deep: [
+    { k: "sway", poly: [[0, 0.05], [0.12, 0.1], [0.2, 0.3], [0.15, 0.43], [0, 0.45]], amp: 0.9 },
+    { k: "sway", poly: [[0.88, 0.12], [1, 0.1], [1, 0.42], [0.9, 0.4]], amp: 0.9, speed: 1.1 },
     { k: "water", r: [0, 0.45, 1, 0.95], amp: 2, speed: 0.8 },
     { k: "glints", r: [0.3, 0.47, 0.65, 0.62], n: 7, color: "#ffe2c0", size: 0.65 },
     { k: "mist", r: [0, 0.4, 1, 0.5], n: 7, color: "rgba(220,230,225,1)", alpha: 0.18 },
@@ -444,6 +480,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Лесное озеро: утренний туман, лучи сквозь ели, тихая вода
   forest_lake: [
+    { k: "sway", poly: [[0, 0.48], [0.18, 0.48], [0.18, 0.6], [0, 0.62]], mode: "reed", amp: 1.5 },
+    { k: "sway", poly: [[0.85, 0.48], [1, 0.48], [1, 0.6], [0.85, 0.6]], mode: "reed", amp: 1.5, speed: 1.1 },
     { k: "water", r: [0, 0.44, 1, 0.9], amp: 1.3, speed: 0.6 },
     { k: "mist", r: [0, 0.38, 1, 0.76], n: 10, color: "rgba(215,235,235,1)", alpha: 0.2, speed: 0.8 },
     { k: "rays", r: [0.35, 0.0, 0.95, 0.46], n: 6, colors: ["rgba(235,250,255,1)"], alpha: 0.09, width: 0.05, tilt: 0.12, speed: 0.6 },
@@ -452,6 +490,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Рыбхоз: ясный день, рябь и блики, деревья на ветру, птицы
   fish_farm: [
+    { k: "sway", poly: [[0, 0.25], [0.12, 0.24], [0.12, 0.36], [0, 0.38]], amp: 0.9 },
+    { k: "sway", poly: [[0.86, 0.3], [1, 0.3], [1, 0.43], [0.86, 0.43]], amp: 0.9, speed: 1.1 },
     { k: "water", r: [0, 0.465, 1, 0.91], amp: 2, speed: 1 },
     { k: "glints", r: [0, 0.48, 1, 0.85], n: 10, color: "#ffffff", size: 0.7 },
     { k: "birds", r: [0.1, 0.06, 0.9, 0.25], every: 13, n: 3, color: "rgba(40,50,60,.75)", size: 0.85 },
@@ -459,6 +499,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Песчаная коса: ветреная река, блики, чайки
   sand_spit: [
+    { k: "sway", poly: [[0.85, 0.39], [1, 0.38], [1, 0.46], [0.85, 0.46]], amp: 0.8 },
     { k: "water", r: [0, 0.535, 1, 0.97], amp: 2.2, speed: 1.2 },
     { k: "glints", r: [0, 0.56, 1, 0.82], n: 10, color: "#ffffff", size: 0.7 },
     { k: "birds", r: [0.1, 0.04, 0.9, 0.26], every: 12, n: 2, color: "rgba(255,255,255,.95)", size: 1 },
@@ -466,6 +507,9 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Старица: золотой туман, лучи, ивы качают ветвями, светлячки
   oxbow: [
+    { k: "sway", poly: [[0, 0], [0.45, 0], [0.42, 0.15], [0.3, 0.25], [0, 0.28]], mode: "hang", amp: 1.8, speed: 0.7 },
+    { k: "sway", poly: [[0.85, 0.3], [1, 0.28], [1, 0.55], [0.88, 0.55]], mode: "hang", amp: 1.4, speed: 0.9 },
+    { k: "sway", poly: [[0, 0.88], [1, 0.88], [1, 1], [0, 1]], mode: "reed", amp: 1.5 },
     { k: "water", r: [0, 0.6, 1, 0.88], amp: 1.2, speed: 0.6 },
     { k: "mist", r: [0, 0.48, 1, 0.64], n: 8, color: "rgba(255,245,200,1)", alpha: 0.28 },
     { k: "rays", r: [0.3, 0.0, 1, 0.6], n: 6, colors: ["rgba(255,240,170,1)"], alpha: 0.1, width: 0.06, tilt: 0.15, speed: 0.6 },
@@ -497,6 +541,8 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Дельта в камышах: камыш качается, пыльца, птицы, лёгкая рябь
   reed_delta: [
+    { k: "sway", poly: [[0, 0.12], [0.2, 0.25], [0.26, 0.5], [0, 0.53]], mode: "reed", amp: 2.5, speed: 0.9 },
+    { k: "sway", poly: [[0.75, 0.2], [1, 0.2], [1, 0.55], [0.74, 0.55]], mode: "reed", amp: 2.5, speed: 1.1 },
     { k: "water", r: [0, 0.54, 1, 1], amp: 1.6, speed: 0.8 },
     { k: "glints", r: [0.3, 0.56, 0.7, 0.9], n: 7, color: "#fff4d8", size: 0.65 },
     { k: "motes", r: [0.1, 0.3, 0.9, 0.6], n: 8, color: "#fff6c0", size: 0.4 },
@@ -505,6 +551,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Торговая пристань: вечер, тёплые окна, флажки на ветру, чайки
   merchant_wharf: [
+    { k: "sway", poly: [[0.8, 0.2], [0.95, 0.2], [0.95, 0.35], [0.8, 0.35]], amp: 0.8 },
     { k: "water", r: [0, 0.555, 1, 0.94], amp: 1.8, speed: 0.9 },
     { k: "glow", at: [0.62, 0.45], size: 0.07, color: "rgba(255,190,100,1)", alpha: 0.35, pulse: 0.7 },
     { k: "glow", at: [0.78, 0.45], size: 0.06, color: "rgba(255,190,100,1)", alpha: 0.3, pulse: 0.9 },
@@ -558,6 +605,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Атолл: бирюзовая вода играет, блики солнца, качаются пальмы, чайки
   coral_atoll: [
+    { k: "sway", poly: [[0.2, 0.215], [0.72, 0.215], [0.72, 0.26], [0.2, 0.26]], amp: 1 },
     { k: "water", r: [0, 0.37, 1, 1], amp: 2.6, speed: 1.1 },
     { k: "glints", r: [0, 0.37, 1, 1], n: 22, color: "#ffffff", size: 0.8 },
     { k: "birds", r: [0.05, 0.08, 0.95, 0.22], every: 11, n: 2, color: "rgba(255,255,255,.95)", size: 1.1 },
@@ -576,6 +624,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Храм ягуара: шумит водопад, горят факелы и глаза, над водой летают светлячки и искры
   jaguar_temple: [
+    { k: "sway", poly: [[0, 0], [1, 0], [1, 0.08], [0, 0.08]], mode: "hang", amp: 1.2, speed: 0.7 },
     { k: "water", r: [0, 0.49, 1, 1], amp: 2.4, speed: 0.9 },
     { k: "fall", r: [0.475, 0.27, 0.535, 0.46], n: 26, color: "rgba(220,250,255,1)", speed: 0.9 },
     { k: "fall", r: [0.44, 0.38, 0.58, 0.47], n: 18, color: "rgba(255,230,170,1)", speed: 1.2 },
