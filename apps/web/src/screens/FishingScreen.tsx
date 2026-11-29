@@ -200,6 +200,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const pressScreen = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
+    tapRipple(e);
     setTouched(true);
     if (fighting) setPressed(true);
     else { holding.current = true; haptic.tap(); }
@@ -269,4 +270,19 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       </div>
     </div>
   );
+}
+
+/** Короткие еле заметные круги в точке касания: отклик на нажатие, пока тянем рыбу. DOM напрямую, без перерисовки React. */
+function tapRipple(e: React.PointerEvent) {
+  const host = e.currentTarget as HTMLElement;
+  const r = host.getBoundingClientRect();
+  for (const delay of [0, 90]) {
+    const el = document.createElement("span");
+    el.className = "tap-ripple";
+    el.style.left = `${e.clientX - r.left}px`;
+    el.style.top = `${e.clientY - r.top}px`;
+    el.style.animationDelay = `${delay}ms`;
+    el.addEventListener("animationend", () => el.remove());
+    host.appendChild(el);
+  }
 }

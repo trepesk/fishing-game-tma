@@ -39,6 +39,10 @@ button:disabled { opacity: .5; cursor: default; }
 
 /* Рыбалка */
 .fishing { height: 100%; position: relative; overflow: hidden; }
+/* Отклик на нажатие во время вываживания: два тонких круга расходятся и гаснут за 0.4 с */
+.tap-ripple { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55);
+  pointer-events: none; z-index: 5; opacity: 0; transform: scale(.2); animation: tap-ripple .4s ease-out forwards; }
+@keyframes tap-ripple { 0% { opacity: .5; transform: scale(.2); } 100% { opacity: 0; transform: scale(1); } }
 .fishing.press { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .chip, .locbtn { background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--glass-line); border-radius: 999px; }
