@@ -37,6 +37,7 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `coral_atoll.jpg` | Коралловый атолл |
 | `mangrove_lagoon.jpg` | Мангровая лагуна |
 | `muddy_river.jpg` | Мутная река |
 | `flooded_jungle.jpg` | Затопленные джунгли |
