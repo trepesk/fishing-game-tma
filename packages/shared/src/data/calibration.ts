@@ -37,9 +37,15 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   jaguar_temple: { coin: 208, xp: 35.7 },
   glow_lagoon: { coin: 252, xp: 31.3 },
   open_sea: { coin: 214, xp: 40.8 },
-  tuna_bank: { coin: 262, xp: 40.4 },
-  sargasso: { coin: 283, xp: 35.2 },
+  tuna_bank: { coin: 181, xp: 27.8 },
+  sargasso: { coin: 221, xp: 27.4 },
   volcano_isle: { coin: 296, xp: 29.7 },
   shark_shoal: { coin: 326, xp: 26.3 },
-  ocean_edge: { coin: 253, xp: 28.2 }
+  ocean_edge: { coin: 212, xp: 23.6 },
+  mangrove_lagoon: { coin: 244, xp: 27.2 },
+  coral_atoll: { coin: 310, xp: 27.8 },
+  marlin_ridge: { coin: 403, xp: 26.2 },
+  galleon_reef: { coin: 428, xp: 22.3 },
+  sailfish_isle: { coin: 615, xp: 25.8 },
+  turtle_island: { coin: 358, xp: 20.8 }
 };

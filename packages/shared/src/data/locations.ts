@@ -978,6 +978,158 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "albacore", weight: 8 },
       { fishId: "swordfish", weight: 4 }
     ]
+  },
+  {
+    id: "mangrove_lagoon",
+    boat: 3,
+    name: { ru: "Мангровая лагуна", en: "Mangrove Lagoon" },
+    description: {
+      ru: "Тихая тёплая лагуна среди мангровых корней. На мелководье ходят альбула и снук, а в протоках бьёт тарпон.",
+      en: "A calm warm lagoon among mangrove roots. Bonefish and snook cruise the flats, tarpon strike in the channels."
+    },
+    minLevel: 70,
+    econLevel: 78,
+    reserve: false,
+    castDistance: 45,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "tropics", mapX: 0.5, mapY: 0.86,
+    spawns: [
+      { fishId: "snook", weight: 28 },
+      { fishId: "bonefish", weight: 22 },
+      { fishId: "permit", weight: 16 },
+      { fishId: "barracuda", weight: 12 },
+      { fishId: "parrotfish", weight: 10 },
+      { fishId: "red_snapper", weight: 6 },
+      { fishId: "tarpon", weight: 6 }
+    ]
+  },
+  {
+    id: "coral_atoll",
+    boat: 4,
+    name: { ru: "Коралловый атолл", en: "Coral Atoll" },
+    description: {
+      ru: "Кольцо белого песка вокруг бирюзовой воды. На рифе живут групер и огромная рыба-наполеон.",
+      en: "A ring of white sand around turquoise water. Grouper and the huge Napoleon wrasse live on the reef."
+    },
+    minLevel: 74,
+    econLevel: 82,
+    reserve: false,
+    castDistance: 50,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "tropics", mapX: 0.32, mapY: 0.7,
+    spawns: [
+      { fishId: "parrotfish", weight: 26 },
+      { fishId: "red_snapper", weight: 20 },
+      { fishId: "grouper", weight: 16 },
+      { fishId: "barracuda", weight: 14 },
+      { fishId: "trevally", weight: 12 },
+      { fishId: "permit", weight: 8 },
+      { fishId: "napoleon", weight: 4 }
+    ]
+  },
+  {
+    id: "marlin_ridge",
+    boat: 5,
+    name: { ru: "Марлиновая гряда", en: "Marlin Ridge" },
+    description: {
+      ru: "Подводный хребет на границе синей воды. Здесь проходят марлины, ваху и тунцы.",
+      en: "An undersea ridge at the edge of the blue water. Marlin, wahoo and tuna pass through here."
+    },
+    minLevel: 80,
+    econLevel: 88,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "tropics", mapX: 0.64, mapY: 0.54,
+    spawns: [
+      { fishId: "wahoo", weight: 24 },
+      { fishId: "yellowfin", weight: 22 },
+      { fishId: "mahi", weight: 18 },
+      { fishId: "striped_marlin", weight: 16 },
+      { fishId: "tuna", weight: 10 },
+      { fishId: "roosterfish", weight: 6 },
+      { fishId: "marlin", weight: 4 }
+    ]
+  },
+  {
+    id: "galleon_reef",
+    boat: 5,
+    name: { ru: "Риф затонувшего галеона", en: "Sunken Galleon Reef" },
+    description: {
+      ru: "Мачты старого галеона торчат из воды над рифом. В трюмах стоит опах и ходит рыба-меч.",
+      en: "The masts of an old galleon rise from the water above the reef. Opah hold in its holds and swordfish patrol."
+    },
+    minLevel: 84,
+    econLevel: 92,
+    reserve: false,
+    castDistance: 55,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "tropics", mapX: 0.36, mapY: 0.38,
+    spawns: [
+      { fishId: "grouper", weight: 22 },
+      { fishId: "trevally", weight: 20 },
+      { fishId: "roosterfish", weight: 18 },
+      { fishId: "tarpon", weight: 14 },
+      { fishId: "napoleon", weight: 10 },
+      { fishId: "opah", weight: 8 },
+      { fishId: "swordfish", weight: 8 }
+    ]
+  },
+  {
+    id: "sailfish_isle",
+    boat: 5,
+    name: { ru: "Остров парусников", en: "Sailfish Isle" },
+    description: {
+      ru: "Крайний остров архипелага. Парусники гоняют стаи у самой поверхности, а в глубине ходит чёрный марлин.",
+      en: "The last island of the archipelago. Sailfish chase bait at the surface and the black marlin hunts in the deep."
+    },
+    minLevel: 88,
+    econLevel: 96,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "tropics", mapX: 0.44, mapY: 0.2,
+    spawns: [
+      { fishId: "sailfish", weight: 26 },
+      { fishId: "wahoo", weight: 20 },
+      { fishId: "yellowfin", weight: 18 },
+      { fishId: "striped_marlin", weight: 16 },
+      { fishId: "roosterfish", weight: 10 },
+      { fishId: "marlin", weight: 6 },
+      { fishId: "black_marlin", weight: 4 }
+    ]
+  },
+  {
+    id: "turtle_island",
+    free: true,
+    pearlFee: 54,
+    name: { ru: "Остров-черепаха", en: "Turtle Island" },
+    description: {
+      ru: "Древняя черепаха размером с остров дремлет посреди моря, а на её панцире выросла целая деревня. Путёвка за жемчуг.",
+      en: "An ancient turtle the size of an island sleeps in the open sea with a whole village grown on its shell. The permit costs pearls."
+    },
+    minLevel: 78,
+    econLevel: 90,
+    reserve: false,
+    castDistance: 45,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "tropics", mapX: 0.7, mapY: 0.34,
+    spawns: [
+      { fishId: "permit", weight: 20 },
+      { fishId: "trevally", weight: 18 },
+      { fishId: "roosterfish", weight: 16 },
+      { fishId: "tarpon", weight: 14 },
+      { fishId: "sailfish", weight: 12 },
+      { fishId: "napoleon", weight: 10 },
+      { fishId: "striped_marlin", weight: 6 },
+      { fishId: "opah", weight: 4 }
+    ]
   }
 ];
 
@@ -994,7 +1146,7 @@ export const REGIONS: Region[] = [
   { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.455, worldY: 0.38, tint: "#4f97b6" },
   { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, tint: "#3f8a4e" },
   { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, tint: "#2a5f8a" },
-  { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, soon: [70, 88], tint: "#e0b45a" },
+  { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, tint: "#e0b45a" },
   { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, soon: [22, 90], tint: "#bfe0f2" },
   { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, soon: [45, 86], tint: "#7a8a52" },
   { id: "worldsend", name: { ru: "Край света", en: "World's End" }, worldX: 0.915, worldY: 0.7, soon: [90, 100], tint: "#5a4a6a" }

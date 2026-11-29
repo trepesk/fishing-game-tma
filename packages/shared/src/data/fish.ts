@@ -93,6 +93,18 @@ export const FISH: Fish[] = [
   { id: "mako", name: { ru: "Акула-мако", en: "Mako shark" }, minKg: 30, maxKg: 350, power: 0.95, rarity: 5 },
   { id: "hammerhead", name: { ru: "Акула-молот", en: "Hammerhead shark" }, minKg: 40, maxKg: 380, power: 0.9, rarity: 5 },
   { id: "tiger_shark", name: { ru: "Тигровая акула", en: "Tiger shark" }, minKg: 60, maxKg: 600, power: 0.95, rarity: 5 },
+  // Тропики
+  { id: "snook", name: { ru: "Снук", en: "Snook" }, minKg: 1, maxKg: 20, power: 0.7, rarity: 2 },
+  { id: "parrotfish", name: { ru: "Рыба-попугай", en: "Parrotfish" }, minKg: 1, maxKg: 15, power: 0.5, rarity: 2 },
+  { id: "bonefish", name: { ru: "Альбула", en: "Bonefish" }, minKg: 1, maxKg: 8, power: 0.8, rarity: 3 },
+  { id: "permit", name: { ru: "Трахинот", en: "Permit" }, minKg: 2, maxKg: 25, power: 0.8, rarity: 3 },
+  { id: "roosterfish", name: { ru: "Рыба-петух", en: "Roosterfish" }, minKg: 5, maxKg: 45, power: 0.85, rarity: 4 },
+  { id: "tarpon", name: { ru: "Тарпон", en: "Tarpon" }, minKg: 10, maxKg: 120, power: 0.9, rarity: 4 },
+  { id: "sailfish", name: { ru: "Парусник", en: "Sailfish" }, minKg: 20, maxKg: 100, power: 0.95, rarity: 4 },
+  { id: "striped_marlin", name: { ru: "Полосатый марлин", en: "Striped marlin" }, minKg: 30, maxKg: 200, power: 0.9, rarity: 4 },
+  { id: "napoleon", name: { ru: "Рыба-наполеон", en: "Napoleon wrasse" }, minKg: 10, maxKg: 150, power: 0.8, rarity: 5 },
+  { id: "opah", name: { ru: "Опах", en: "Opah" }, minKg: 20, maxKg: 200, power: 0.7, rarity: 5 },
+  { id: "black_marlin", name: { ru: "Чёрный марлин", en: "Black marlin" }, minKg: 80, maxKg: 700, power: 0.97, rarity: 5 },
   { id: "tuna", name: { ru: "Синий тунец", en: "Bluefin tuna" }, minKg: 25, maxKg: 320, power: 0.9, rarity: 4 },
   { id: "swordfish", name: { ru: "Меч-рыба", en: "Swordfish" }, minKg: 40, maxKg: 450, power: 0.9, rarity: 5 },
   { id: "marlin", name: { ru: "Голубой марлин", en: "Blue marlin" }, minKg: 60, maxKg: 750, power: 0.95, rarity: 5 }
