@@ -1,108 +1,163 @@
+import { useState } from "react";
 import { BUILD, BUILDINGS, BUILDING_BY_ID, MATERIAL_BY_ID, REGIONS, buildingIncome, buildingLevelReq, shiftDone, upgradeCost, type Building, type MsgKey } from "@bite/shared";
-import { api } from "../api";
+import { api, type GameState } from "../api";
 import type { ScreenProps } from "../App";
 import { MatIcon } from "../components/MatIcon";
 
-/** Экран построек: свои постройки со сменой и накопленным жемчугом, ниже то, что можно построить */
-export function BuildScreen({ state, t, run }: ScreenProps) {
-  const { lang, level, pearls, coins } = state.player;
+type Row = GameState["buildings"]["list"][number];
+
+/**
+ * Экран построек. Сверху: сколько накопилось и кнопка «Забрать».
+ * Карточка своей постройки отвечает на два вопроса: сколько она приносит и что сделать сегодня (смена).
+ * Улучшение спрятано в раскрывающуюся панель, чтобы не мешать.
+ */
+export function BuildScreen(props: ScreenProps) {
+  const { state, t, run } = props;
+  const { lang } = state.player;
   const bs = state.buildings;
-  const num = (n: number) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
-  const region = (id: string) => REGIONS.find((r) => r.id === id)?.name[lang] ?? "";
+  const num = useNum(lang);
   const pending = bs.list.reduce((s, b) => s + b.pending, 0);
   const owned = (id: string) => bs.list.filter((b) => b.buildingId === id).length;
-  const wallet = (b: Building) => (b.currency === "pearls" ? pearls : coins);
-  const price = (b: Building, n: number) => <span className={b.currency === "pearls" ? "pearl-price" : "coin-price"}>{num(n)}</span>;
-  const shiftText = (b: Building) => {
-    const have = bs.today[b.shift.kind];
-    return `${t(`shift_${b.shift.kind}` as MsgKey)} ${num(Math.min(have, b.shift.n))}/${b.shift.n}`;
-  };
   const catalog = BUILDINGS.filter((b) => owned(b.id) < b.limit);
-  const closed = !bs.open.pearls;
   return (
     <div className="list build">
       <section className="build-head">
+        <div className="build-pending">
+          <small>{t("buildPending")}</small>
+          <b className="b-pearl">{num(Math.floor(pending * 10) / 10)}</b>
+        </div>
         <div className="build-k" title={t("buildKTip")}>
           <small>{t("buildK")}</small>
           <b className={bs.k < 1 ? "low" : ""}>{Math.round(bs.k * 100)}%</b>
-        </div>
-        <div className="build-pending">
-          <small>{t("buildPending")}</small>
-          <b className="pearl-price">{num(Math.floor(pending * 10) / 10)}</b>
         </div>
         <button className="mini pearl" disabled={pending < 1} onClick={() => run(() => api.collect())}>{t("buildCollect")}</button>
       </section>
       <p className="tip">{t("buildTip")}</p>
 
-      {bs.list.length > 0 && <h3 className="sect">{t("buildMine")}</h3>}
       {bs.list.length > 0 && (
-        <section>
-          {bs.list.map((row) => {
-            const b = BUILDING_BY_ID[row.buildingId];
-            if (!b) return null;
-            const done = shiftDone(b, bs.today);
-            const next = row.level + 1;
-            const maxed = row.level >= BUILD.maxLevel;
-            const cost = maxed ? null : upgradeCost(b, next);
-            const req = maxed ? 0 : buildingLevelReq(b, next);
-            const matsOk = !!cost && Object.entries(cost.needs).every(([m, n]) => (state.inventory[m] ?? 0) >= n);
-            const can = !!cost && level >= req && matsOk && wallet(b) >= cost.price;
-            return (
-              <div className="row building mine" key={row.id}>
-                <BuildingArt b={b} level={row.level} />
-                <span className="grow">
-                  <b>{b.name[lang]} <em>{t("buildLvl")} {row.level}</em></b>
-                  <small>+{num(buildingIncome(b, row.level))} {t("buildPerDay")} · {t("buildPending")} {num(row.pending)}</small>
-                  <small className={`shift ${done ? "done" : ""}`}>
-                    <i style={{ width: `${Math.min(100, (bs.today[b.shift.kind] / b.shift.n) * 100)}%` }} />
-                    <span>{done ? `✓ ${t("buildShiftDone")}` : shiftText(b)}</span>
-                  </small>
-                  {cost && (
-                    <small className="needs">
-                      {Object.entries(cost.needs).map(([m, n]) => (
-                        <span key={m} className={(state.inventory[m] ?? 0) >= n ? "have" : "miss"}><MatIcon id={m} size={14} />{MATERIAL_BY_ID[m]?.name[lang]} {state.inventory[m] ?? 0}/{n}</span>
-                      ))}
-                    </small>
-                  )}
-                </span>
-                <span className="acts">
-                  {maxed
-                    ? <span className="tagon">{t("buildMaxed")}</span>
-                    : level < req
-                    ? <span className="lock">{t("buildFromLevel")} {req}</span>
-                    : <button className="mini" disabled={!can} onClick={() => run(() => api.upgradeBuilding(row.id))}>{t("buildUpgrade")} {price(b, cost!.price)}</button>}
-                </span>
-              </div>
-            );
-          })}
-        </section>
+        <>
+          <h3 className="sect">{t("buildMine")}</h3>
+          <section className="bcards">
+            {bs.list.map((row) => <MyBuilding key={row.id} row={row} {...props} />)}
+          </section>
+        </>
       )}
 
       <h3 className="sect">{t("buildCatalog")}</h3>
-      {closed && <p className="tip warn">{t("buildClosed")}</p>}
-      <section>
-        {catalog.map((b) => {
-          const locked = level < b.minLevel;
-          const open = bs.open[b.currency];
-          return (
-            <div className={`row building ${locked ? "misfit" : ""}`} key={b.id}>
-              <BuildingArt b={b} level={1} />
-              <span className="grow">
-                <b>{b.name[lang]}</b>
-                <small>{b.about[lang]}</small>
-                <small>{region(b.regionId)} · +{num(b.income)} {t("buildPerDay")}{b.currency === "pearls" ? ` · ${t("buildPayback")} ${Math.round(b.price / b.income)} ${t("buildDays")}` : ""}</small>
-                <small>{t(`shift_${b.shift.kind}` as MsgKey)}: {b.shift.n} · {t("buildLimit")} {b.limit}{owned(b.id) ? `, ${t("buildOwned")} ${owned(b.id)}` : ""}</small>
-              </span>
-              <span className="acts">
-                {locked
-                  ? <span className="lock">{t("buildFromLevel")} {b.minLevel}</span>
-                  : <button className={`mini ${b.currency === "pearls" ? "pearl" : ""}`} disabled={!open || wallet(b) < b.price} onClick={() => run(() => api.build(b.id))}>{t("buildBuy")} {price(b, b.price)}</button>}
-              </span>
-            </div>
-          );
-        })}
+      {!bs.open.pearls && <p className="tip warn">{t("buildClosed")}</p>}
+      <section className="bcards">
+        {catalog.map((b) => <NewBuilding key={b.id} b={b} have={owned(b.id)} {...props} />)}
       </section>
     </div>
+  );
+}
+
+function useNum(lang: "ru" | "en") {
+  return (n: number) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 1 });
+}
+
+function Price({ b, n, lang }: { b: Building; n: number; lang: "ru" | "en" }) {
+  return <span className={b.currency === "pearls" ? "b-pearl" : "b-coin"}>{useNum(lang)(n)}</span>;
+}
+
+/** Смена на сегодня: полоска прогресса и что именно наловить */
+function Shift({ b, today, t, lang }: { b: Building; today: GameState["buildings"]["today"]; t: ScreenProps["t"]; lang: "ru" | "en" }) {
+  const num = useNum(lang);
+  const have = today[b.shift.kind];
+  const done = shiftDone(b, today);
+  return (
+    <div className={`bshift ${done ? "done" : ""}`}>
+      <i style={{ width: `${Math.min(100, (have / b.shift.n) * 100)}%` }} />
+      <span>{done ? `✓ ${t("buildShiftDone")}` : `${t("buildShiftToday")}: ${t(`shift_${b.shift.kind}` as MsgKey).toLowerCase()} ${num(Math.min(have, b.shift.n))} / ${b.shift.n}`}</span>
+    </div>
+  );
+}
+
+function MyBuilding({ row, state, t, run }: ScreenProps & { row: Row }) {
+  const [open, setOpen] = useState(false);
+  const { lang, level, pearls, coins } = state.player;
+  const num = useNum(lang);
+  const b = BUILDING_BY_ID[row.buildingId];
+  if (!b) return null;
+  const income = buildingIncome(b, row.level);
+  const maxed = row.level >= BUILD.maxLevel;
+  const next = row.level + 1;
+  const cost = maxed ? null : upgradeCost(b, next);
+  const req = maxed ? 0 : buildingLevelReq(b, next);
+  const wallet = b.currency === "pearls" ? pearls : coins;
+  const missing = cost ? Object.entries(cost.needs).filter(([m, n]) => (state.inventory[m] ?? 0) < n) : [];
+  const can = !!cost && level >= req && !missing.length && wallet >= cost.price;
+  return (
+    <article className="bcard">
+      <div className="bcard-top">
+        <BuildingArt b={b} level={row.level} />
+        <div className="bcard-name">
+          <b>{b.name[lang]}</b>
+          <small>{t("buildLvl")} {row.level} / {BUILD.maxLevel}</small>
+        </div>
+        <div className="bcard-income">
+          <b className="b-pearl">+{num(income)}</b>
+          <small>{t("buildPerDay")}</small>
+        </div>
+      </div>
+      <Shift b={b} today={state.buildings.today} t={t} lang={lang} />
+      {!maxed && (
+        <button className={`bcard-more ${open ? "on" : ""}`} onClick={() => setOpen(!open)}>
+          {t("buildUpgrade")} {t("buildLvl")} {next}: +{num(buildingIncome(b, next))} {t("buildPerDay")}
+          <span className="chev">{open ? "▴" : "▾"}</span>
+        </button>
+      )}
+      {maxed && <div className="bcard-maxed">{t("buildMaxed")}</div>}
+      {open && cost && (
+        <div className="bcard-up">
+          <small>{t("buildNeed")}</small>
+          <div className="bneeds">
+            <span className={wallet >= cost.price ? "have" : "miss"}><Price b={b} n={cost.price} lang={lang} /></span>
+            {Object.entries(cost.needs).map(([m, n]) => (
+              <span key={m} className={(state.inventory[m] ?? 0) >= n ? "have" : "miss"}>
+                <MatIcon id={m} size={16} />{MATERIAL_BY_ID[m]?.name[lang]} {state.inventory[m] ?? 0}/{n}
+              </span>
+            ))}
+            <span className={level >= req ? "have" : "miss"}>{t("buildFromLevel")} {req}</span>
+          </div>
+          <button className="mini wide" disabled={!can} onClick={() => run(() => api.upgradeBuilding(row.id))}>{t("buildUpgrade")}</button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function NewBuilding({ b, have, state, t, run }: ScreenProps & { b: Building; have: number }) {
+  const { lang, level, pearls, coins } = state.player;
+  const num = useNum(lang);
+  const locked = level < b.minLevel;
+  const wallet = b.currency === "pearls" ? pearls : coins;
+  const open = state.buildings.open[b.currency];
+  const region = REGIONS.find((r) => r.id === b.regionId)?.name[lang] ?? "";
+  return (
+    <article className={`bcard ${locked ? "misfit" : ""}`}>
+      <div className="bcard-top">
+        <BuildingArt b={b} level={1} />
+        <div className="bcard-name">
+          <b>{b.name[lang]}</b>
+          <small>{region}{have ? ` · ${t("buildOwned")} ${have}/${b.limit}` : b.limit > 1 ? ` · ${t("buildLimit")} ${b.limit}` : ""}</small>
+        </div>
+        <div className="bcard-income">
+          <b className="b-pearl">+{num(b.income)}</b>
+          <small>{t("buildPerDay")}</small>
+        </div>
+      </div>
+      <p className="bcard-about">{b.about[lang]}</p>
+      <ul className="bfacts">
+        <li><span>{t("buildShiftEveryDay")}</span><b>{t(`shift_${b.shift.kind}` as MsgKey).toLowerCase()} {b.shift.n}</b></li>
+        {b.currency === "pearls" && <li><span>{t("buildPayback")}</span><b>~{Math.round(b.price / b.income)} {t("buildDays")}</b></li>}
+      </ul>
+      {locked
+        ? <div className="bcard-lock">{t("buildFromLevel")} {b.minLevel}</div>
+        : <button className={`mini wide ${b.currency === "pearls" ? "pearl" : ""}`} disabled={!open || wallet < b.price} onClick={() => run(() => api.build(b.id))}>
+            {t("buildBuy")} <Price b={b} n={b.price} lang={lang} />
+          </button>}
+    </article>
   );
 }
 
