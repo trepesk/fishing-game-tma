@@ -19,8 +19,8 @@ function zoneColor(pct: number): string {
   return `rgb(${c0.map((v, j) => Math.round(v + (c1[j]! - v) * k)).join(",")})`;
 }
 
-export function Gauge({ tension, distance, unit, label, low }: {
-  tension: number; distance: number; unit: string; label: string; low?: boolean;
+export function Gauge({ tension, distance, unit, label, low, landAt, landLabel }: {
+  tension: number; distance: number; unit: string; label: string; low?: boolean; landAt?: number; landLabel?: string;
 }) {
   const pct = Math.min(100, Math.max(0, tension * 100));
   const state = pct >= 100 - EDGE || pct <= EDGE ? "hot" : pct >= 100 - EDGE * 2 || pct <= EDGE * 2 ? "warn" : "ok";
@@ -28,7 +28,7 @@ export function Gauge({ tension, distance, unit, label, low }: {
   return (
     <div className={`gauge ${state} ${low ? "low" : ""}`} style={style} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
       <div className="g-track"><i className="g-knob" /></div>
-      <b className="g-read">{distance.toFixed(1)} {unit}</b>
+      <b className="g-read">{distance.toFixed(1)} {unit}{landAt ? <small>{landLabel} {landAt} {unit}</small> : null}</b>
     </div>
   );
 }

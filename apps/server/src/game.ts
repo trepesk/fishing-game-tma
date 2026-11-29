@@ -304,11 +304,14 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   // В турнире на место ловли всех привозит организатор, своя лодка не нужна
   if (!tour && loc.boat && (await playerBoatClass(db, id)) < loc.boat) throw new GameError("boat_required");
   const kit = tour?.rules.gear === "kit" ? tour.rules.kit! : null;
-  const loadout = kit ?? p.loadout;
+  const loadout: Loadout = kit ?? { ...p.loadout };
+  const inv = await inventoryOf(db, id);
+  // Подхват необязателен: в турнире он не участвует (условия у всех равные), в заповеднике жемчужный не работает
+  const landing = loadout.landing ? GEAR_BY_ID[loadout.landing] : undefined;
+  if (!landing || landing.slot !== "landing" || tour || !inv[landing.id] || (loc.reserve && landing.premium)) delete loadout.landing;
   const gear = resolveLoadout(loadout);
   const problem = tackleProblem(gear.rod, gear.bait, loc, gear.reel);
   if (problem) throw new GameError(problem);
-  const inv = await inventoryOf(db, id);
   let baitLeft: number | null = null;
   if (!kit) {
     const used = activeSlots(loadout);
