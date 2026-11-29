@@ -6,6 +6,8 @@ import {
   activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isStackable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   KARMA, clampKarma, karmaForRelease, karmaNow, luckPct,
   SNACK_BY_ID, TONUS, clampTonus, snackPrice, snackRestore, tonusDrain, tonusMax, tonusNow,
+  RECIPE_BY_ID, butcherYield, canCraft, ordersFor, rollFind,
+  VALUABLE_BY_ID, TREASURE, artifactPrice, rollTreasure, ticketTarget,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -92,6 +94,7 @@ export async function getState(db: Db, id: number) {
   const rented = await rentedBoats(db, id);
   const chum = await activeChum(db, id);
   const level = levelFromXp(p.xp);
+  const orders = await ordersOf(db, id, level);
   return {
     player: {
       id: p.id, firstName: p.first_name, lang: p.lang, coins: p.coins, pearls: p.pearls,
@@ -100,8 +103,124 @@ export async function getState(db: Db, id: number) {
       tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level),
       karma: Math.round(currentKarma(p) * 10) / 10, karmaMax: KARMA.max
     },
-    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum
+    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders
   };
+}
+
+/** Положить в рюкзак: снасть, еду или материал */
+async function addItem(db: Db, id: number, itemId: string, qty: number): Promise<void> {
+  await db.query(
+    `INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3)
+     ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = inventory.qty + EXCLUDED.qty`,
+    [id, itemId, qty]
+  );
+}
+
+/** Доска заказов на сегодня. Уровень доски фиксируется при первом просмотре за день. */
+async function boardOf(db: Db, id: number, level: number) {
+  const row = (await db.query(
+    `WITH ins AS (
+       INSERT INTO order_boards (player_id, day, level) VALUES ($1, CURRENT_DATE, $2) ON CONFLICT DO NOTHING RETURNING level
+     )
+     SELECT COALESCE((SELECT level FROM ins), (SELECT level FROM order_boards WHERE player_id = $1 AND day = CURRENT_DATE)) AS level,
+            (CURRENT_DATE - DATE '2026-01-01')::int AS day`,
+    [id, level]
+  )).rows[0];
+  return ordersFor(id, Number(row.day), Number(row.level));
+}
+
+async function ordersOf(db: Db, id: number, level: number) {
+  const board = await boardOf(db, id, level);
+  const done = new Set((await db.query("SELECT idx FROM order_claims WHERE player_id = $1 AND day = CURRENT_DATE", [id])).rows.map((r) => Number(r.idx)));
+  return board.map((o) => ({ ...o, done: done.has(o.idx) }));
+}
+
+/** Сдать рыбу из садка в заказ: нужное число рыб нужного вида не легче заказанного веса */
+export async function deliverOrder(db: Db, id: number, idx: unknown, catchIds: unknown) {
+  if (!Number.isSafeInteger(idx)) throw new GameError("bad_order");
+  if (!(Array.isArray(catchIds) && catchIds.length > 0 && catchIds.length <= 10 && catchIds.every((x) => Number.isSafeInteger(x)))) throw new GameError("bad_ids");
+  const p = await lockPlayer(db, id);
+  const order = (await ordersOf(db, id, levelFromXp(p.xp))).find((o) => o.idx === idx);
+  if (!order) throw new GameError("bad_order");
+  if (order.done) throw new GameError("order_done");
+  const ids = [...new Set(catchIds as number[])];
+  if (ids.length !== order.qty) throw new GameError("order_fish");
+  const rows = (await db.query(
+    "SELECT id, fish_id, weight_kg FROM catches WHERE player_id = $1 AND sold_at IS NULL AND id = ANY($2::bigint[]) FOR UPDATE",
+    [id, ids]
+  )).rows;
+  if (rows.length !== ids.length || rows.some((r) => r.fish_id !== order.fishId || Number(r.weight_kg) < order.minKg)) throw new GameError("order_fish");
+  await db.query("UPDATE catches SET sold_at = now(), sold_price = 0, fate = 'order' WHERE id = ANY($1::bigint[])", [ids]);
+  await db.query("INSERT INTO order_claims (player_id, day, idx, coins) VALUES ($1, CURRENT_DATE, $2, $3)", [id, idx, order.coins]);
+  await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, order.coins]);
+  await addItem(db, id, order.material, 1);
+  return { coins: order.coins, material: order.material };
+}
+
+/** Разделать рыбу из садка на материалы вместо продажи */
+export async function butcher(db: Db, id: number, catchId: unknown) {
+  if (!Number.isSafeInteger(catchId)) throw new GameError("bad_ids");
+  await lockPlayer(db, id);
+  const r = (await db.query(
+    "UPDATE catches SET sold_at = now(), sold_price = 0, fate = 'butchered' WHERE id = $1 AND player_id = $2 AND sold_at IS NULL RETURNING fish_id, weight_kg",
+    [catchId, id]
+  )).rows[0];
+  if (!r) throw new GameError("bad_ids");
+  const got = butcherYield(FISH_BY_ID[r.fish_id as string]!, Number(r.weight_kg));
+  for (const [mat, n] of Object.entries(got)) await addItem(db, id, mat, n);
+  return { materials: got };
+}
+
+/** Мастерская: материалы и немного монет за работу превращаются в прикормку или еду */
+export async function craft(db: Db, id: number, recipeId: unknown) {
+  const r = typeof recipeId === "string" ? RECIPE_BY_ID[recipeId] : undefined;
+  if (!r) throw new GameError("bad_recipe");
+  const p = await lockPlayer(db, id);
+  if (levelFromXp(p.xp) < r.minLevel) throw new GameError("level_too_low");
+  if (!canCraft(r, await inventoryOf(db, id))) throw new GameError("not_enough_materials");
+  if (p.coins < r.coins) throw new GameError("not_enough_coins");
+  for (const [mat, n] of Object.entries(r.needs)) {
+    await db.query("UPDATE inventory SET qty = qty - $3 WHERE player_id = $1 AND gear_id = $2", [id, mat, n]);
+  }
+  if (r.coins) await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, r.coins]);
+  await addItem(db, id, r.out, r.qty);
+  return { out: r.out, qty: r.qty };
+}
+
+/** Снять один предмет из рюкзака; ошибка, если его нет */
+async function takeItem(db: Db, id: number, itemId: string): Promise<void> {
+  const r = await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2 AND qty > 0", [id, itemId]);
+  if (!r.rowCount) throw new GameError("no_item");
+}
+
+/** Продать артефакт скупщику */
+export async function sellArtifact(db: Db, id: number, itemId: unknown) {
+  const price = typeof itemId === "string" ? artifactPrice(itemId) : 0;
+  if (!price) throw new GameError("bad_item");
+  await lockPlayer(db, id);
+  await takeItem(db, id, itemId as string);
+  await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, price]);
+  return { coins: price };
+}
+
+/** Открыть пропуск из находки: закрытое место края (или все, если пропуск там общий) на несколько часов */
+export async function useTicket(db: Db, id: number, itemId: unknown) {
+  const v = typeof itemId === "string" ? VALUABLE_BY_ID[itemId] : undefined;
+  const loc = v?.kind === "ticket" ? ticketTarget(v.regionId) : undefined;
+  if (!loc) throw new GameError("bad_item");
+  await lockPlayer(db, id);
+  await takeItem(db, id, v!.id);
+  const ids = passGroup(loc).map((l) => l.id);
+  await db.query(
+    `WITH base AS (
+       SELECT GREATEST(now(), COALESCE(MAX(expires_at), now())) AS t FROM pearl_passes WHERE player_id = $1 AND location_id = ANY($2::text[])
+     )
+     INSERT INTO pearl_passes (player_id, location_id, expires_at)
+     SELECT $1, l, (SELECT t FROM base) + make_interval(hours => $3) FROM unnest($2::text[]) AS l
+     ON CONFLICT (player_id, location_id) DO UPDATE SET expires_at = EXCLUDED.expires_at`,
+    [id, ids, TREASURE.ticketHours]
+  );
+  return { locationId: loc.id };
 }
 
 /** Прикормка, которая действует у игрока прямо сейчас */
@@ -326,7 +445,8 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   if (typeof gearId === "string" && BOAT_BY_ID[gearId]) return buyBoat(db, id, gearId);
   if (typeof gearId === "string" && SNACK_BY_ID[gearId]) return buySnack(db, id, gearId);
   const g = typeof gearId === "string" ? GEAR_BY_ID[gearId] : undefined;
-  if (!g) throw new GameError("bad_gear");
+  // Прикормка мастера делается только в мастерской
+  if (!g || (g.slot === "chum" && g.craftOnly)) throw new GameError("bad_gear");
   const p = await lockPlayer(db, id);
   if (levelFromXp(p.xp) < g.minLevel) throw new GameError("level_too_low");
   const inv = await inventoryOf(db, id);
@@ -603,9 +723,18 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   // Цена, за которую рыбу можно продать прямо сейчас, с учётом уже проданных сегодня
   const price = released ? 0 : sellPrice(fish, roll.weightKg, loc.id, (await soldTodayBySpecies(db, id))[fish.id] ?? 0);
   await db.query("UPDATE players SET xp = xp + $2 WHERE id = $1", [id, xp]);
+  // Находка: иногда вместе с рыбой попадается материал региона. С выданным турниром комплектом не бывает.
+  const found = released ? null : rollFind(loc.regionId, fish, randomInt(0, 1_000_000) / 1_000_000, randomInt(0, 1_000_000) / 1_000_000);
+  if (found) await addItem(db, id, found, 1);
+  // Редкая находка: мешочек монет или жемчуга, артефакт или пропуск. Тоже не с турнирным комплектом.
+  const treasure = released ? null
+    : rollTreasure(loc.regionId, fish, sellPrice(fish, roll.weightKg, loc.id, 0), randomInt(0, 1_000_000) / 1_000_000, randomInt(0, 1_000_000) / 1_000_000);
+  if (treasure?.kind === "coins") await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, treasure.n]);
+  if (treasure?.kind === "pearls") await db.query("UPDATE players SET pearls = pearls + $2 WHERE id = $1", [id, treasure.n]);
+  if (treasure?.kind === "item") await addItem(db, id, treasure.id, 1);
   return {
     outcome: "landed" as const, fishId: fish.id, weightKg: roll.weightKg, xp,
-    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament, catchId, price
+    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament, catchId, price, found, treasure
   };
 }
 
