@@ -191,3 +191,55 @@
 /* Картинка пропуска стоит справа в шапке карточки */
 .pass-card header { position: relative; padding-right: 64px; min-height: 76px; align-content: center; }
 .pass-card .pass-art { position: absolute; right: 0; top: 50%; transform: translateY(-50%); height: 84px; width: auto; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .25)); }
+
+/* ---------- Профиль в шапке: круглая кнопка слева ---------- */
+.top .me { flex: none; width: 32px; height: 32px; margin-left: -4px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: inherit; transition: background .15s, color .15s; }
+.top .me svg { width: 20px; height: 20px; }
+.top .me.on { background: #fff; color: #0b1620; }
+[data-ui] .app:not([data-tab="fish"]) .top .me { background: var(--pill-bg); color: var(--bar-ink); box-shadow: inset 0 0 0 1px var(--m-sep); }
+[data-ui] .app:not([data-tab="fish"]) .top .me.on { background: var(--tab-on-bg); color: var(--tab-on-ink); box-shadow: inset 0 0 0 1.5px var(--tab-on-ink); }
+
+/* ---------- Главная кнопка «Рыбалка» в центре нижней панели ---------- */
+.app { --main-a: #3d9bff; --main-b: #1d6ff2; --main-glow: rgba(29, 111, 242, .45); }
+[data-ui="dark"] .app { --main-a: #5aa9ff; --main-b: #2f80ff; --main-glow: rgba(47, 128, 255, .5); }
+.tabs button.main { font-weight: 700; }
+
+/* А: круглая кнопка приподнята над панелью */
+.app[data-nav="a"] .tabs { overflow: visible; }
+.app[data-nav="a"] .tabs button.main, .app[data-nav="a"] .tabs button.main.on { background: none; box-shadow: none; overflow: visible; color: inherit; }
+.app[data-nav="a"] .tabs button.main .ico { width: 60px; height: 60px; margin: -28px 0 -2px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .35), transparent 55%), linear-gradient(160deg, var(--main-a), var(--main-b));
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .18), 0 8px 20px var(--main-glow); transition: transform .15s, box-shadow .15s; }
+.app[data-nav="a"] .tabs button.main .ico svg { width: 30px; height: 30px; }
+.app[data-nav="a"] .tabs button.main.on .ico { box-shadow: 0 0 0 4px rgba(255, 255, 255, .45), 0 10px 26px var(--main-glow); }
+.app[data-nav="a"] .tabs button.main:active .ico { transform: scale(.94); }
+[data-ui] .app[data-nav="a"]:not([data-tab="fish"]) .tabs button.main { color: var(--tab-ink); }
+[data-ui="light"] .app[data-nav="a"]:not([data-tab="fish"]) .tabs button.main .ico { box-shadow: 0 0 0 4px #fff, 0 8px 20px var(--main-glow); }
+[data-ui="dark"] .app[data-nav="a"]:not([data-tab="fish"]) .tabs button.main .ico { box-shadow: 0 0 0 4px #1a2430, 0 8px 20px var(--main-glow); }
+
+/* Б: широкая залитая капсула внутри панели */
+.app[data-nav="b"] .tabs { grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr; }
+.app[data-nav="b"] .tabs button.main, [data-ui] .app[data-nav="b"]:not([data-tab="fish"]) .tabs button.main { margin: 2px 2px; color: #fff; font-size: 12px;
+  background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .3), transparent 60%), linear-gradient(160deg, var(--main-a), var(--main-b)); box-shadow: 0 6px 16px var(--main-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.app[data-nav="b"] .tabs button.main .ico svg { width: 26px; height: 26px; }
+.app[data-nav="b"] .tabs button.main.on { box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 0 6px 18px var(--main-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
+[data-ui="light"] .app[data-nav="b"]:not([data-tab="fish"]) .tabs button.main { box-shadow: 0 6px 16px var(--main-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
+
+/* В: две капсулы по бокам, между ними отдельная большая круглая кнопка */
+.app[data-nav="c"] { --c-bg: var(--glass); --c-line: var(--glass-line); --c-shadow: none; }
+[data-ui] .app[data-nav="c"]:not([data-tab="fish"]) { --c-bg: var(--bar-bg); --c-line: var(--bar-line); --c-shadow: var(--bar-shadow); }
+.app[data-nav="c"] .tabs, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs { grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; background: none; border: 0; box-shadow: none; padding: 0; gap: 0; overflow: visible; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.app[data-nav="c"] .tabs button:not(.main) { position: relative; background: var(--c-bg); border: 1px solid var(--c-line); box-shadow: var(--c-shadow); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border-radius: 0; min-height: 58px; }
+.app[data-nav="c"] .tabs button:nth-child(1), .app[data-nav="c"] .tabs button:nth-child(4) { border-radius: 22px 0 0 22px; border-right: 0; }
+.app[data-nav="c"] .tabs button:nth-child(2), .app[data-nav="c"] .tabs button:nth-child(5) { border-radius: 0 22px 22px 0; border-left: 0; }
+.app[data-nav="c"] .tabs button:nth-child(1), .app[data-nav="c"] .tabs button:nth-child(2) { margin-right: 0; }
+.app[data-nav="c"] .tabs button:not(.main).on, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs button:not(.main).on { background: var(--c-bg); box-shadow: var(--c-shadow); }
+.app[data-nav="c"] .tabs button:not(.main).on::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: currentColor; }
+.app[data-nav="c"] .tabs button.main, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs button.main { justify-self: center; width: 68px; height: 68px; min-height: 0; padding: 0; border-radius: 50%; align-content: center; gap: 0; color: #fff; font-size: 10px;
+  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .35), transparent 55%), linear-gradient(160deg, var(--main-a), var(--main-b));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .35) inset, 0 10px 24px var(--main-glow); }
+.app[data-nav="c"] .tabs button.main .ico { height: 28px; }
+.app[data-nav="c"] .tabs button.main .ico svg { width: 28px; height: 28px; }
+.app[data-nav="c"] .tabs button.main.on { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 10px 26px var(--main-glow); }
+.app[data-nav="a"] { --dock-h: 92px; }
+.app[data-nav="c"] .tabs, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs { grid-template-columns: 1fr 1fr 84px 1fr 1fr; }
