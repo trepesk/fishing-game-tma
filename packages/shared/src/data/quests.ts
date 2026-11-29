@@ -305,15 +305,22 @@ add({ id: "zone_release", region: "zone", level: 30, title: T("Пусть мут
 
 const build = (id: string, region: string, level: number, ru: string, en: string, n: number, building?: string) =>
   add({ id: `build_${id}`, region, level, title: T(ru, en), goal: { kind: "build", n, feature: "buildings", ...(building ? { building } : {}) } });
-build("stall", "lakeland", 10, "Своя лавка", "A Stall of Your Own", 1, "stall");
-build("restaurant", "lakeland", 14, "Уха по-деревенски: первый ресторан", "Village Fish Soup: First Restaurant", 1, "restaurant");
-build("smokehouse", "bigriver", 24, "Коптильня у пристани", "Smokehouse by the Wharf", 1, "smokehouse");
-build("lodge", "highlands", 36, "Горный приют", "Mountain Lodge", 1, "lodge");
-build("seafood", "seaside", 45, "Ресторан на набережной", "Restaurant on the Promenade", 2, "restaurant");
-build("cannery", "jungle", 55, "Консервный заводик", "A Little Cannery", 1, "cannery");
-build("fleet", "deepsea", 65, "Сеть ресторанов", "A Restaurant Chain", 5);
-build("ice_bar", "winter", 50, "Ледяной бар", "The Ice Bar", 1, "ice_bar");
-build("sushi", "tropics", 80, "Суши-бар на пляже", "Beach Sushi Bar", 1, "sushi_bar");
+build("stall", "lakeland", 3, "Свой прилавок", "A Stall of Your Own", 1, "b_bait_stall");
+build("rowboats", "lakeland", 5, "Лодки напрокат", "Boats for Hire", 1, "b_rowboats");
+build("smokehouse", "lakeland", 8, "Дымок над прудом", "Smoke over the Pond", 1, "b_smokehouse");
+build("boat_station", "bigriver", 15, "Лодочная станция", "The Boat Station", 1, "b_boat_station");
+build("tackle_shop", "bigriver", 20, "Свой магазин снастей", "Your Own Tackle Shop", 1, "b_tackle_shop");
+build("warehouse", "bigriver", 25, "Купеческий склад", "The Merchant Warehouse", 1, "b_warehouse");
+build("inn", "highlands", 30, "Горный приют", "Mountain Lodge", 1, "b_inn");
+build("lighthouse", "seaside", 32, "Свой маяк", "A Lighthouse of Your Own", 1, "b_lighthouse");
+build("trawler", "seaside", 35, "Рыболовное судно", "The Trawler", 1, "b_trawler");
+build("restaurant", "winter", 40, "Рыбный ресторан", "The Fish Restaurant", 1, "b_restaurant");
+build("plantation", "jungle", 48, "Плантация у реки", "Riverside Plantation", 1, "b_plantation");
+build("cannery", "deepsea", 50, "Рыбзавод", "The Cannery", 1, "b_cannery");
+build("lab", "zone", 60, "Научная станция", "The Research Station", 1, "b_lab");
+build("resort", "tropics", 70, "Тропический курорт", "Tropical Resort", 1, "b_resort");
+build("observatory", "worldsend", 90, "Обсерватория на краю света", "Observatory at World's End", 1, "b_observatory");
+build("fleet", "deepsea", 65, "Деловой человек", "A Business Mind", 5);
 build("empire", "worldsend", 95, "Рыбная империя", "Fish Empire", 10);
 
 add({ id: "craft_butcher1", region: "lakeland", level: 6, title: T("Разделка улова", "Cleaning the Catch"), goal: { kind: "butcher", n: 10, feature: "crafting" } });

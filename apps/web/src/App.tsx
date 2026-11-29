@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { LOCATION_BY_ID, QUESTS, questTarget, questVisible, t as tr, type MsgKey } from "@bite/shared";
+import { LOCATION_BY_ID, t as tr, type MsgKey } from "@bite/shared";
 import { api, ApiError, type GameState, type TournamentInfo } from "./api";
 import { TournamentsScreen } from "./screens/TournamentsScreen";
 import { FishingScreen } from "./screens/FishingScreen";
@@ -94,8 +94,6 @@ export function App() {
 
   const props: ScreenProps = { state, setState, t, run };
   const p = state.player;
-  // Сколько заданий выполнено и ждут награды: число на кнопке заданий
-  const questsReady = QUESTS.filter((q) => questVisible(q, p.level) && !state.quests.claimed.includes(q.id) && (state.quests.progress[q.id] ?? 0) >= questTarget(q.goal)).length;
   const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired", chum_useless: "err_chum_useless", tonus_full: "tonusIsFull", no_tonus: "noTonus", quest_not_done: "err_quest_not_done", already_claimed: "err_already_claimed" };
 
   return (
@@ -103,9 +101,6 @@ export function App() {
       <header className="top">
         <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "fish" : "profile")} aria-label={t("tabProfile")}>
           <Icon name="profile" />
-        </button>
-        <button className={`me quests${tab === "quests" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "quests" ? "fish" : "quests")} aria-label={t("questsTitle")}>
-          <Icon name="quests" />{questsReady > 0 && <b className="badge">{questsReady}</b>}
         </button>
         <button className={`me build-btn${tab === "build" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "build" ? "fish" : "build")} aria-label={t("tabBuild")}>
           <Icon name="build" />
@@ -120,7 +115,7 @@ export function App() {
       </header>
 
       <main className="screen">
-        {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} toShop={() => { setShopTab("food"); setTab("shop"); }} mapGoal={mapGoal} clearMapGoal={() => setMapGoal(null)} />}
+        {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} toShop={() => { setShopTab("food"); setTab("shop"); }} mapGoal={mapGoal} clearMapGoal={() => setMapGoal(null)} onQuests={() => setTab("quests")} />}
         {tab === "quests" && <QuestsScreen {...props} onGo={(g) => { setTour(null); setMapGoal(g); setTab("fish"); }} />}
         {tab === "keepnet" && <KeepnetScreen {...props} />}
         {tab === "bag" && <BagScreen {...props} />}

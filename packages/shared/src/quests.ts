@@ -15,8 +15,8 @@ import type { RodKind, Text } from "./types";
 
 /** Системы игры, которых ещё нет: задания на них лежат в данных, но скрыты, пока система не включена */
 export type QuestFeature = "buildings" | "crafting" | "orders";
-/** Включённые системы. Когда появятся постройки (рестораны, коптильни...), добавить сюда "buildings". */
-export const QUEST_FEATURES: ReadonlySet<QuestFeature> = new Set<QuestFeature>(["crafting", "orders"]);
+/** Включённые системы: постройки, мастерская и доска заказов уже в игре */
+export const QUEST_FEATURES: ReadonlySet<QuestFeature> = new Set<QuestFeature>(["buildings", "crafting", "orders"]);
 
 /** Фильтр улова: какая рыба, где, какой редкости и веса, на какую снасть */
 export interface CatchFilter {
@@ -207,7 +207,7 @@ export const QUEST_ECON = {
    * Часы разных заданий перекрываются (одна рыба двигает сразу несколько заданий), поэтому награда растёт
    * медленнее часов. Бюджет: все задания до уровня дают около десятой части того, что игрок заработал ловлей.
    */
-  coinShare: 0.09,
+  coinShare: 0.085,
   coinPower: 0.6,
   /** Даже самое короткое задание стоит не меньше стольких часов дохода */
   minHours: 0.15,
@@ -349,7 +349,7 @@ export function questEffortHours(goal: QuestGoal, level: number): number {
     case "release": return goal.n / QUEST_ECON.catchesPerHour + 0.2;
     case "tournament": return goal.n * 0.75;
     case "repair": return goal.n * 0.5;
-    case "build": return goal.n * 3;
+    case "build": return goal.n * 0.75;
     case "craft": return goal.n * 0.5;
     case "butcher": return goal.n * 0.1;
     case "order": return goal.n * 0.3;

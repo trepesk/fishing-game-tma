@@ -7,7 +7,7 @@ import { chumLeft } from "./BagScreen";
 import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
-import type { MapGoal } from "./QuestsScreen";
+import { QuestChip, type MapGoal } from "./QuestsScreen";
 import { Gauge } from "../components/Gauge";
 import { BiteVignette, StrikeZone } from "../components/StrikeZone";
 import { RetrieveMeter } from "../components/RetrieveMeter";
@@ -35,9 +35,11 @@ interface Props extends ScreenProps {
   /** Задание прислало игрока на карту: открыть край и водоём */
   mapGoal?: MapGoal | null;
   clearMapGoal?: () => void;
+  /** Открыть задания: кнопка в колонке слева под турнирами */
+  onQuests?: () => void;
 }
 
-export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, mapGoal, clearMapGoal }: Props) {
+export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, mapGoal, clearMapGoal, onQuests }: Props) {
   const lang = state.player.lang;
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<Result | null>(null);
@@ -370,7 +372,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
         </div>
       )}
       {/* Идущие турниры колонкой слева: таймер до конца, по нажатию подробности. Во время ловли в зачёт не нужны */}
-      {!tour && <TourRail state={state} t={t} run={run} hidden={!idle || pickLoc || snacks || karmaOpen || chargePower != null} onFish={setTour} />}
+      {!tour && <TourRail state={state} t={t} run={run} hidden={!idle || pickLoc || snacks || karmaOpen || chargePower != null} onFish={setTour}
+        after={onQuests && <QuestChip state={state} t={t} onClick={onQuests} />} />}
       {karmaOpen && idle && <KarmaSheet state={state} t={t} onClose={() => setKarmaOpen(false)} />}
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 
