@@ -331,6 +331,32 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "merchant_wharf",
+    free: true,
+    pearlFee: 15,
+    name: { ru: "Купеческая пристань", en: "Merchant's Wharf" },
+    description: {
+      ru: "Частная пристань с резным теремом и прикормленными ямами. Стерлядь, сазан и судак. Путёвка за жемчуг.",
+      en: "A private wharf with a carved lodge and baited holes. Sterlet, wild carp and zander. The permit costs pearls."
+    },
+    minLevel: 22,
+    econLevel: 32,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "bigriver", mapX: 0.66, mapY: 0.77,
+    spawns: [
+      { fishId: "wild_carp", weight: 26 },
+      { fishId: "sterlet", weight: 22 },
+      { fishId: "volga_zander", weight: 18 },
+      { fishId: "bream", weight: 14 },
+      { fishId: "sabrefish", weight: 10 },
+      { fishId: "asp", weight: 8 },
+      { fishId: "sturgeon", weight: 2 }
+    ]
+  },
+  {
     id: "mountain_stream",
     name: { ru: "Горная речка", en: "Mountain Stream" },
     description: {

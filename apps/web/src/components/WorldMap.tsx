@@ -364,6 +364,9 @@ function BigRiverMap() {
           <ellipse cx="0" cy="2" rx="2.4" ry=".8" fill="#000" opacity=".14" /><circle cx="0" cy="0" r="2.2" fill="#5f8a4e" /><circle cx="-.7" cy="-.7" r="1.3" fill="#79a35e" />
         </g>
       ))}
+      {/* Купеческая пристань: терем и мостки на правом берегу */}
+      <path d="M66 108 L58 108" stroke="#5b4a2c" strokeWidth="2.4" strokeLinecap="round" /><path d="M66 108 L58 108" stroke="#c9a56a" strokeWidth="1.4" strokeLinecap="round" />
+      <g transform="translate(73 104)"><rect x="-3" y="-1" width="6" height="4" fill="#d9b77a" /><path d="M-3.8 -1 L0 -4.6 L3.8 -1Z" fill="#a8452f" /><rect x="-.8" y=".6" width="1.6" height="2.4" fill="#6b4a32" /></g>
       <rect width="100" height="140" fill="url(#rvig)" />
     </svg>
   );
