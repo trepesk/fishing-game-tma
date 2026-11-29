@@ -694,12 +694,13 @@ function DeepseaMap() {
       {/* Тунцовая банка: светлая подводная гора и стая */}
       <ellipse cx="33" cy="100" rx="13" ry="7.5" fill="#4fa7c4" opacity=".7" /><ellipse cx="33" cy="100" rx="8" ry="4.4" fill="#6fc0d6" opacity=".7" />
       {[[22, 96], [26, 104], [42, 97], [44, 103], [38, 107]].map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1.4 4 0 q-2 1.4 -4 0 M${x} ${y} l-1.2 -1 v2Z`} fill="#dbeef5" opacity=".8" />)}
-      {/* Платформа «Нептун» */}
-      <g transform="translate(38 74)">
-        <ellipse cx="0" cy="4.4" rx="6" ry="1.4" fill="#0f3a55" opacity=".4" />
-        <path d="M-3.4 0 V4.2 M3.4 0 V4.2 M0 0 V4.2" stroke="#4a4f57" strokeWidth=".9" />
-        <rect x="-4.6" y="-1.6" width="9.2" height="2" fill="#d9a441" /><rect x="-3" y="-4" width="3.4" height="2.4" fill="#e9eef2" />
-        <path d="M2.6 -1.6 V-7 L5.6 -4.4" fill="none" stroke="#c2553d" strokeWidth=".8" />
+      {/* Край океана: провал с водопадом и туманом */}
+      <g transform="translate(37 74)">
+        <ellipse cx="0" cy="0" rx="9.5" ry="4.6" fill="#dff3f5" opacity=".55" />
+        <ellipse cx="0" cy="0" rx="8" ry="3.7" fill="#2a3f8f" />
+        <ellipse cx="0" cy=".8" rx="6" ry="2.5" fill="#101a45" />
+        {[-6, -3.6, -1.2, 1.2, 3.6, 6].map((x) => <path key={x} d={`M${x} ${-3.2 + Math.abs(x) * .22} v2.2`} stroke="#bcd3f2" strokeWidth=".5" opacity=".7" />)}
+        <path d="M-1.4 -1 q-2.6 -4 .4 -7 q2.8 -3 .2 -6.4" fill="none" stroke="#e6ecfa" strokeWidth="2.2" strokeLinecap="round" opacity=".7" />
       </g>
       {/* Море водорослей */}
       {weeds.map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={4.2 * k} ry={1.9 * k} fill={i % 2 ? "#b9a43a" : "#8f9a3a"} opacity=".8" />)}

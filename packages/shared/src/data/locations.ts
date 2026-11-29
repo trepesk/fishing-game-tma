@@ -800,20 +800,20 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
-    id: "neptune_rig",
+    id: "ocean_edge",
     free: true,
     pearlFee: 30,
-    name: { ru: "Платформа «Нептун»", en: "Neptune Platform" },
+    name: { ru: "Край океана", en: "Ocean's Edge" },
     description: {
-      ru: "Старая морская платформа, которую рыбаки превратили в клуб. Под опорами стоит тунец и ваху. Путёвка за жемчуг.",
-      en: "An old sea platform turned into an anglers' club. Tuna and wahoo hold under its legs. The permit costs pearls."
+      ru: "Море здесь срывается в бездонный провал, и над ним стоит столб тумана. У самой кромки кружат тунец и ваху. Путёвка за жемчуг.",
+      en: "Here the sea pours into a bottomless chasm under a pillar of mist. Tuna and wahoo circle right at the rim. The permit costs pearls."
     },
     minLevel: 66,
     econLevel: 78,
     reserve: false,
     castDistance: 40,
     water: "sea",
-    bgHorizon: 0.45,
+    bgHorizon: 0.39,
     regionId: "deepsea", mapX: 0.3, mapY: 0.55,
     spawns: [
       { fishId: "yellowfin", weight: 24 },
