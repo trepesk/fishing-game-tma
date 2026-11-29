@@ -103,3 +103,6 @@
 .gsheet-row .tagon { color: #4cd187; background: rgba(52, 199, 89, .16); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .gsheet-take { padding: 7px 14px; border-radius: 999px; background: #fff; color: #0b1620; font-size: 13px; font-weight: 600; }
 .gsheet-empty { margin: 4px 10px 6px; font-size: 13px; color: rgba(255, 255, 255, .6); }
+.gsheet-kind { margin: 8px 10px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: rgba(255, 255, 255, .55); }
+.gsheet-row small.gsheet-swap { color: #9fd0ff; white-space: normal; }
+.gsheet-row small.gsheet-swap.miss { color: #ffb3a8; }

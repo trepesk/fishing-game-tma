@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, type Gear, type Loadout, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
@@ -48,6 +48,18 @@ function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
   const fits = (g: Gear) => slot === "rod" || kindOf(g) === null || kindOf(g) === rodKind;
   const owned = GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && !state.broken.includes(g.id))
     .sort((a, b) => (a.id === current ? -1 : b.id === current ? 1 : Number(fits(b)) - Number(fits(a)) || b.minLevel - a.minLevel));
+  // Удилища: сначала то, что в руках, остальные группами по виду (вид в руках первым)
+  const kindRank = (g: Gear) => (g.id === current ? -1 : kindOf(g) === rodKind ? 0 : (["float", "spin", "sea"] as const).indexOf(kindOf(g) as RodKind) + 1);
+  if (slot === "rod") owned.sort((a, b) => kindRank(a) - kindRank(b) || b.minLevel - a.minLevel);
+  const kinds = new Set(owned.map(kindOf));
+  /** Другой вид удилища: сервер сам поставит подходящие катушку и наживку из рюкзака, говорим какие */
+  const swapNote = (k: RodKind) => {
+    const own = (g: Gear) => (state.inventory[g.id] ?? 0) > 0 && !state.broken.includes(g.id);
+    const reel = GEAR.filter((x) => x.slot === "reel" && x.kind === k && own(x)).sort((a, b) => b.minLevel - a.minLevel)[0];
+    const bait = GEAR.find((x) => x.slot === "bait" && x.tackle === k && own(x));
+    if (!reel || !bait) return { miss: true, text: t(!reel ? "swapNeedReel" : "swapNeedBait") };
+    return { miss: false, text: `+ ${reel.name[lang]}, ${bait.name[lang]}` };
+  };
   const note = (g: Gear) => g.slot === "bait"
     ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, lang).slice(0, 3).join(", ")}`
     : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t);
@@ -56,15 +68,20 @@ function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
       <div className="gsheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <header><b>{t(`slot_${slot}` as MsgKey)}</b><button className="gsheet-x" onClick={onClose} aria-label={t("close")}>✕</button></header>
         <div className="gsheet-list">
-          {owned.map((g) => {
+          {owned.map((g, i) => {
             const on = g.id === current, ok = fits(g);
-            return (
-              <button key={g.id} className={`gsheet-row ${on ? "on" : ""} ${ok ? "" : "misfit"}`} disabled={on || !ok} onClick={() => onPick(g.id)}>
+            // Удилища разных видов: заголовок перед первой снастью каждого вида
+            const k = kindOf(g);
+            const head = slot === "rod" && kinds.size > 1 && k && (i === 0 || kindOf(owned[i - 1]!) !== k);
+            const swap = slot === "rod" && g.slot === "rod" && g.kind !== rodKind ? swapNote(g.kind) : null;
+            return (<Fragment key={g.id}>
+              {head && <h4 className="gsheet-kind">{t(`kind_${k}` as MsgKey)}</h4>}
+              <button className={`gsheet-row ${on ? "on" : ""} ${ok ? "" : "misfit"}`} disabled={on || !ok} onClick={() => onPick(g.id)}>
                 <GearArt gear={g} size={44} />
-                <span className="grow"><b>{g.name[lang]}</b><small>{ok ? note(g) : t("wrongRodKind")}</small></span>
+                <span className="grow"><b>{g.name[lang]}</b><small>{ok ? note(g) : t("wrongRodKind")}</small>{swap && <small className={`gsheet-swap ${swap.miss ? "miss" : ""}`}>{swap.text}</small>}</span>
                 {on ? <span className="tagon">{t("equipped")}</span> : ok && <span className="gsheet-take">{t("equip")}</span>}
               </button>
-            );
+            </Fragment>);
           })}
           {owned.length <= 1 && <p className="gsheet-empty">{t("gearOnlyOne")}</p>}
         </div>
