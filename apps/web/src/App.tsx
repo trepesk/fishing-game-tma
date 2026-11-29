@@ -23,8 +23,8 @@ const TABS: { id: Exclude<Tab, "profile">; label: MsgKey }[] = [
   { id: "shop", label: "tabShop" },
   { id: "cup", label: "tabCup" }
 ];
-/** Вид главной кнопки (демо, выбирается ?nav=a|b|c|c1|c2|c3) */
-const NAV = (() => { const v = new URLSearchParams(location.search).get("nav") ?? ""; return ["b", "c", "c1", "c2", "c3"].includes(v) ? v : "a"; })();
+/** Вид главной кнопки (демо, выбирается ?nav=a|b|c|c1|c2|c3|d1|d2|d3) */
+const NAV = (() => { const v = new URLSearchParams(location.search).get("nav") ?? ""; return ["b", "c", "c1", "c2", "c3", "d1", "d2", "d3"].includes(v) ? v : "a"; })();
 
 export interface ScreenProps {
   state: GameState;
