@@ -638,10 +638,11 @@ function SeasideMap() {
       <path d="M53 30.5 q2 -1 4 0 M63 31 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" />
       {/* островки и волны в открытой части */}
       <ellipse cx="86" cy="44" rx="5" ry="3" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="90" cy="84" rx="3.6" ry="2.2" fill="#8fab78" stroke={SAND} strokeWidth="1" />
-      {/* Яхт-клуб: частный островок с виллой и причалом */}
-      <ellipse cx="78" cy="84" rx="8" ry="4.4" fill="#8fab78" stroke={SAND} strokeWidth="1.4" />
-      <path d="M72 86 L66 88" stroke="#5b4a2c" strokeWidth="2" strokeLinecap="round" /><path d="M72 86 L66 88" stroke="#e8dcc0" strokeWidth="1.1" strokeLinecap="round" />
-      <g transform="translate(80 82)"><rect x="-3.4" y="-1" width="6.8" height="3.6" fill="#f7f3e6" /><path d="M-4.2 -1 L0 -4.2 L4.2 -1Z" fill="#d9a441" /><rect x="-.8" y=".4" width="1.6" height="2.2" fill="#3f6f8f" /></g><ellipse cx="80" cy="14" rx="3" ry="1.8" fill="#8d8f86" stroke="#bfe6e2" strokeWidth=".6" />
+      {/* Жемчужная лагуна: кольцо скал с аркой и хижиной на сваях */}
+      <ellipse cx="74" cy="84" rx="10" ry="6" fill="#cfc6ad" stroke={SAND} strokeWidth="1.2" />
+      <ellipse cx="73" cy="84.6" rx="6.6" ry="3.6" fill="#7fe0d6" />
+      <path d="M64.5 83 Q63 86 65.5 87.6" fill="none" stroke="#7fe0d6" strokeWidth="2.2" />
+      <g transform="translate(78 82.6)"><path d="M-1.6 1.8 V3.4 M1.6 1.8 V3.4" stroke="#5b4a2c" strokeWidth=".5" /><rect x="-2" y="-.4" width="4" height="2.2" fill="#c9a56a" /><path d="M-2.8 -.4 L0 -2.8 L2.8 -.4Z" fill="#8a6a3a" /></g>
       <path d="M76 30 q2 -1 4 0 M84 62 q2 -1 4 0 M78 96 q2 -1 4 0 M88 24 q2 -1 4 0 M74 52 q2 -1 4 0 M92 100 q2 -1 4 0 M50 96 q2 -1 4 0 M48 68 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" opacity=".7" />
       {/* маршрут: от мыса на север */}
       <g fill="none" strokeLinecap="round">
