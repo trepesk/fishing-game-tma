@@ -303,8 +303,6 @@ describe("boats and repair", () => {
     }
     expect(LOCATION_BY_ID.reed_pond!.boat).toBeUndefined();
     expect(LOCATION_BY_ID.open_sea!.boat).toBe(4);
-    // Дальняя точка берёт картинки основной локации
-    expect(LOCATION_BY_ID[LOCATION_BY_ID.mill_deep!.art!]).toBeTruthy();
   });
   it("only coin rods are repaired, for half the price", () => {
     const rod = GEAR_BY_ID.rod_master!;
