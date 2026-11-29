@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { drawFloat, type FloatStyle } from "../floatArt";
+import { AMBIENT, ambientOff, drawAmbient, type Rect } from "../ambient";
 
 export interface SceneView {
   /** idle: ничего в воде; float: поплавок; bite: поплавок ныряет; fight: рыба на леске */
@@ -64,6 +65,9 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     const rodImg = rodSource ?? null;
     const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
     const sky = skies[palette % skies.length]!;
+    // Живой фон локации (ambient.ts): рябь, блики, огни, птицы. Без набора эффектов фон статичный.
+    const ambient = ambientOff() ? undefined : AMBIENT[locationId];
+    const bgRect: Rect = { x: 0, y: 0, bw: 0, bh: 0 };
 
     const draw = (now: number) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -88,12 +92,14 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         ctx.drawImage(bg, x, y, bw, bh);
         ctx.globalAlpha = 1;
         horizon = y + bgHorizon * bh;
+        bgRect.x = x; bgRect.y = y; bgRect.bw = bw; bgRect.bh = bh;
       };
       if (thumb || full) {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         if (thumb && fade < 1) drawBg(thumb, 1);
         if (full) drawBg(full, thumb ? fade : 1);
+        if (full && ambient) drawAmbient(ctx, ambient, full, bgRect, W, H, time, thumb ? fade : 1);
       } else if (missing < 2) {
         ctx.fillStyle = "#0e161e"; ctx.fillRect(0, 0, W, H);
       } else {
