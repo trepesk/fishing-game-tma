@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
-  PEARL_PASSES, pearlPassPrice,
+  PEARL_PASSES, groupPassPrice, passGroup,
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
   boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
@@ -111,6 +111,36 @@ async function hasPearlPass(db: Db, id: number, locationId: string): Promise<boo
   return !!(await db.query("SELECT 1 FROM pearl_passes WHERE player_id = $1 AND location_id = $2 AND expires_at > now()", [id, locationId])).rowCount;
 }
 
+/**
+ * Покупка пропуска: списывает жемчуг и открывает сразу всю группу мест (все платные места региона,
+ * если их там два и больше). Новый срок прибавляется к самому позднему действующему в группе.
+ */
+async function chargePass(db: Db, id: number, pearls: number, level: number, locationId: string, pass: (typeof PEARL_PASSES)[number]): Promise<void> {
+  const price = groupPassPrice(locationId, level, pass.id);
+  if (pearls < price) throw new GameError("not_enough_pearls");
+  await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, price]);
+  const ids = passGroup(LOCATION_BY_ID[locationId]!).map((l) => l.id);
+  await db.query(
+    `WITH base AS (
+       SELECT GREATEST(now(), COALESCE(MAX(expires_at), now())) AS t FROM pearl_passes WHERE player_id = $1 AND location_id = ANY($2::text[])
+     )
+     INSERT INTO pearl_passes (player_id, location_id, expires_at)
+     SELECT $1, l, (SELECT t FROM base) + make_interval(hours => $3) FROM unnest($2::text[]) AS l
+     ON CONFLICT (player_id, location_id) DO UPDATE SET expires_at = EXCLUDED.expires_at`,
+    [id, ids, pass.hours]
+  );
+}
+
+/** Пропуск из магазина: без переезда на место */
+export async function buyPass(db: Db, id: number, locationId: unknown, passId: unknown): Promise<void> {
+  const loc = typeof locationId === "string" ? LOCATION_BY_ID[locationId] : undefined;
+  if (!loc?.pearlFee) throw new GameError("bad_location");
+  const pass = PEARL_PASSES.find((x) => x.id === passId);
+  if (!pass) throw new GameError("bad_pass");
+  const p = await lockPlayer(db, id);
+  await chargePass(db, id, p.pearls, levelFromXp(p.xp), loc.id, pass);
+}
+
 export async function setLocation(db: Db, id: number, locationId: unknown, passId?: unknown): Promise<void> {
   const loc = typeof locationId === "string" ? LOCATION_BY_ID[locationId] : undefined;
   if (!loc) throw new GameError("bad_location");
@@ -123,16 +153,7 @@ export async function setLocation(db: Db, id: number, locationId: unknown, passI
     const has = await hasPearlPass(db, id, loc.id);
     // Действующий пропуск можно продлить: новый срок прибавляется к остатку
     if (!has && !pass) throw new GameError("pass_required");
-    if (pass) {
-      const price = pearlPassPrice(loc.pearlFee, pass.id);
-      if (p.pearls < price) throw new GameError("not_enough_pearls");
-      await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, price]);
-      await db.query(
-        `INSERT INTO pearl_passes (player_id, location_id, expires_at) VALUES ($1, $2, now() + make_interval(hours => $3))
-         ON CONFLICT (player_id, location_id) DO UPDATE SET expires_at = GREATEST(pearl_passes.expires_at, now()) + make_interval(hours => $3)`,
-        [id, loc.id, pass.hours]
-      );
-    }
+    if (pass) await chargePass(db, id, p.pearls, levelFromXp(p.xp), loc.id, pass);
   } else if (loc.dailyFee > 0) {
     const has = await db.query("SELECT 1 FROM permits WHERE player_id = $1 AND location_id = $2 AND day = CURRENT_DATE", [id, loc.id]);
     if (!has.rowCount) {
