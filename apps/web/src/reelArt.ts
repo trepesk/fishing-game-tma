@@ -440,14 +440,31 @@ function drawSpin(ctx: Ctx, s: ReelLook) {
     hcyl(ctx, sx1 + 5, sx1 + 9, by, 10, s.metal);
   }
 
-  // дужка: у простых проволока, у дорогих толще и с ушками
+  // плечи ротора: идут от ротора вперёд вдоль шпули сверху и снизу, на концах держат дужку
+  const tx = sx0 + (sx1 - sx0) * 0.42, ay0 = by - sh * 0.56, ay1 = by + sh * 0.56;
+  for (const dir of [-1, 1]) {
+    const yRoot = by + dir * 22, yTip = dir < 0 ? ay0 : ay1;
+    ctx.fillStyle = tone(s.body, -0.1);
+    ctx.beginPath();
+    ctx.moveTo(rx1 - 6, yRoot - 4 * dir); ctx.lineTo(rx1 - 6, yRoot + 4 * dir);
+    ctx.quadraticCurveTo(rx1 + 6, yTip + 5 * dir, tx, yTip + 3 * dir);
+    ctx.lineTo(tx, yTip - 3 * dir);
+    ctx.quadraticCurveTo(rx1 + 2, yTip - 2 * dir, rx1 - 6, yRoot - 4 * dir);
+    ctx.closePath(); ctx.fill();
+    if (t >= 2) { ctx.strokeStyle = t >= 4 ? GOLDEN : "rgba(255,255,255,.25)"; ctx.lineWidth = 0.9; ctx.stroke(); }
+  }
+  // дужка: петля от конца верхнего плеча вокруг передней кромки шпули к нижнему плечу
   const bw = t >= 2 ? 3.2 : 2.4;
-  ctx.strokeStyle = tone(s.metal, -0.4); ctx.lineWidth = bw + 1.2;
-  ctx.beginPath(); ctx.moveTo(rx1 - 2, by - 24); ctx.quadraticCurveTo(sx1 + 4, by - 38, sx1 - 4, by + 2); ctx.stroke();
-  ctx.strokeStyle = t >= 4 ? GOLDEN : s.metal; ctx.lineWidth = bw;
-  ctx.beginPath(); ctx.moveTo(rx1 - 2, by - 24); ctx.quadraticCurveTo(sx1 + 4, by - 38, sx1 - 4, by + 2); ctx.stroke();
-  if (t >= 2) { ctx.fillStyle = tone(s.body, 0.1); rrect(ctx, rx1 - 8, by - 31, 12, 9, 3); ctx.fill(); }
-  disc(ctx, rx1 - 2, by - 25, 4.5, t >= 4 ? GOLDEN : s.accent);
+  const reach = sx1 + (s.rearDrag ? 12 : 16);
+  const bail = () => { ctx.beginPath(); ctx.moveTo(tx, ay0); ctx.bezierCurveTo(reach, ay0 - 4, reach, ay1 + 4, tx, ay1); ctx.stroke(); };
+  ctx.strokeStyle = tone(s.metal, -0.45); ctx.lineWidth = bw + 1.4; bail();
+  ctx.strokeStyle = t >= 4 ? GOLDEN : s.metal; ctx.lineWidth = bw; bail();
+  ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(tx + 4, ay0 - 1); ctx.bezierCurveTo(reach - 3, ay0 - 3, reach - 1, by - 6, reach - 1, by - 4); ctx.stroke();
+  // ролик лесоукладывателя на верхнем плече и шарнир на нижнем
+  disc(ctx, tx, ay0, 4.8, t >= 4 ? GOLDEN : s.accent);
+  disc(ctx, tx, ay0, 1.8, tone(s.metal, -0.3));
+  disc(ctx, tx, ay1, 3.4, t >= 4 ? GOLDEN : s.metal);
 
   // корпус: у простых округлый, с класса 2 стремительный с острым хвостом
   ctx.save();
