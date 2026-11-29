@@ -94,7 +94,8 @@ const onData = async (buf) => {
     await setMenuButton(token, url);
     console.log("✓ Кнопка меню бота ведёт на новый адрес");
   } catch (e) {
-    console.log(`! Telegram не принял кнопку: ${e.message}`);
+    console.log(`! Не удалось поставить кнопку: ${e.message}`);
+    if (e.message === "fetch failed") console.log("  api.telegram.org не открывается с этого компьютера. Включите VPN для всей системы и запустите pnpm tunnel снова.");
     return;
   }
   console.log("\nГотово. В Telegram закройте мини-приложение, если оно открыто, и нажмите кнопку Play слева от поля ввода");
