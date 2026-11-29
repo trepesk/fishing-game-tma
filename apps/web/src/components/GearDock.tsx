@@ -18,12 +18,16 @@ export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenPro
   const rod = GEAR_BY_ID[inHands.rod];
   const rodKind: RodKind = rod?.slot === "rod" ? rod.kind : "float";
   const left = (id: string) => state.inventory[id] ?? 0;
+  const baitInHands = GEAR_BY_ID[inHands.bait];
+  const lureOn = baitInHands?.slot === "bait" && !!baitInHands.lure;
 
   return <>
     <div className="gdock">
       {SLOTS.map((slot) => {
         const g = GEAR_BY_ID[inHands[slot]];
         if (!g) return null;
+        // С приманкой крючок не нужен: у неё свой
+        if (slot === "hook" && lureOn) return null;
         const n = slot === "bait" || isConsumable(g) ? left(g.id) : null;
         return (
           <button key={slot} className={`gdock-btn ${open === slot ? "on" : ""} ${bad === slot ? "bad" : ""} ${slot === "rod" ? "rod" : ""}`}

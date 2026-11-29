@@ -4,6 +4,7 @@ import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { BoatShop } from "./BoatShop";
+import { PassShop } from "./PassShop";
 
 type T = (k: MsgKey) => string;
 
@@ -48,7 +49,7 @@ function facts(g: Gear, t: T): [string, string][] {
     case "reel": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`], [t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`], [t("f_fitsRods"), t(`fits_${g.kind}` as MsgKey)]];
     case "line": return [[t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], [t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
     case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
-    case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string]] : [])];
+    case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string], [t("f_ownHook"), t("ownHookNote")] as [string, string]] : [])];
   }
 }
 
@@ -57,8 +58,8 @@ export function ShopScreen(props: ScreenProps) {
   const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [tab, setTab] = useState<Slot | "boat">("rod");
-  const slot: Slot = tab === "boat" ? "rod" : tab;
+  const [tab, setTab] = useState<Slot | "boat" | "pass">("rod");
+  const slot: Slot = tab === "boat" || tab === "pass" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const inHandsLine = GEAR_BY_ID[loadout.line];
@@ -116,9 +117,9 @@ export function ShopScreen(props: ScreenProps) {
   return (
     <div className="shop">
       <div className="shop-tabs five six">
-        {([...SLOTS, "boat"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+        {([...SLOTS, "boat", "pass"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
-      {tab === "boat" ? <BoatShop {...props} /> : <>
+      {tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : <>
       {grouped && (
         <div className="shop-tabs sub">
           {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}

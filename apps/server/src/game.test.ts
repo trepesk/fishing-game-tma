@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -155,6 +155,30 @@ describe("api", () => {
     expect((await api("POST", "/api/cast")).json.error).toBe("premium_not_allowed");
     await api("POST", "/api/equip", { gearId: "line_02" });
     expect((await api("POST", "/api/cast")).status).toBe(200);
+  });
+
+  it("a region with several pearl spots sells one pass for all of them, also from the shop", async () => {
+    await pool.query("DELETE FROM pearl_passes WHERE player_id = $1", [UID]);
+    // Уровень 60: в джунглях открыты оба места за жемчуг, цена по самому дорогому из открытых
+    await pool.query("UPDATE players SET xp = $2, pearls = 1000 WHERE id = $1", [UID, xpForLevel(70)]);
+    const group = passGroup(LOCATION_BY_ID.jaguar_temple!).map((l) => l.id);
+    expect(group.sort()).toEqual(["glow_lagoon", "jaguar_temple"]);
+    const price = groupPassPrice("jaguar_temple", 70, "day");
+    expect(price).toBe(pearlPassPrice(Math.max(LOCATION_BY_ID.jaguar_temple!.pearlFee!, LOCATION_BY_ID.glow_lagoon!.pearlFee!), "day"));
+    const r = await api("POST", "/api/pass", { locationId: "jaguar_temple", pass: "day" });
+    expect(r.json.state.player.pearls).toBe(1000 - price);
+    expect(r.json.state.passes.jaguar_temple).toBe(r.json.state.passes.glow_lagoon);
+    // Покупка из магазина не переносит игрока, а пропуск пускает в оба места
+    expect(r.json.state.player.locationId).not.toBe("jaguar_temple");
+    expect((await api("POST", "/api/location", { locationId: "glow_lagoon" })).status).toBe(200);
+    // Продление прибавляет срок сразу всей группе
+    const r2 = await api("POST", "/api/pass", { locationId: "glow_lagoon", pass: "h4" });
+    expect(r2.json.state.passes.jaguar_temple).toBe(r2.json.state.passes.glow_lagoon);
+    expect(Date.parse(r2.json.state.passes.glow_lagoon) - Date.parse(r.json.state.passes.glow_lagoon)).toBeGreaterThan(3.9 * 3600_000);
+    // Одиночное место за жемчуг: пропуск только на него
+    expect(passGroup(LOCATION_BY_ID.fish_farm!).map((l) => l.id)).toEqual(["fish_farm"]);
+    expect((await api("POST", "/api/pass", { locationId: "reed_pond", pass: "day" })).json.error).toBe("bad_location");
+    await api("POST", "/api/location", { locationId: "reed_pond" });
   });
 
   it("a pearl location sells passes for 4 hours, a day or a week", async () => {
@@ -331,9 +355,10 @@ describe("break-offs and breakage", () => {
     // Клиент не нажимает вовсе: рыба сошла бы раньше, но поломка всё равно засчитана
     const f = await api("POST", "/api/fight/finish", { castId, toggles: [] });
     expect(f.json.result.outcome).toBe("reel_broke");
-    expect(f.json.result.lost.sort()).toEqual(["hook_sea", "lure_troll", "reel_multi"]);
+    // С приманкой отдельный крючок не участвует и не теряется
+    expect(f.json.result.lost.sort()).toEqual(["lure_troll", "reel_multi"]);
     expect(f.json.state.inventory.reel_multi).toBeUndefined();
-    expect(f.json.state.inventory.hook_sea).toBe(1);
+    expect(f.json.state.inventory.hook_sea).toBe(2);
     // В руках лучшая из оставшихся катушек того же вида, что удилище
     expect(f.json.state.player.loadout.reel).toBe("reel_dock");
     expect(f.json.state.player.loadout.rod).toBe("sea_wolf");

@@ -2,7 +2,7 @@ import { FISH_BY_ID } from "./data/fish";
 import { GEAR_BY_ID } from "./data/gear";
 import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
-import type { Bait, Hook, Line, Loadout, Location, Reel, Rod } from "./types";
+import { SLOTS, type Bait, type Hook, type Line, type Loadout, type Location, type Reel, type Rod, type Slot } from "./types";
 
 /**
  * Подходит ли снасть: приманка должна быть для этого вида удилища, а удилище для этой воды.
@@ -25,6 +25,18 @@ export interface ResolvedGear {
   bait: Bait;
 }
 
+/**
+ * У искусственной приманки свой крючок: отдельный крючок из снаряжения с ней не участвует.
+ * Он не ограничивает вес рыбы и не теряется, удержит ли снасть, решают леска, катушка и удилище.
+ */
+export const LURE_HOOK: Hook = { id: "hook_lure", slot: "hook", name: { ru: "Крючок приманки", en: "Lure hook" }, price: 0, premium: true, minLevel: 1, minKg: 0, maxKg: 1e9 };
+
+/** Слоты, которые участвуют в ловле: с приманкой крючок не нужен */
+export function activeSlots(l: Loadout): Slot[] {
+  const b = GEAR_BY_ID[l.bait];
+  return b?.slot === "bait" && b.lure ? SLOTS.filter((s) => s !== "hook") : [...SLOTS];
+}
+
 export function resolveLoadout(l: Loadout): ResolvedGear {
   const get = <T>(id: string, slot: string): T => {
     const g = GEAR_BY_ID[id];
@@ -35,7 +47,7 @@ export function resolveLoadout(l: Loadout): ResolvedGear {
     rod: get<Rod>(l.rod, "rod"),
     reel: get<Reel>(l.reel, "reel"),
     line: get<Line>(l.line, "line"),
-    hook: get<Hook>(l.hook, "hook"),
+    hook: GEAR_BY_ID[l.bait]?.slot === "bait" && (GEAR_BY_ID[l.bait] as Bait).lure ? LURE_HOOK : get<Hook>(l.hook, "hook"),
     bait: get<Bait>(l.bait, "bait")
   };
 }

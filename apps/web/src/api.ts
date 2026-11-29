@@ -61,6 +61,7 @@ export const api = {
   },
   lang: (lang: Lang) => call<R<null>>("/lang", { lang }),
   location: (locationId: string, pass?: string) => call<R<null>>("/location", { locationId, pass }),
+  buyPass: (locationId: string, pass: string) => call<R<null>>("/pass", { locationId, pass }),
   equip: (gearId: string) => call<R<null>>("/equip", { gearId }),
   buy: (gearId: string) => call<R<null>>("/shop/buy", { gearId }),
   repair: (gearId: string) => call<R<null>>("/shop/repair", { gearId }),
