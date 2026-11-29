@@ -97,7 +97,7 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
 
   const grouped = slot === "rod" || slot === "reel" || slot === "bait";
   // Жемчужная леска одна на все семейства: она на полке в каждой вкладке
-  const items = GEAR.filter((g) => g.slot === slot && (!grouped || kindOf(g) === kind) && (g.slot !== "line" || g.premium || famOf(g.look.type) === fam))
+  const items = GEAR.filter((g) => g.slot === slot && !(g.slot === "chum" && g.craftOnly) && (!grouped || kindOf(g) === kind) && (g.slot !== "line" || g.premium || famOf(g.look.type) === fam))
     .sort((a, b) => a.minLevel - b.minLevel);
   // Снасти за жемчуг стоят на отдельной подсвеченной полке над обычной линейкой
   const pearlItems = items.filter((g) => g.premium), coinItems = items.filter((g) => !g.premium);

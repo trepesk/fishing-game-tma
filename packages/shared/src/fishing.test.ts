@@ -493,7 +493,8 @@ describe("groundbait", () => {
     expect(fed).toBeGreaterThan(plain * 1.2);
   });
   it("every regional groundbait has fish and a price", () => {
-    const chums = GEAR.filter((g) => g.slot === "chum") as Chum[];
+    // Прикормка мастера только из мастерской: у неё нет цены и она на всю рыбу
+    const chums = GEAR.filter((g) => g.slot === "chum" && !g.craftOnly) as Chum[];
     expect(chums.length).toBe(12);
     for (const c of chums) { expect(c.price).toBeGreaterThan(0); if (!c.premium) expect(c.targets!.length).toBeGreaterThan(0); }
   });

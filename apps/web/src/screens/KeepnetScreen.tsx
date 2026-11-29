@@ -1,13 +1,56 @@
-import { FISH_BY_ID, sellPrice } from "@bite/shared";
-import { api } from "../api";
+import { FISH_BY_ID, MATERIAL_BY_ID, sellPrice, type MsgKey } from "@bite/shared";
+import { api, type GameState } from "../api";
 import type { ScreenProps } from "../App";
 import { FishArt } from "../components/FishArt";
+import { MatIcon } from "../components/MatIcon";
 
 export function KeepnetScreen(props: ScreenProps) {
   return (
     <div className="list">
+      <Orders {...props} />
       <Keepnet {...props} />
     </div>
+  );
+}
+
+/** Какие рыбы из садка подойдут к заказу: самые лёгкие из подходящих, чтобы крупные остались */
+export function fishForOrder(state: GameState, o: GameState["orders"][number]): number[] | null {
+  const fit = state.keepnet.filter((c) => c.fishId === o.fishId && c.weightKg >= o.minKg).sort((a, b) => a.weightKg - b.weightKg);
+  return fit.length >= o.qty ? fit.slice(0, o.qty).map((c) => c.id) : null;
+}
+
+/** Доска заказов: новые каждый день, рыба сдаётся из садка */
+function Orders({ state, t, run }: ScreenProps) {
+  const lang = state.player.lang;
+  if (!state.orders?.length) return null;
+  const kg = (x: number) => x.toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 2 });
+  return (
+    <section className="orders">
+      <h3 className="sect">{t("orders")}</h3>
+      <p className="tip">{t("ordersTip")}</p>
+      {state.orders.map((o) => {
+        const fish = FISH_BY_ID[o.fishId];
+        const ids = o.done ? null : fishForOrder(state, o);
+        const mat = MATERIAL_BY_ID[o.material];
+        return (
+          <div className={`row order ${o.done ? "done" : ""}`} key={o.idx}>
+            <FishArt id={o.fishId} width={56} />
+            <span className="grow">
+              <b>{fish?.name[lang]}{o.qty > 1 ? ` ×${o.qty}` : ""} <em>{t(`client_${o.client}` as MsgKey)}</em></b>
+              <small>{t("orderFrom")} {kg(o.minKg)} {t("kg")}{o.stretch ? ` · ${t("orderStretch")}` : ""}</small>
+              <small className="reward"><span className="coin">+{o.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>{mat && <><MatIcon id={mat.id} size={16} />{mat.name[lang]}</>}</small>
+            </span>
+            <span className="acts">
+              {o.done
+                ? <span className="tagon">{t("orderDone")}</span>
+                : ids
+                ? <button className="mini" onClick={() => run(() => api.deliver(o.idx, ids))}>{t("orderDeliver")}</button>
+                : <span className="lock">{t("orderNoFish")}</span>}
+            </span>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -31,7 +74,10 @@ function Keepnet({ state, t, run }: ScreenProps) {
       <div className="row" key={c.id}>
         <FishArt id={c.fishId} width={64} />
         <span style={{ flex: 1 }}><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
-        <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
+        <span className="acts">
+          <button className="mini ghost" title={t("butcherQ")} onClick={() => run(() => api.butcher(c.id))}>{t("butcher")}</button>
+          <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
+        </span>
       </div>
     ))}
   </>;
