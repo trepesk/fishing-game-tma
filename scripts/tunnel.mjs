@@ -66,7 +66,7 @@ if (!(await localIsUp())) {
   console.log(`! На http://localhost:${port} сейчас ничего не отвечает. Сначала запустите pnpm dev в другом окне.`);
 }
 
-const child = spawn("npx", ["--yes", "cloudflared", "tunnel", "--no-autoupdate", "--url", `http://127.0.0.1:${port}`], {
+const child = spawn("npx", ["--yes", "cloudflared", "tunnel", "--no-autoupdate", "--protocol", process.env.TUNNEL_PROTOCOL ?? "http2", "--url", `http://127.0.0.1:${port}`], {
   stdio: ["ignore", "pipe", "pipe"],
   shell: process.platform === "win32"
 });
@@ -74,9 +74,13 @@ for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { child.kill(sig)
 child.on("exit", (code) => { console.log(`cloudflared завершился (код ${code})`); process.exit(code ?? 1); });
 
 let found = false;
+let connected = false;
 const onData = async (buf) => {
   const text = buf.toString();
   if (process.env.TUNNEL_VERBOSE) process.stderr.write(text);
+  // Туннель получил адрес, но не подключился к Cloudflare: в Telegram будет Error 1033
+  if (/Registered tunnel connection/.test(text) && !connected) { connected = true; console.log("✓ Туннель подключился к Cloudflare"); }
+  for (const line of text.split("\n")) if (/ ERR /.test(line) && !/Cannot determine default origin certificate/.test(line)) console.log(`cloudflared: ${line.replace(/^\S+\s+ERR\s+/, "")}`);
   const m = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
   if (!m || found) return;
   found = true;
