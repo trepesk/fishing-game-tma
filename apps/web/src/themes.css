@@ -276,3 +276,4 @@
 .km-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--mute); text-align: left; }
 .list .tonus.karma { color: var(--ink); }
 .shop-confirm-btns.one { grid-template-columns: 1fr; }
+.lock.wrap { white-space: normal; line-height: 1.35; }

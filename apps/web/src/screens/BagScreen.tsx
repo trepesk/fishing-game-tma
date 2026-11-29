@@ -43,7 +43,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
         <section>
           <div className="row"><span className="grow"><b>{t("tonus")}</b><small>{t("tonusRegen")}</small></span><TonusChip value={tonus} max={max} t={t} /></div>
           <div className="row"><span className="grow"><b>{t("karma")}</b><small>{t("karmaRegen")}</small></span><KarmaChip value={karma} max={karmaMax} t={t} /></div>
-          {snacks.length === 0 && <div className="row"><span className="lock">{t("snacksNone")}</span></div>}
+          {snacks.length === 0 && <div className="row"><span className="lock wrap">{t("snacksNone")}</span></div>}
           {snacks.map((x) => (
             <div className="row" key={x.id}>
               <SnackArt snack={x} />
