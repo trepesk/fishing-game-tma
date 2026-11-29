@@ -560,7 +560,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 46,
     water: "sea",
-    bgHorizon: 0.45,
+    bgHorizon: 0.57,
     regionId: "seaside", mapX: 0.37, mapY: 0.33,
     spawns: [
       { fishId: "cod", weight: 24 },
