@@ -1,8 +1,10 @@
 import type { FightParams, Lang, Loadout, Order, QuestReward, Text, Treasure, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
-export interface MarketItem { itemId: string; minPrice: number; qty: number; lots: number; ref: number | null }
-export interface MarketLot { id: number; left: number; price: number; mine: boolean }
+export type Cur = "coins" | "pearls";
+export interface MarketItem { itemId: string; currency: Cur; minPrice: number; qty: number; lots: number; ref: number | null }
+export interface MarketLot { id: number; left: number; price: number; currency: Cur; mine: boolean }
+export type MarketRefs = Record<Cur, number | null>;
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
 export interface Trophy { kg: number; locationId: string; count: number; baits: string[]; locations: string[] }
 export interface GameState {
@@ -17,7 +19,7 @@ export interface GameState {
   };
   inventory: Record<string, number>;
   /** Свои лоты на рынке */
-  lots: { id: number; itemId: string; qty: number; left: number; price: number; expiresAt: string }[];
+  lots: { id: number; itemId: string; qty: number; left: number; price: number; currency: Cur; expiresAt: string }[];
   /** Постройки игрока, его активность сегодня (для смен) и состояние фонда */
   buildings: {
     list: { id: number; buildingId: string; level: number; pending: number }[];
@@ -105,10 +107,10 @@ export const api = {
   upgradeBuilding: (id: number) => call<R<{ level: number }>>("/build/upgrade", { id }),
   collect: () => call<R<{ pearls: number }>>("/build/collect", {}),
   market: () => call<MarketItem[]>("/market", undefined, "GET"),
-  marketLots: (itemId: string) => call<{ itemId: string; lots: MarketLot[]; ref: number | null }>(`/market/lots?item=${encodeURIComponent(itemId)}`, undefined, "GET"),
-  marketList: (itemId: string, qty: number, price: number) => call<R<{ lotId: number }>>("/market/list", { itemId, qty, price }),
+  marketLots: (itemId: string) => call<{ itemId: string; lots: MarketLot[]; ref: MarketRefs }>(`/market/lots?item=${encodeURIComponent(itemId)}`, undefined, "GET"),
+  marketList: (itemId: string, qty: number, price: number, currency: Cur) => call<R<{ lotId: number }>>("/market/list", { itemId, qty, price, currency }),
   marketCancel: (lotId: number) => call<R<{ returned: number }>>("/market/cancel", { lotId }),
-  marketBuy: (lotId: number, qty: number) => call<R<{ itemId: string; qty: number; paid: number }>>("/market/buy", { lotId, qty }),
+  marketBuy: (lotId: number, qty: number) => call<R<{ itemId: string; qty: number; paid: number; currency: Cur }>>("/market/buy", { lotId, qty }),
   deliver: (idx: number, catchIds: number[]) => call<R<{ coins: number; material: string }>>("/order", { idx, catchIds }),
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),

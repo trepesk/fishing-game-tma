@@ -4,7 +4,7 @@ import { VALUABLE_BY_ID } from "./treasure";
 import type { Text } from "./types";
 
 /**
- * Рынок между игроками. Первый этап: только за монеты.
+ * Рынок между игроками за монеты или жемчуг: валюту лота выбирает продавец.
  * Продаётся то, что нельзя купить у NPC: материалы, артефакты, пропуска из находок и прикормки,
  * которые делаются только в мастерской. Снасти магазина, купленное за жемчуг и призы не продаются.
  */
@@ -28,6 +28,9 @@ export const MARKET = {
   minSales: 5
 };
 
+export type MarketCurrency = "coins" | "pearls";
+export const MARKET_CURRENCIES: MarketCurrency[] = ["coins", "pearls"];
+
 export type MarketKind = "material" | "valuable" | "craft";
 
 export function marketKind(id: string): MarketKind | null {
@@ -46,9 +49,14 @@ export function marketName(id: string): Text | null {
   return MATERIAL_BY_ID[id]?.name ?? VALUABLE_BY_ID[id]?.name ?? (marketKind(id) === "craft" ? GEAR_BY_ID[id]!.name : null);
 }
 
-/** Сколько получит продавец за сделку после комиссии */
-export function sellerGets(price: number, qty: number): number {
-  return Math.floor(price * qty * (1 - MARKET.fee));
+/**
+ * Сколько получит продавец за сделку после комиссии.
+ * Жемчуг дорогой и целый: комиссия округляется, поэтому сделки меньше 10 жемчужин проходят без неё.
+ */
+export function sellerGets(price: number, qty: number, currency: MarketCurrency = "coins"): number {
+  const total = price * qty;
+  if (currency === "pearls") return total - Math.round(total * MARKET.fee);
+  return Math.floor(total * (1 - MARKET.fee));
 }
 
 /** Средняя цена последних сделок (медиана, чтобы одна странная сделка её не сдвигала) */

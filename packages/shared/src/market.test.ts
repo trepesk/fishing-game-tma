@@ -10,6 +10,10 @@ describe("market rules", () => {
 
   it("fee, average and price corridor", () => {
     expect(sellerGets(100, 3)).toBe(285);
+    expect(sellerGets(100, 3, "pearls")).toBe(285);
+    expect(sellerGets(3, 3, "pearls")).toBe(9);
+    expect(sellerGets(10, 1, "pearls")).toBe(9);
+    expect(sellerGets(10, 3, "pearls")).toBe(28);
     expect(refPrice([1, 2, 3, 4])).toBeNull();
     expect(refPrice([10, 1000, 20, 30, 40])).toBe(30);
     expect(priceAllowed(5, null)).toBe(true);

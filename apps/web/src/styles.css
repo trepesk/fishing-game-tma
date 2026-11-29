@@ -537,3 +537,6 @@ section > .row:first-of-type { border-top: 0; }
 .mk-get { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 .mk-get b { font-size: 18px; }
 .market > .shop-tabs.sub { margin-bottom: 10px; }
+.mk-cur { display: inline-flex; gap: 6px; }
+.mk-cur button { padding: 6px 12px; border-radius: 14px; background: rgba(127,127,127,.12); color: inherit; font-size: 13px; border: 1px solid transparent; }
+.mk-cur button.on { border-color: var(--gold); background: rgba(255, 200, 80, .14); font-weight: 700; }

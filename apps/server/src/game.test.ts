@@ -892,4 +892,22 @@ describe("market", () => {
     expect((await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 5 }, ts)).json.error).toBe("bad_price");
     expect((await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 200 }, ts)).status).toBe(200);
   });
+
+  it("pearl lots move pearls, keep their own average and ignore the coin one", async () => {
+    await pool.query("UPDATE players SET pearls = 100 WHERE id = ANY($1::bigint[])", [[S, B]]);
+    expect((await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 3, currency: "gems" }, ts)).json.error).toBe("bad_currency");
+    // У тростника средняя в монетах 50, но в жемчуге сделок ещё не было: цена свободная
+    const r = await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 4, price: 5, currency: "pearls" }, ts);
+    expect(r.status).toBe(200);
+    expect(r.json.state.lots.find((l: { id: number }) => l.id === r.json.result.lotId).currency).toBe("pearls");
+    const ov = (await api("GET", "/api/market", undefined, tb)).json;
+    expect(ov.filter((x: { itemId: string }) => x.itemId === "mat_reed").map((x: { currency: string }) => x.currency).sort()).toEqual(["coins", "pearls"]);
+    const data = (await api("GET", "/api/market/lots?item=mat_reed", undefined, tb)).json;
+    expect(data.ref).toEqual({ coins: 50, pearls: null });
+    expect((await api("POST", "/api/market/buy", { lotId: r.json.result.lotId, qty: 3 }, tb)).json.state.player.pearls).toBe(100 - 15);
+    const s = (await api("GET", "/api/me", undefined, ts)).json;
+    expect(s.player.pearls).toBe(100 + 14);
+    await pool.query("UPDATE players SET pearls = 2 WHERE id = $1", [B]);
+    expect((await api("POST", "/api/market/buy", { lotId: r.json.result.lotId, qty: 1 }, tb)).json.error).toBe("not_enough_pearls");
+  });
 });

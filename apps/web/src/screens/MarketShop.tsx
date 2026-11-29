@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { GEAR_BY_ID, MARKET, MATERIAL_BY_ID, VALUABLE_BY_ID, isTradeable, marketName, sellerGets } from "@bite/shared";
-import { api, type MarketItem, type MarketLot } from "../api";
+import { api, type Cur, type MarketItem, type MarketLot, type MarketRefs } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { MatIcon } from "../components/MatIcon";
@@ -40,6 +40,9 @@ function useFmt(lang: "ru" | "en") {
   return (n: number) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
 }
 
+/** Класс значка валюты рядом с ценой */
+const curCls = (c: Cur) => (c === "pearls" ? "b-pearl" : "b-coin");
+
 function BuyList({ state, t, onPick }: ScreenProps & { onPick: (id: string) => void }) {
   const lang = state.player.lang;
   const fmt = useFmt(lang);
@@ -51,10 +54,10 @@ function BuyList({ state, t, onPick }: ScreenProps & { onPick: (id: string) => v
       {items && !items.length && <div className="empty inlist">{t("mkEmpty")}</div>}
       <div className="mk-list">
         {items?.map((x) => (
-          <button className="mk-row" key={x.itemId} onClick={() => onPick(x.itemId)}>
+          <button className="mk-row" key={`${x.itemId}:${x.currency}`} onClick={() => onPick(x.itemId)}>
             <ItemIcon id={x.itemId} />
             <span className="grow"><b>{marketName(x.itemId)?.[lang] ?? x.itemId}</b><small>{t("mkOnSale")}: {fmt(x.qty)} {t("mkPcs")}{x.ref !== null ? ` · ${t("mkAvg").toLowerCase()} ${fmt(x.ref)}` : ""}</small></span>
-            <span className="mk-price"><small>{t("mkFrom")}</small><b className="b-coin">{fmt(x.minPrice)}</b></span>
+            <span className="mk-price"><small>{t("mkFrom")}</small><b className={curCls(x.currency)}>{fmt(x.minPrice)}</b></span>
           </button>
         ))}
       </div>
@@ -65,22 +68,23 @@ function BuyList({ state, t, onPick }: ScreenProps & { onPick: (id: string) => v
 function BuyItem({ state, t, run, itemId, onBack }: ScreenProps & { itemId: string; onBack: () => void }) {
   const lang = state.player.lang;
   const fmt = useFmt(lang);
-  const [data, setData] = useState<{ lots: MarketLot[]; ref: number | null } | null>(null);
+  const [data, setData] = useState<{ lots: MarketLot[]; ref: MarketRefs } | null>(null);
   const [qty, setQty] = useState<Record<number, number>>({});
-  const load = () => api.marketLots(itemId).then(setData).catch(() => setData({ lots: [], ref: null }));
+  const load = () => api.marketLots(itemId).then(setData).catch(() => setData({ lots: [], ref: { coins: null, pearls: null } }));
   useEffect(() => { load(); }, [itemId]);
   return (
     <>
-      <ItemHead itemId={itemId} lang={lang} t={t} onBack={onBack} ref_={data?.ref ?? null} have={state.inventory[itemId] ?? 0} />
+      <ItemHead itemId={itemId} lang={lang} t={t} onBack={onBack} refs={data?.ref ?? null} have={state.inventory[itemId] ?? 0} />
       {data && !data.lots.length && <div className="empty inlist">{t("mkEmpty")}</div>}
       <div className="mk-list">
         {data?.lots.map((l) => {
           const n = Math.min(qty[l.id] ?? 1, l.left);
           const total = l.price * n;
+          const wallet = l.currency === "pearls" ? state.player.pearls : state.player.coins;
           return (
             <div className="mk-row lot" key={l.id}>
               <span className="grow">
-                <b className="b-coin">{fmt(l.price)}</b>
+                <b className={curCls(l.currency)}>{fmt(l.price)}</b>
                 <small>{fmt(l.left)} {t("mkPcs")}{l.mine ? ` · ${t("mkYours")}` : ""}</small>
               </span>
               {!l.mine && (
@@ -90,8 +94,8 @@ function BuyItem({ state, t, run, itemId, onBack }: ScreenProps & { itemId: stri
                     <b>{n}</b>
                     <button onClick={() => setQty({ ...qty, [l.id]: Math.min(l.left, n + 1) })} disabled={n >= l.left}>+</button>
                   </span>
-                  <button className="mini" disabled={state.player.coins < total} onClick={async () => { await run(() => api.marketBuy(l.id, n)); load(); }}>
-                    {t("mkBuy")} <span className="b-coin">{fmt(total)}</span>
+                  <button className="mini" disabled={wallet < total} onClick={async () => { await run(() => api.marketBuy(l.id, n)); load(); }}>
+                    {t("mkBuy")} <span className={curCls(l.currency)}>{fmt(total)}</span>
                   </button>
                 </>
               )}
@@ -103,15 +107,16 @@ function BuyItem({ state, t, run, itemId, onBack }: ScreenProps & { itemId: stri
   );
 }
 
-function ItemHead({ itemId, lang, t, onBack, ref_, have }: { itemId: string; lang: "ru" | "en"; t: ScreenProps["t"]; onBack: () => void; ref_: number | null; have: number }) {
+function ItemHead({ itemId, lang, t, onBack, refs, have }: { itemId: string; lang: "ru" | "en"; t: ScreenProps["t"]; onBack: () => void; refs: Partial<MarketRefs> | null; have: number }) {
   const fmt = useFmt(lang);
+  const avg = (["coins", "pearls"] as const).filter((c) => refs?.[c] != null).map((c) => <span key={c} className={curCls(c)}>{fmt(refs![c]!)}</span>);
   return (
     <div className="mk-head">
       <button className="mini ghost" onClick={onBack}>‹ {t("mkBack")}</button>
       <ItemIcon id={itemId} size={44} />
       <span className="grow">
         <b>{marketName(itemId)?.[lang]}</b>
-        <small>{ref_ !== null ? <>{t("mkAvg")}: <span className="b-coin">{fmt(ref_)}</span> · </> : null}{t("mkHave")}: {have}</small>
+        <small>{avg.length ? <>{t("mkAvg")}: {avg.reduce<ReactNode[]>((a, x, i) => (i ? [...a, " / ", x] : [x]), [])} · </> : null}{t("mkHave")}: {have}</small>
       </span>
     </div>
   );
@@ -139,27 +144,31 @@ function SellItem({ state, t, run, itemId, onBack, onDone }: ScreenProps & { ite
   const lang = state.player.lang;
   const fmt = useFmt(lang);
   const have = state.inventory[itemId] ?? 0;
-  const [ref, setRef] = useState<number | null>(null);
-  const [cheapest, setCheapest] = useState<number | null>(null);
+  const [data, setData] = useState<{ lots: MarketLot[]; ref: MarketRefs } | null>(null);
+  const [cur, setCur] = useState<Cur>("coins");
   const [qty, setQty] = useState(1);
   const [price, setPrice] = useState("");
-  useEffect(() => {
-    api.marketLots(itemId).then((d) => {
-      setRef(d.ref);
-      const other = d.lots.find((l) => !l.mine);
-      setCheapest(other?.price ?? null);
-      const hint = d.ref ?? other?.price;
-      if (hint) setPrice(String(hint));
-    }).catch(() => {});
-  }, [itemId]);
+  const ref = data?.ref[cur] ?? null;
+  const cheapest = data?.lots.find((l) => !l.mine && l.currency === cur)?.price ?? null;
+  useEffect(() => { api.marketLots(itemId).then(setData).catch(() => {}); }, [itemId]);
+  // Подсказка цены: средняя или самый дешёвый лот в выбранной валюте
+  useEffect(() => { const hint = ref ?? cheapest; setPrice(hint ? String(hint) : ""); }, [data, cur]);
   const p = Math.floor(Number(price));
   const valid = p >= 1 && qty >= 1 && qty <= have;
   const low = ref !== null ? Math.floor(ref * MARKET.corridorLow) : null;
   const high = ref !== null ? Math.ceil(ref * MARKET.corridorHigh) : null;
   return (
     <>
-      <ItemHead itemId={itemId} lang={lang} t={t} onBack={onBack} ref_={ref} have={have} />
+      <ItemHead itemId={itemId} lang={lang} t={t} onBack={onBack} refs={data?.ref ?? null} have={have} />
       <section className="mk-form">
+        <label>
+          <span>{t("mkCurrency")}</span>
+          <span className="mk-cur">
+            {(["coins", "pearls"] as const).map((c) => (
+              <button key={c} className={cur === c ? "on" : ""} onClick={() => setCur(c)}><span className={curCls(c)}>{t(c === "coins" ? "mkCoins" : "mkPearls")}</span></button>
+            ))}
+          </span>
+        </label>
         <label>
           <span>{t("mkQty")}</span>
           <span className="mk-step">
@@ -175,15 +184,15 @@ function SellItem({ state, t, run, itemId, onBack, onDone }: ScreenProps & { ite
         </label>
         {(cheapest !== null || low !== null) && (
           <small className="mk-hint">
-            {cheapest !== null && <>{t("mkCheapest")}: <span className="b-coin">{fmt(cheapest)}</span></>}
+            {cheapest !== null && <>{t("mkCheapest")}: <span className={curCls(cur)}>{fmt(cheapest)}</span></>}
             {low !== null && high !== null && <>{cheapest !== null ? " · " : ""}{t("mkRange")} {fmt(low)}–{fmt(high)}</>}
           </small>
         )}
         <div className="mk-get">
           <span>{t("mkYouGet")}</span>
-          <b className="b-coin">{valid ? fmt(sellerGets(p, qty)) : "—"}</b>
+          <b className={curCls(cur)}>{valid ? fmt(sellerGets(p, qty, cur)) : "—"}</b>
         </div>
-        <button className="mini wide" disabled={!valid} onClick={async () => { const r = await run(() => api.marketList(itemId, qty, p)); if (r) onDone(); }}>{t("mkPut")}</button>
+        <button className="mini wide" disabled={!valid} onClick={async () => { const r = await run(() => api.marketList(itemId, qty, p, cur)); if (r) onDone(); }}>{t("mkPut")}</button>
       </section>
     </>
   );
@@ -201,7 +210,7 @@ function MyLots({ state, t, run }: ScreenProps) {
           <ItemIcon id={l.itemId} />
           <span className="grow">
             <b>{marketName(l.itemId)?.[lang]}</b>
-            <small><span className="b-coin">{fmt(l.price)}</span> · {t("mkLeft")} {l.left}/{l.qty} · {t("mkUntil")} {until(l.expiresAt)}</small>
+            <small><span className={curCls(l.currency)}>{fmt(l.price)}</span> · {t("mkLeft")} {l.left}/{l.qty} · {t("mkUntil")} {until(l.expiresAt)}</small>
           </span>
           <button className="mini ghost" onClick={() => run(() => api.marketCancel(l.id))}>{t("mkCancel")}</button>
         </div>
