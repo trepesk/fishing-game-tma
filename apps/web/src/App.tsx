@@ -111,7 +111,7 @@ export function App() {
           <Icon name="build" />
           {state.buildings.list.reduce((s, b) => s + b.pending, 0) >= 1 && <b className="dot" />}
         </button>
-        <span className="pill">{t("level")} {p.level}</span>
+        <span className="pill lvl" title={`${t("level")} ${p.level}`} aria-label={`${t("level")} ${p.level}`}>{p.level}</span>
         <span className="xpbar" aria-label={t("xp")}>
           <i style={{ width: `${Math.min(100, ((p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart)) * 100)}%` }} />
         </span>
