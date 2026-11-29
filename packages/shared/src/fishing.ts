@@ -8,9 +8,11 @@ import type { Bait, Hook, Line, Loadout, Location, Reel, Rod } from "./types";
  * Подходит ли снасть: приманка должна быть для этого вида удилища, а удилище для этой воды.
  * Морское удилище ловит только в море, поплавочное и спиннинг только в пресной воде.
  */
-export type TackleProblem = "bait_mismatch" | "water_mismatch";
-export function tackleProblem(rod: Rod, bait: Bait, loc: Location): TackleProblem | null {
+export type TackleProblem = "bait_mismatch" | "water_mismatch" | "reel_mismatch";
+/** Удилище должно подходить к воде, а катушка и наживка к удилищу: морская катушка только на морское и т. д. */
+export function tackleProblem(rod: Rod, bait: Bait, loc: Location, reel?: Reel): TackleProblem | null {
   if ((rod.kind === "sea") !== (loc.water === "sea")) return "water_mismatch";
+  if (reel && reel.kind !== rod.kind) return "reel_mismatch";
   if (bait.tackle !== rod.kind) return "bait_mismatch";
   return null;
 }

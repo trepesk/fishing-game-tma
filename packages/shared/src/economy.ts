@@ -107,7 +107,7 @@ export function roundPrice(x: number): number {
  * Цена = доля заработка с прошлой ступени ветки. Бесплатное (0), жемчужное и заданное вручную не трогаем.
  */
 export function priceGear<T extends Gear>(items: T[]): T[] {
-  const branchOf = (g: Gear) => (g.slot === "rod" ? `rod:${g.kind}` : g.slot === "bait" ? `bait:${g.tackle}` : g.slot);
+  const branchOf = (g: Gear) => (g.slot === "rod" || g.slot === "reel" ? `${g.slot}:${g.kind}` : g.slot === "bait" ? `bait:${g.tackle}` : g.slot);
   const prevLevel = new Map<string, number>();
   const sorted = [...items].filter((g) => !g.premium).sort((a, b) => a.minLevel - b.minLevel);
   const price = new Map<string, number>();

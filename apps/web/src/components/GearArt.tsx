@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Gear, RodLook } from "@bite/shared";
+import type { Gear, ReelLook, RodLook } from "@bite/shared";
+import { renderReel } from "../reelArt";
 import { renderRod } from "../rodArt";
 
 /**
@@ -18,9 +19,25 @@ export function RodStrip({ look, className = "" }: { look: RodLook; className?: 
   return <span className={`gearart wide ${className}`}><canvas ref={ref} /></span>;
 }
 
+/** Катушка, нарисованная кодом по её параметрам (look). stub: показать кусок удилища, на котором она стоит. */
+export function ReelCanvas({ look, size, stub = false }: { look: ReelLook; size: number; stub?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
+    const src = renderReel(look, px, stub);
+    const cv = ref.current!;
+    cv.width = px; cv.height = px;
+    cv.getContext("2d")!.drawImage(src, 0, 0);
+  }, [look, size, stub]);
+  return <canvas ref={ref} style={{ width: size, height: size }} />;
+}
+
 export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
   const [noImg, setNoImg] = useState(false);
   if (gear.slot === "rod") return <RodStrip look={gear.look} />;
+  if (gear.slot === "reel") {
+    return <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}><ReelCanvas look={gear.look} size={Math.round(size * 0.92)} /></span>;
+  }
   return (
     <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}>
       {noImg

@@ -3,6 +3,7 @@ import { RODS, type Rod, type RodKind } from "@bite/shared";
 import { RodStrip } from "../components/GearArt";
 import { Scene, type SceneView } from "../components/Scene";
 import { renderRod } from "../rodArt";
+import { PearlCard, PearlShelf } from "../components/PearlCard";
 
 const KINDS: { kind: RodKind; title: string }[] = [
   { kind: "float", title: "Поплавочные" }, { kind: "spin", title: "Спиннинги" }, { kind: "sea", title: "Морские" }
@@ -19,12 +20,19 @@ export function RodsDemo() {
       </header>
 
       {KINDS.map(({ kind, title }) => {
-        const rods = RODS.filter((r) => r.kind === kind);
-        // в руках показываем первое, среднее и последнее удилище вида
-        const picks = [rods[0]!, rods[Math.floor(rods.length / 2)]!, rods[rods.length - 1]!];
+        const rods = RODS.filter((r) => r.kind === kind && !r.premium);
+        const pearls = RODS.filter((r) => r.kind === kind && r.premium);
+        // в руках: последнее монетное и оба жемчужных
+        const picks: Rod[] = [rods[rods.length - 1]!, ...pearls];
         return (
           <section className="demo-kind" key={kind} data-kind={kind}>
-            <h2>{title} · {rods.length}</h2>
+            <h2>{title} · {rods.length} + {pearls.length} за жемчуг</h2>
+            <PearlShelf>
+              {pearls.map((r) => (
+                <PearlCard key={r.id} wide role={r.role!} name={r.name.ru} en={r.name.en} level={r.minLevel} price={r.price}
+                  stats={`до ${r.maxKg} кг`} art={<RodStrip look={r.look} />} />
+              ))}
+            </PearlShelf>
             <div className="list demo-list">
               <section>
                 {rods.map((r) => (

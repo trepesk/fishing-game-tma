@@ -81,13 +81,73 @@ interface GearBase {
   minLevel: number;
   /** Цвета рисунка снасти: основной и акцент. По ним же красится удилище в сцене. */
   tint?: [string, string];
+  /** Снасти за жемчуг: буст на ранней и средней стадии или топ своего вида */
+  role?: PearlRole;
 }
+
+export type PearlRole = "boost" | "top";
 
 /**
  * Вид удилища. Удилища рисуются кодом на одной базе (apps/web/src/rodArt.ts), картинки не нужны:
  * новое удилище это новая строка параметров. Катушки на рисунке нет, она отдельная снасть.
  */
-export interface RodLook {
+/** Необычные раскраски снастей за жемчуг (рисует apps/web/src/paintArt.ts) */
+export type Paint =
+  /** Перламутр: переливы розового, голубого и сиреневого, как у раковины */
+  | "pearl"
+  /** Анодированный градиент из основного цвета во второй */
+  | "gradient"
+  /** Чешуя, как у рыбы */
+  | "scales"
+  /** Дамасская сталь: текучие светлые и тёмные волны */
+  | "damascus";
+
+export interface PaintSpec { paint?: Paint; /** второй цвет для градиента и чешуи */ second?: string }
+
+/** Вид катушки: рисует apps/web/src/reelArt.ts */
+export type ReelType =
+  /** Проводочная (инерционная): круглый барабан, ось поперёк удилища, видна щека с ручками */
+  | "pin"
+  /** Безынерционная: корпус, ротор с дужкой лесоукладывателя, шпуля вдоль удилища */
+  | "spin"
+  /** Кастинговый мультипликатор: низкий профиль, звезда фрикциона, двойная ручка */
+  | "bait"
+  /** Морской мультипликатор: круглые щёки, звезда фрикциона, одна большая ручка */
+  | "multi"
+  /** Троллинговая катушка с рычажным фрикционом */
+  | "lever";
+
+export interface ReelLook extends PaintSpec {
+  type: ReelType;
+  body: string;
+  accent: string;
+  metal: string;
+  /** Цвет лески на шпуле */
+  line: string;
+  /** Цвет ручки (кноба) */
+  knob: string;
+  /** Размер, 1 = обычный */
+  size: number;
+  /** Деревянная щека (для проводочных) */
+  wood?: boolean;
+  /** Отверстия в щеке или шпуле, штук */
+  holes?: number;
+  /** Ручка: шар, Т-образная, плоская лопасть */
+  knobShape?: "ball" | "t" | "paddle";
+  /** Круглый корпус вместо низкого профиля (для bait) */
+  round?: boolean;
+  /** Длинная конусная шпуля дальнего заброса */
+  longCast?: boolean;
+  /** Задний фрикцион (для spin) */
+  rearDrag?: boolean;
+  /**
+   * Класс отделки 0..4: чем дороже катушка, тем больше деталей. 0 штампованная и простая,
+   * 2 точёная (отверстия, винты, фрезерованная рукоятка), 4 премиум (карбон, гравировка, золото, камень).
+   */
+  tier?: number;
+}
+
+export interface RodLook extends PaintSpec {
   /** Цвет бланка и рисунок на нём */
   blank: string;
   pattern: "plain" | "bark" | "bamboo" | "carbon" | "spiral";
@@ -124,7 +184,8 @@ export type Water = "fresh" | "sea";
 
 export interface Rod extends GearBase { slot: "rod"; kind: RodKind; maxKg: number; look: RodLook }
 /** maxKg: предел катушки. Рыба тяжелее может её сломать, и тем вероятнее, чем больше перегруз. */
-export interface Reel extends GearBase { slot: "reel"; reelSpeed: number; drag: number; maxKg: number }
+/** Катушки делятся по видам удилищ, как и удилища */
+export interface Reel extends GearBase { slot: "reel"; kind: RodKind; reelSpeed: number; drag: number; maxKg: number; look: ReelLook }
 export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number }
 export interface Hook extends GearBase { slot: "hook"; minKg: number; maxKg: number }
 export interface Bait extends GearBase {

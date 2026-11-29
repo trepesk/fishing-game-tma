@@ -207,8 +207,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const baitGear = GEAR_BY_ID[inHands.bait];
   const kind = rodGear?.slot === "rod" ? rodGear.kind : "float";
   // Снасть не подходит к приманке или к воде: забросить нельзя, объясняем почему
-  const problem = rodGear?.slot === "rod" && baitGear?.slot === "bait" ? tackleProblem(rodGear, baitGear, loc) : null;
-  const problemText = problem === "bait_mismatch" ? t("baitMismatch") : problem === "water_mismatch" ? t(loc.water === "sea" ? "needSeaRod" : "needFreshRod") : null;
+  const reelGear = GEAR_BY_ID[inHands.reel];
+  const problem = rodGear?.slot === "rod" && baitGear?.slot === "bait" ? tackleProblem(rodGear, baitGear, loc, reelGear?.slot === "reel" ? reelGear : undefined) : null;
+  const problemText = problem === "reel_mismatch" ? t(`reelMismatch_${kind}` as MsgKey) : problem === "bait_mismatch" ? t("baitMismatch") : problem === "water_mismatch" ? t(loc.water === "sea" ? "needSeaRod" : "needFreshRod") : null;
   // Оценка снасти для этой локации: предупреждаем до заброса, поломка не должна быть сюрпризом
   const risk = useMemo(() => {
     try { return problem ? "safe" : gearRisk(loc, resolveLoadout(inHands)); } catch { return "safe"; }

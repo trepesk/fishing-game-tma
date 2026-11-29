@@ -230,6 +230,58 @@ section > .row:first-of-type { border-top: 0; }
 .shop-tabs.six { gap: 2px; padding: 3px; }
 .shop-tabs.six button { font-size: 11px; padding: 9px 0; letter-spacing: -.2px; }
 .shop-hero dd.wrap { text-align: right; max-width: 62%; font-weight: 500; }
+/* Демо катушек: /?demo=reels */
+.reel-row .reel-icon { width: 72px; height: 72px; display: grid; place-items: center; flex: none; }
+.reel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.reel-grid figure { margin: 0; padding: 8px 6px 4px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--glass-line); display: flex; flex-direction: column; align-items: center; }
+.reel-grid figcaption { font-size: 12px; font-weight: 600; text-align: center; padding-top: 4px; }
+.reel-grid figcaption small { display: block; font-weight: 400; color: var(--mute); }
+
+/* Снасти за жемчуг: отдельная полка с перламутровой подсветкой */
+.pearl-shelf { position: relative; margin: 4px 0 12px; padding: 12px 10px 10px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 214, 232, .10), rgba(205, 239, 253, .10) 40%, rgba(227, 212, 255, .12) 70%, rgba(255, 243, 204, .08));
+  border: 1px solid rgba(227, 212, 255, .35); box-shadow: 0 0 24px rgba(190, 170, 255, .18), inset 0 0 0 1px rgba(255, 255, 255, .04); }
+.pearl-shelf-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #efe6ff; margin: 0 4px 10px; }
+.pearl-shelf-head small { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: #cdeffd; padding: 3px 8px; border-radius: 999px; background: rgba(205, 239, 253, .12); }
+.pearl-shelf-list { display: grid; gap: 8px; }
+.pearl-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block;
+  background: radial-gradient(circle at 35% 30%, #fff 0 18%, #f3e9ff 30%, #cfc3f0 62%, #8f83b8 100%); box-shadow: 0 0 6px rgba(230, 215, 255, .8); }
+.pearl-card { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px; border-radius: 16px;
+  background: rgba(18, 16, 30, .72); isolation: isolate; }
+.pearl-card::before { content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; z-index: -1;
+  background: linear-gradient(120deg, #ffd6e8, #cdeffd, #e3d4ff, #fff3cc, #d4fff0, #ffd6e8); background-size: 300% 100%; animation: pearl-flow 6s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.pearl-card[data-role="top"] { background: radial-gradient(120% 140% at 0% 0%, rgba(227, 212, 255, .16), rgba(18, 16, 30, .78) 60%); box-shadow: 0 0 18px rgba(217, 178, 90, .22); }
+.pearl-card[data-role="top"]::before { padding: 2px; background: linear-gradient(120deg, #d9b25a, #fff3cc, #e3d4ff, #cdeffd, #d9b25a); background-size: 300% 100%; }
+@keyframes pearl-flow { to { background-position: 300% 0; } }
+.pearl-card.wide { grid-template-columns: 1fr auto; }
+.pearl-card.wide .pearl-art { grid-column: 1 / -1; }
+.pearl-card.wide .pearl-art canvas { width: 100%; height: auto; display: block; }
+.pearl-art { display: grid; place-items: center; }
+.pearl-info { display: flex; flex-direction: column; min-width: 0; }
+.pearl-info b { font-size: 15px; }
+.pearl-info small { color: var(--mute); font-size: 12px; }
+.pearl-role { align-self: flex-start; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; margin-bottom: 3px;
+  color: #10221c; background: linear-gradient(90deg, #cdeffd, #d4fff0); }
+.pearl-card[data-role="top"] .pearl-role { color: #2a1d05; background: linear-gradient(90deg, #d9b25a, #fff3cc); }
+.pearl-price { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #f1e8ff; white-space: nowrap; }
+.reel-grid figure.pearl-fig { border-color: rgba(227, 212, 255, .55); background: linear-gradient(135deg, rgba(255, 214, 232, .1), rgba(205, 239, 253, .1), rgba(227, 212, 255, .12)); box-shadow: 0 0 14px rgba(190, 170, 255, .2); }
+.pearl-card.wide .gearart.wide { flex: none; width: 100%; }
+/* Магазин: жемчужные снасти */
+.shop .pearl-shelf { margin: 0 0 4px; }
+.shop-step.pearl { position: relative; background: rgba(18, 16, 30, .72); border-color: rgba(227, 212, 255, .45); box-shadow: 0 0 12px rgba(190, 170, 255, .16); }
+.shop-step.pearl[data-role="top"] { border-color: rgba(217, 178, 90, .7); box-shadow: 0 0 14px rgba(217, 178, 90, .22); }
+.shop-step.pearl.sel { border-color: #fff; }
+.shop-step .pearl-role, .shop-hero h3 em.pearl-role { display: inline-block; font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; margin: 0 6px 0 0; border-radius: 999px; vertical-align: 1px; }
+.shop-hero h3 em.pearl-role { font-size: 11px; margin: 0 0 0 8px; vertical-align: middle; }
+.pearl-role.role-boost { color: #10221c; background: linear-gradient(90deg, #cdeffd, #d4fff0); }
+.pearl-role.role-top { color: #2a1d05; background: linear-gradient(90deg, #d9b25a, #fff3cc); }
+.shop-hero.pearl { position: relative; isolation: isolate; border-color: transparent;
+  background: radial-gradient(120% 120% at 0% 0%, rgba(227, 212, 255, .16), rgba(205, 239, 253, .06) 50%, rgba(18, 16, 30, .6)); box-shadow: 0 0 26px rgba(190, 170, 255, .22); }
+.shop-hero.pearl::before { content: ""; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; z-index: -1;
+  background: linear-gradient(120deg, #ffd6e8, #cdeffd, #e3d4ff, #fff3cc, #d4fff0, #ffd6e8); background-size: 300% 100%; animation: pearl-flow 6s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.shop-hero.pearl[data-role="top"]::before { background: linear-gradient(120deg, #d9b25a, #fff3cc, #e3d4ff, #cdeffd, #d9b25a); background-size: 300% 100%; }
 .spot.pearl .spotimg { border-color: var(--pearl); box-shadow: 0 0 0 3px rgba(185, 199, 255, .35), 0 4px 12px rgba(0, 0, 0, .45); }
 .spot.pearl span { border-color: rgba(185, 199, 255, .6); color: #e6ebff; }
 .locimg em.pearl { color: #0b1020; background: var(--pearl); }
