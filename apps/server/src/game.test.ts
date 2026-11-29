@@ -142,7 +142,7 @@ describe("api", () => {
   });
 
   it("reserve charges a day permit once and bans premium gear", async () => {
-    await pool.query("UPDATE players SET xp = 5000, pearls = 500 WHERE id = $1", [UID]);
+    await pool.query("UPDATE players SET xp = 5000, pearls = 3000 WHERE id = $1", [UID]);
     const before = (await api("GET", "/api/me")).json.player.coins;
     const l1 = await api("POST", "/api/location", { locationId: "alder_creek" });
     expect(l1.json.state.player.coins).toBe(before - LOCATION_BY_ID.alder_creek!.dailyFee);

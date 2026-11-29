@@ -23,9 +23,13 @@ export function referenceLoadouts(loc: Location, kind?: RodKind): ResolvedGear[]
     (GEAR.filter((g) => g.slot === slot && ok(g)) as T[]).filter(pred).sort((a, b) => b.minLevel - a.minLevel)[0];
   const rod = best<Rod>("rod", (r) => r.kind === k);
   const reel = best<Reel>("reel", (r) => r.kind === k);
-  const line = best<Line>("line");
   const hook = best<Hook>("hook");
-  if (!rod || !reel || !line || !hook) return [];
+  if (!rod || !reel || !hook) return [];
+  // Леска подходит на любое удилище, и слишком прочная перекладывает рывки на удилище.
+  // Разумный игрок берёт самую прочную, что не сильно сильнее удилища (не больше чем в 1,5 раза).
+  const lines = (GEAR.filter((g) => g.slot === "line" && ok(g)) as Line[]).sort((a, b) => b.breakKg - a.breakKg);
+  const line = lines.find((l) => l.breakKg <= rod.maxKg * 1.5) ?? lines[lines.length - 1];
+  if (!line) return [];
   return (GEAR.filter((g) => g.slot === "bait" && ok(g) && g.tackle === k) as Bait[])
     .map((bait) => ({ rod, reel, line, hook, bait }))
     .filter((g) => !tackleProblem(g.rod, g.bait, loc, g.reel));

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Gear, ReelLook, RodLook } from "@bite/shared";
+import type { Gear, LineLook, ReelLook, RodLook } from "@bite/shared";
+import { renderLine } from "../lineArt";
 import { renderReel } from "../reelArt";
 import { renderRod } from "../rodArt";
 
@@ -32,11 +33,26 @@ export function ReelCanvas({ look, size, stub = false }: { look: ReelLook; size:
   return <canvas ref={ref} style={{ width: size, height: size }} />;
 }
 
+export function LineCanvas({ look, size }: { look: LineLook; size: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
+    const src = renderLine(look, px);
+    const cv = ref.current!;
+    cv.width = px; cv.height = px;
+    cv.getContext("2d")!.drawImage(src, 0, 0);
+  }, [look, size]);
+  return <canvas ref={ref} style={{ width: size, height: size }} />;
+}
+
 export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
   const [noImg, setNoImg] = useState(false);
   if (gear.slot === "rod") return <RodStrip look={gear.look} />;
   if (gear.slot === "reel") {
     return <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}><ReelCanvas look={gear.look} size={Math.round(size * 0.92)} /></span>;
+  }
+  if (gear.slot === "line") {
+    return <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}><LineCanvas look={gear.look} size={Math.round(size * 0.92)} /></span>;
   }
   return (
     <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}>
