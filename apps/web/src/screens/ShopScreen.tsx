@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ECON, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type LineType, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { ECON, FISH_BY_ID, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type LineType, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -17,6 +17,12 @@ function stats(g: Gear, t: T): string {
   }
 }
 export { stats as gearStats };
+
+/** Рыба, которая клюёт на наживку: сначала та, что берёт охотнее всего */
+export function bitesList(g: Gear, lang: Lang): string[] {
+  if (g.slot !== "bait") return [];
+  return Object.entries(g.attracts).sort((a, b) => b[1] - a[1]).map(([id]) => FISH_BY_ID[id]?.name[lang]).filter((n): n is string => !!n);
+}
 
 const KINDS: RodKind[] = ["float", "spin", "sea"];
 /** Лески делятся на вкладки по семействам; тросы лежат вместе с морскими шнурами */
@@ -128,6 +134,7 @@ export function ShopScreen(props: ScreenProps) {
         <h3>{sel.name[lang]}{sel.premium && <em className="pearl">{t("pearls")}</em>}{sel.role && <em className={`pearl-role role-${sel.role}`}>{t(`role_${sel.role}` as MsgKey)}</em>}</h3>
         <dl>
           {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          {sel.slot === "bait" && <div className="bites"><dt>{t("f_bites")}</dt><dd>{bitesList(sel, lang).join(", ")}</dd></div>}
           <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
           {(sel.slot === "bait" || isConsumable(sel)) && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
           <div><dt>{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>

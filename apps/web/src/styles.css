@@ -310,3 +310,7 @@ section > .row:first-of-type { border-top: 0; }
 .spot.pearl .spotimg { border-color: var(--pearl); box-shadow: 0 0 0 3px rgba(185, 199, 255, .35), 0 4px 12px rgba(0, 0, 0, .45); }
 .spot.pearl span { border-color: rgba(185, 199, 255, .6); color: #e6ebff; }
 .locimg em.pearl { color: #0b1020; background: var(--pearl); }
+
+/* Какая рыба клюёт на наживку: подпись сверху, список во всю ширину */
+.shop-hero dl > div.bites { flex-direction: column; gap: 3px; }
+.shop-hero dl > div.bites dd { font-weight: 500; line-height: 1.35; }

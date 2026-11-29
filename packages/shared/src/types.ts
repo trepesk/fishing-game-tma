@@ -224,6 +224,71 @@ export interface LineLook extends PaintSpec {
   web?: boolean;
 }
 
+/** Вид крючка: рисует apps/web/src/tackleArt.ts */
+export type HookType =
+  /** Обычный одинарный с колечком */
+  | "single"
+  /** Карповый: загнутое внутрь цевьё, широкий изгиб */
+  | "carp"
+  /** Офсетный: излом цевья под силиконовую приманку */
+  | "offset"
+  /** Тройник */
+  | "treble"
+  /** Круглый морской: жало загнуто к цевью, рыба сама засекается в угол рта */
+  | "circle"
+  /** Двойник */
+  | "double";
+
+export interface HookLook extends PaintSpec {
+  type: HookType;
+  /** Цвет покрытия: бронза, никель, чёрный, золото, красный */
+  metal: string;
+  /** Размер на картинке, 1 = средний */
+  size: number;
+  /** Ушко: колечко или лопатка */
+  eye?: "ring" | "spade";
+  /** Класс отделки 0..4 */
+  tier?: number;
+  /** Камень у ушка (жемчужные) */
+  gem?: string;
+}
+
+/** Вид наживки или приманки: рисует apps/web/src/tackleArt.ts */
+export type BaitType =
+  // натуральные
+  | "worm" | "crawler" | "maggot" | "bloodworm" | "bread" | "dough" | "corn" | "pea" | "boilie" | "pellet"
+  | "crayfish" | "frog" | "livefish" | "shrimp" | "squid" | "seaworm" | "mussel"
+  // металл
+  | "spinner" | "spoon" | "pilker" | "spinnerbait"
+  // силикон
+  | "twister" | "vibrotail" | "softworm" | "softfrog" | "swimbait"
+  // жёсткие
+  | "minnow" | "crank" | "popper" | "walker" | "rattlin" | "glide" | "mouse"
+  // морские
+  | "sabiki" | "squidjig" | "octopus" | "skirt";
+
+export interface BaitLook extends PaintSpec {
+  type: BaitType;
+  /** Основной цвет (спина у воблера, лепесток у блесны, тело у силикона) */
+  body: string;
+  /** Брюхо или второй цвет */
+  belly?: string;
+  /** Акцент: глаз, полосы, бусины, юбка */
+  accent?: string;
+  /** Металл фурнитуры: крючки, кольца, лепесток */
+  metal?: string;
+  /** Рисунок на теле */
+  pattern?: "plain" | "stripes" | "dots" | "holo" | "firetiger" | "scales" | "glitter";
+  /** Размер, 1 = обычный */
+  size: number;
+  /** Класс отделки 0..4 */
+  tier?: number;
+  /** Камень или свечение (жемчужные) */
+  gem?: string;
+  /** Светится в темноте */
+  glow?: boolean;
+}
+
 export interface Line extends GearBase { slot: "line"; breakKg: number; visibility: number; look: LineLook }
 export interface Hook extends GearBase { slot: "hook"; minKg: number; maxKg: number }
 export interface Bait extends GearBase {
