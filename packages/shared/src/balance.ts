@@ -1,7 +1,7 @@
 import { FISH_BY_ID } from "./data/fish";
 import { GEAR } from "./data/gear";
 import { ECON, catchValue, incomePerHour, sellPrice, xpForCatch, xpPerHourTarget } from "./economy";
-import { Fight, fightParams, rollCast, tackleProblem, type ResolvedGear } from "./fishing";
+import { Fight, Retrieve, fightParams, isRetrieve, retrieveParams, rollCast, tackleProblem, type ResolvedGear } from "./fishing";
 import type { Bait, Gear, Hook, Line, Location, Reel, Rod, RodKind } from "./types";
 
 /**
@@ -58,15 +58,36 @@ export function playLikeHuman(fight: Fight, lag = HUMAN_LAG_TICKS): void {
   }
 }
 
+/** Бот на проводке: жмёт, пока скорость ниже цели, видит шкалу с задержкой реакции */
+export function playRetrieveLikeHuman(r: Retrieve, target: number, lag = HUMAN_LAG_TICKS): void {
+  const seen: number[] = [];
+  while (!r.state.done) {
+    seen.push(r.state.speed);
+    const v = seen.length > lag ? seen[seen.length - 1 - lag]! : seen[0]!;
+    r.step(v < target);
+  }
+}
+
 /** Бот: тянет, пока натяжение ниже середины шкалы, с задержкой реакции человека. */
 export function simulateHour(loc: Location, gear: ResolvedGear, casts = 2500, seed = 1): HourStats {
   let ms = 0, value = 0, coins = 0, xp = 0, landed = 0, bites = 0;
   for (let i = 0; i < casts; i++) {
     const roll = rollCast(seed * 100003 + i * 7919, loc, gear);
-    ms += CAST_MS + roll.biteDelayMs;
-    if (roll.noBite) { ms += AFTER_MISS_MS; continue; }
+    let startM: number | undefined;
+    if (isRetrieve(gear)) {
+      // Проводка: бот держит скорость в середине зоны игры, с той же задержкой реакции
+      const rp = retrieveParams(roll, gear);
+      const rt = new Retrieve(rp);
+      playRetrieveLikeHuman(rt, (rp.lo + rp.hi) / 2);
+      ms += CAST_MS + rt.state.t;
+      if (rt.state.done !== "bite") { ms += AFTER_MISS_MS; continue; }
+      startM = rt.state.dist;
+    } else {
+      ms += CAST_MS + roll.biteDelayMs;
+      if (roll.noBite) { ms += AFTER_MISS_MS; continue; }
+    }
     bites++;
-    const fight = new Fight(fightParams(roll, loc, gear));
+    const fight = new Fight(fightParams(roll, loc, gear, startM));
     playLikeHuman(fight);
     ms += REACTION_MS + fight.state.t + AFTER_CATCH_MS;
     if (fight.state.done !== "landed") continue;

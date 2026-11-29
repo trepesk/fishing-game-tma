@@ -1,26 +1,25 @@
 /**
- * Шкала проводки приманки над зоной подсечки. Зажатый экран разгоняет катушку, отпущенный тормозит.
- * Рыба идёт только за приманкой, которая «играет»: скорость в зелёной зоне. Медленно: приманка тонет, быстро: рыба не успевает.
- * Зона у каждой приманки своя (lo..hi), внизу полоска, сколько осталось до берега.
+ * Шкала проводки приманки, сверху экрана на месте шкалы натяжения. Зажатый экран разгоняет катушку,
+ * отпущенный тормозит. Рыба идёт только за приманкой, которая «играет»: метка в зелёной зоне lo..hi.
+ * Справа сколько метров до берега: если клюнет, бой начнётся с этой дистанции.
  */
-export function RetrieveMeter({ speed, lo, hi, left, meters, labels }: {
-  speed: number; lo: number; hi: number; left: number;
-  /** Сколько метров осталось до берега: с этого расстояния начнётся бой, если клюнет */
-  meters: string;
+export function RetrieveMeter({ speed, lo, hi, meters, labels, low }: {
+  speed: number; lo: number; hi: number; meters: string;
   labels: { slow: string; good: string; fast: string };
+  /** Ниже обычного: сверху плашка турнира */
+  low?: boolean;
 }) {
   const state = speed < lo ? "slow" : speed > hi ? "fast" : "good";
   return (
-    <div className={`retrieve ${state}`}>
-      <div className="retrieve-track">
-        <span className="retrieve-zone" style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }} />
-        <span className="retrieve-mark" style={{ left: `${speed * 100}%` }} />
+    <div className={`retrieve ${state} ${low ? "low" : ""}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(speed * 100)}>
+      <div className="gauge retrieve-plate">
+        <div className="retrieve-track">
+          <span className="retrieve-zone" style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }} />
+          <span className="retrieve-mark" style={{ left: `${speed * 100}%` }} />
+        </div>
+        <b className="g-read">{meters}</b>
       </div>
-      <div className="retrieve-row">
-        <b>{labels[state]}</b>
-        <span className="retrieve-m">{meters}</span>
-        <span className="retrieve-left"><i style={{ width: `${left * 100}%` }} /></span>
-      </div>
+      <small className="retrieve-state">{labels[state]}</small>
     </div>
   );
 }

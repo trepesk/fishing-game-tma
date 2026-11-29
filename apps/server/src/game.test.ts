@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -246,6 +246,37 @@ describe("tackle kinds", () => {
     expect(c.status).toBe(200);
     expect(typeof c.json.result.noBite).toBe("boolean");
     expect(c.json.state.inventory.lure_spinner).toBe(1);
+    expect(c.json.result.castM).toBeGreaterThanOrEqual(80);
+
+    // Проводка: подсечка проверяется по журналу нажатий, бой начинается с дистанции поклёвки
+    const lureGear = resolveLoadout(c.json.state.player.loadout);
+    for (let i = 0; i < 20; i++) {
+      const cc = i === 0 ? c : await api("POST", "/api/cast");
+      if (cc.json.result.noBite) continue;
+      const roll = { noBite: false, fishId: "", weightKg: 0, biteDelayMs: cc.json.result.biteDelayMs, fightSeed: 0, castM: cc.json.result.castM };
+      const rp = retrieveParams(roll, lureGear);
+      const rt = new Retrieve(rp);
+      const toggles: number[] = [];
+      let pressed = false;
+      while (!rt.state.done) { const want = rt.state.speed < (rp.lo + rp.hi) / 2; if (want !== pressed) { toggles.push(rt.state.t); pressed = want; } rt.step(pressed); }
+      if (rt.state.done !== "bite") continue;
+      const castId = cc.json.result.castId;
+      // Слишком рано: проводка по журналу ещё не дошла до поклёвки
+      expect((await api("POST", "/api/hook", { castId, retrieve: toggles.slice(0, 1) })).json.result.ok).toBe(false);
+      const c2 = await api("POST", "/api/cast");
+      if (c2.json.result.noBite) continue;
+      const rp2 = retrieveParams({ ...roll, biteDelayMs: c2.json.result.biteDelayMs, castM: c2.json.result.castM }, lureGear);
+      const rt2 = new Retrieve(rp2);
+      const t2: number[] = [];
+      pressed = false;
+      while (!rt2.state.done) { const want = rt2.state.speed < (rp2.lo + rp2.hi) / 2; if (want !== pressed) { t2.push(rt2.state.t); pressed = want; } rt2.step(pressed); }
+      if (rt2.state.done !== "bite") continue;
+      await ageCast(c2.json.result.castId, rt2.state.t + 300);
+      const h = await api("POST", "/api/hook", { castId: c2.json.result.castId, retrieve: t2 });
+      expect(h.json.result.ok).toBe(true);
+      expect(h.json.result.fight.startDistance).toBeCloseTo(rt2.state.dist, 0);
+      break;
+    }
 
     // вернули поплавочное удилище: приманка сама сменилась на подходящую
     await give("bait_worm");
@@ -348,8 +379,15 @@ describe("break-offs and breakage", () => {
     const c = await api("POST", "/api/cast");
     const castId = c.json.result.castId;
     await pool.query("UPDATE casts SET seed = $2, status = 'waiting' WHERE id = $1", [castId, seed]);
-    await ageCast(castId, rollCast(seed, loc, gear).biteDelayMs + 400);
-    const h = await api("POST", "/api/hook", { castId });
+    // Приманка на море: проводка до поклёвки, подсечка с журналом нажатий
+    const rp = retrieveParams(rollCast(seed, loc, gear), gear);
+    const rt = new Retrieve(rp);
+    const retrieve: number[] = [];
+    let held = false;
+    while (!rt.state.done) { const want = rt.state.speed < (rp.lo + rp.hi) / 2; if (want !== held) { retrieve.push(rt.state.t); held = want; } rt.step(held); }
+    expect(rt.state.done).toBe("bite");
+    await ageCast(castId, rt.state.t + 400);
+    const h = await api("POST", "/api/hook", { castId, retrieve });
     expect(h.json.result.ok).toBe(true);
     expect(h.json.result.fight.breakAt.what).toBe("reel");
     // Клиент не нажимает вовсе: рыба сошла бы раньше, но поломка всё равно засчитана
@@ -403,7 +441,7 @@ describe("boats and rod repair", () => {
     await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
     await set("boat_sea", 1);
     // Слабое удилище и сильная катушка: ломаться будет удилище
-    const loadout: Loadout = { rod: "sea_pier", reel: "reel_narwhal", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" };
+    const loadout: Loadout = { rod: "sea_pier", reel: "reel_narwhal", line: "line_sea800", hook: "hook_sea", bait: "bait_squid" };
     for (const id of Object.values(loadout)) await set(id, 3);
     await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id LIKE 'sea_%'", [UID]);
     await set("sea_pier", 1);

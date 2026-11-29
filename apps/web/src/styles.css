@@ -339,18 +339,16 @@ section > .row:first-of-type { border-top: 0; }
 .strike-demo figure { min-width: 0; }
 .strike-demo .demo-scene.fishing { height: auto; }
 
-/* ── Проводка приманки ─────────────────────────────────── */
-.retrieve { margin: 0 22px 10px; display: grid; gap: 7px; pointer-events: none; }
-.retrieve-track { position: relative; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.retrieve-zone { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgba(120, 230, 150, .55); box-shadow: 0 0 12px rgba(120, 230, 150, .5); }
+/* ── Проводка приманки: плашка сверху как у шкалы натяжения ── */
+.retrieve { position: absolute; z-index: 2; pointer-events: none; top: calc(var(--top-h) + 14px); left: 16px; right: 16px; display: grid; gap: 6px; justify-items: center; }
+.retrieve.low { top: calc(var(--top-h) + 68px); }
+.retrieve .retrieve-plate { position: relative; inset: auto; top: auto; left: auto; right: auto; width: 100%; box-sizing: border-box; }
+.retrieve-track { position: relative; flex: 1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.retrieve-zone { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: #37d67a; box-shadow: 0 0 10px rgba(55, 214, 122, .6); }
 .retrieve-mark { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .45); transition: left .08s linear; }
 .retrieve.fast .retrieve-mark { background: #ff6a5c; }
 .retrieve.slow .retrieve-mark { background: #c9d2dc; }
-.retrieve-row { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 12px; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
-.retrieve-row b { flex: 1; font-weight: 600; letter-spacing: .04em; }
-.retrieve.good .retrieve-row b { color: #b9f5c8; }
-.retrieve.fast .retrieve-row b { color: #ffc2bb; }
-.retrieve-left { width: 70px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.retrieve-left i { display: block; height: 100%; background: rgba(255, 255, 255, .8); }
-.retrieve-m { font-weight: 700; font-variant-numeric: tabular-nums; }
+.retrieve-state { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.retrieve.good .retrieve-state { color: #b9f5c8; }
+.retrieve.fast .retrieve-state { color: #ffc2bb; }
+.demo-scene .retrieve { top: 14px; }
