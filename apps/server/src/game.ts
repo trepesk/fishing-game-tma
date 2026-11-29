@@ -4,7 +4,7 @@ import {
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
   activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
-  SNACK_BY_ID, TONUS, clampTonus, snackPrice, tonusDrain, tonusNow,
+  SNACK_BY_ID, TONUS, clampTonus, snackPrice, snackRestore, tonusDrain, tonusMax, tonusNow,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -27,12 +27,12 @@ interface PlayerRow {
 }
 
 /** Тонус игрока прямо сейчас, с учётом отдыха */
-function currentTonus(p: Pick<PlayerRow, "tonus" | "tonus_at">): number {
-  return tonusNow(Number(p.tonus), Date.now() - new Date(p.tonus_at).getTime());
+function currentTonus(p: Pick<PlayerRow, "tonus" | "tonus_at" | "xp">): number {
+  return tonusNow(Number(p.tonus), Date.now() - new Date(p.tonus_at).getTime(), levelFromXp(p.xp));
 }
 
-async function saveTonus(db: Db, id: number, tonus: number): Promise<void> {
-  await db.query("UPDATE players SET tonus = $2, tonus_at = now() WHERE id = $1", [id, clampTonus(tonus)]);
+async function saveTonus(db: Db, id: number, tonus: number, level: number): Promise<void> {
+  await db.query("UPDATE players SET tonus = $2, tonus_at = now() WHERE id = $1", [id, clampTonus(tonus, level)]);
 }
 
 export async function upsertPlayer(db: Db, u: TgUser): Promise<void> {
@@ -85,7 +85,7 @@ export async function getState(db: Db, id: number) {
       id: p.id, firstName: p.first_name, lang: p.lang, coins: p.coins, pearls: p.pearls,
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
       loadout: p.loadout, locationId: p.location_id,
-      tonus: Math.round(currentTonus(p) * 10) / 10
+      tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level)
     },
     inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented
   };
@@ -272,12 +272,13 @@ export async function eat(db: Db, id: number, snackId: unknown): Promise<{ tonus
   const s = typeof snackId === "string" ? SNACK_BY_ID[snackId] : undefined;
   if (!s) throw new GameError("bad_snack");
   const p = await lockPlayer(db, id);
+  const level = levelFromXp(p.xp);
   const now = currentTonus(p);
-  if (now >= TONUS.max) throw new GameError("tonus_full");
+  if (now >= tonusMax(level) - 0.5) throw new GameError("tonus_full");
   const r = await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2 AND qty > 0", [id, s.id]);
   if (!r.rowCount) throw new GameError("not_owned");
-  const tonus = clampTonus(now + s.restore);
-  await saveTonus(db, id, tonus);
+  const tonus = clampTonus(now + snackRestore(s, level), level);
+  await saveTonus(db, id, tonus, level);
   return { tonus };
 }
 
@@ -338,6 +339,8 @@ export async function cast(db: Db, id: number, tournamentId?: unknown, power?: u
     await applyLosses(db, id, p.loadout, dGear, br ? `${br.what}_broke` : "line_broke");
     p = await lockPlayer(db, id);
   }
+  // Нет сил: сначала поесть или отдохнуть
+  if (currentTonus(p) < TONUS.minToCast) throw new GameError("no_tonus");
   const tour = tournamentId == null ? null : await liveTournament(db, id, tournamentId);
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : p.location_id];
   if (!loc) throw new GameError("bad_location");
@@ -425,14 +428,11 @@ export async function hook(db: Db, id: number, castId: unknown, retrieve?: unkno
     return { ok: false as const, reason: "missed" as const };
   }
   // Тонус запоминаем на момент подсечки: по нему сервер потом повторит бой. В турнире у всех равные условия.
-  // Храним целым числом: клиент и сервер получают одинаковое vigor = pct / 100 до последнего бита
-  let pct: number | null = null;
-  if (row.tournament_id == null) {
-    const pl = (await db.query("SELECT tonus, tonus_at FROM players WHERE id = $1", [id])).rows[0] as Pick<PlayerRow, "tonus" | "tonus_at">;
-    pct = Math.round(currentTonus(pl));
-  }
+  // Доля шкалы в процентах, целым числом: клиент и сервер получают одинаковое vigor = pct / 100 до последнего бита
+  const pl = (await db.query("SELECT tonus, tonus_at, xp FROM players WHERE id = $1", [id])).rows[0] as Pick<PlayerRow, "tonus" | "tonus_at" | "xp">;
+  const pct = Math.round((currentTonus(pl) / tonusMax(levelFromXp(pl.xp))) * 100);
   await db.query("UPDATE casts SET status = 'fighting', hooked_at = now(), start_m = $2, vigor = $3 WHERE id = $1", [row.id, startM ?? null, pct]);
-  return { ok: true as const, fight: fightParams(roll, loc, gear, startM, pct == null ? undefined : pct / TONUS.max) };
+  return { ok: true as const, fight: fightParams(roll, loc, gear, startM, pct / 100) };
 }
 
 async function castUsesKit(db: Db, tournamentId: unknown): Promise<boolean> {
@@ -494,10 +494,10 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   if (!validToggles(toggles)) throw new GameError("bad_toggles");
   const p = await lockPlayer(db, id);
   const { row, loc, gear, roll } = await loadCast(db, id, castId, "fighting");
-  const params = fightParams(roll, loc, gear, row.start_m == null ? undefined : Number(row.start_m), row.vigor == null ? undefined : Number(row.vigor) / TONUS.max);
+  const params = fightParams(roll, loc, gear, row.start_m == null ? undefined : Number(row.start_m), row.vigor == null ? undefined : Number(row.vigor) / 100);
   const result = simulateFight(params, toggles);
-  // Тонус тратится на сам бой, чем бы он ни кончился. Турнирный бой его не тратит.
-  if (row.vigor != null) await saveTonus(db, id, currentTonus(p) - tonusDrain(roll.weightKg, result.t));
+  // Тонус тратится на сам бой, чем бы он ни кончился, и в турнире тоже
+  await saveTonus(db, id, currentTonus(p) - tonusDrain(roll.weightKg, result.t), levelFromXp(p.xp));
   const real = Number(row.since_hook_ms);
   const timingOk = real >= result.t - FIGHT_EARLY_GRACE_MS && real <= result.t + FIGHT_LATE_GRACE_MS;
   if (result.done !== "landed" || !timingOk) {

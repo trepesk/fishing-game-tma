@@ -6,7 +6,7 @@ import { GearArt } from "../components/GearArt";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 import { bitesList, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
-import { passGroups, SNACKS, TONUS } from "@bite/shared";
+import { passGroups, SNACKS, snackRestore } from "@bite/shared";
 import { SnackArt, TonusChip, useTonus } from "../components/Tonus";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
@@ -15,7 +15,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
   const [tab, setTab] = useState<GearSlot | "pass" | "food">("rod");
-  const tonus = useTonus(state);
+  const { tonus, max } = useTonus(state);
   const snacks = SNACKS.filter((x) => (state.inventory[x.id] ?? 0) > 0);
   const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
@@ -39,13 +39,13 @@ export function BagScreen({ state, t, run }: ScreenProps) {
       {tab === "pass" && <BagPasses state={state} t={t} />}
       {tab === "food" && (
         <section>
-          <div className="row"><span className="grow"><b>{t("tonus")}</b><small>{t("tonusRegen")}</small></span><TonusChip value={tonus} t={t} /></div>
+          <div className="row"><span className="grow"><b>{t("tonus")}</b><small>{t("tonusRegen")}</small></span><TonusChip value={tonus} max={max} t={t} /></div>
           {snacks.length === 0 && <div className="row"><span className="lock">{t("snacksNone")}</span></div>}
           {snacks.map((x) => (
             <div className="row" key={x.id}>
               <SnackArt snack={x} />
-              <span className="grow"><b>{x.name[lang]}</b><small>{t("tonus")} +{x.restore} · {state.inventory[x.id]} {t("pcs")}</small></span>
-              <span className="acts"><button className="mini" disabled={tonus >= TONUS.max - 0.5} onClick={() => run(() => api.eat(x.id))}>{t(x.drink ? "drink" : "eat")}</button></span>
+              <span className="grow"><b>{x.name[lang]}</b><small>{t("tonus")} +{snackRestore(x, state.player.level)} · {state.inventory[x.id]} {t("pcs")}</small></span>
+              <span className="acts"><button className="mini" disabled={tonus >= max - 0.5} onClick={() => run(() => api.eat(x.id))}>{t(x.kind === "drink" ? "drink" : "eat")}</button></span>
             </div>
           ))}
         </section>

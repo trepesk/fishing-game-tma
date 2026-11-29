@@ -90,7 +90,7 @@ export function App() {
 
   const props: ScreenProps = { state, setState, t, run };
   const p = state.player;
-  const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired", tonus_full: "tonusIsFull" };
+  const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired", tonus_full: "tonusIsFull", no_tonus: "noTonus" };
 
   return (
     <div className="app" data-tab={tab}>

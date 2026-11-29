@@ -434,7 +434,7 @@ describe("tonus", () => {
     expect(vigorEffect(undefined)).toEqual({ reel: 1, pull: 1 });
     // Крупная рыба отнимает больше тонуса за то же время
     expect(tonusDrain(20, 30_000)).toBeGreaterThan(tonusDrain(0.3, 30_000) * 2);
-    expect(tonusNow(95, 3_600_000)).toBe(100);
+    expect(tonusNow(95, 3_600_000, 1)).toBe(100);
     // Еда дорожает вместе с доходом, энергетик дороже кофе, кофе дороже бутерброда
     for (const lv of [1, 50, 100]) {
       const p = SNACKS.map((s) => snackPrice(s, lv));

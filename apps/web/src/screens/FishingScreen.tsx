@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { tonusDrain, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
@@ -38,7 +38,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
   const [hud, setHud] = useState({ tension: 0, distance: 0 });
   const [pickLoc, setPickLoc] = useState(false);
   const [snacks, setSnacks] = useState(false);
-  const tonus = useTonus(state);
+  const { tonus, max: tonusMax } = useTonus(state);
+  const noTonus = tonus < TONUS.minToCast;
   /** Игрок уже зажимал экран в этом забросе: подсказку про экран больше не показываем */
   const [touched, setTouched] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -347,12 +348,10 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
         </button>
       )}
 
-      {/* Тонус: на берегу нажимается и открывает перекус, в бою тает вживую. В турнире не действует. */}
-      {!tour && !pickLoc && chargePower == null && (idle
-        ? <div className="tonus-slot"><TonusChip value={tonus} t={t} onClick={() => setSnacks(true)} /></div>
-        : fighting && fight.current && fight.current.f.p.vigor !== undefined
-          ? <div className="tonus-slot fight"><TonusChip live value={Math.max(0, fight.current.f.p.vigor * 100 - tonusDrain(fight.current.f.p.weightKg, fight.current.f.state.t))} t={t} /></div>
-          : null)}
+      {/* Тонус виден, только пока удочка на берегу: нажатие открывает перекус */}
+      {!pickLoc && chargePower == null && idle && (
+        <div className={`tonus-slot ${tour ? "tour" : ""}`}><TonusChip value={tonus} max={tonusMax} t={t} onClick={() => setSnacks(true)} /></div>
+      )}
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 
       {pickLoc && idle && !tour && (
@@ -397,8 +396,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
         {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
         {!idle ? (
           fighting && !touched ? <p className="hint">{t("pressToReel")}</p>
-          : fighting && fight.current?.f.p.vigor !== undefined && (fight.current.f.p.vigor < 0.4 || fight.current.f.p.vigor >= 0.9)
-            ? <p className={`hint tn-hint ${fight.current.f.p.vigor < 0.4 ? "low" : "high"}`}>{t(fight.current.f.p.vigor < 0.4 ? "tonusFightLow" : "tonusFightHigh")}</p>
+          : fighting && fight.current?.f.p.vigor !== undefined && fight.current.f.p.vigor < 0.2
+            ? <p className="hint tn-hint low">{t("tonusFightLow")}</p>
           : null
         ) : result ? (
           result.key === "landed" ? (result.note ? <p className="hint">{t(result.note)}{result.coins ? ` · +${result.coins}` : ""}</p> : null) :
@@ -414,6 +413,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
         {idle && (bgLoading
           ? <button className="big" disabled>{t("loadingShort")}</button>
+          : noTonus && baitLeft > 0 && !problem
+            // Нет сил: вместо заброса кнопка ведёт к перекусу
+            ? <button className="big" onClick={() => setSnacks(true)}>{t("noTonusBtn")}</button>
           : lureMode
             // Приманка: зажали — метка силы бежит по шкале сверху, отпустили — заброс на эту дальность
             ? <button className={`big ${chargePower != null ? "charging" : ""}`} disabled={baitLeft <= 0 || Boolean(problem)}

@@ -8,8 +8,8 @@ export interface GameState {
     id: number; firstName: string; lang: Lang; coins: number; pearls: number;
     xp: number; level: number; xpLevelStart: number; xpNextLevel: number;
     loadout: Loadout; locationId: string;
-    /** Тонус 0..100 на момент ответа сервера; дальше сам растёт на 10 в час */
-    tonus: number;
+    /** Тонус на момент ответа сервера и ёмкость шкалы на уровне; дальше сам растёт на 10% шкалы в час */
+    tonus: number; tonusMax: number;
   };
   inventory: Record<string, number>;
   keepnet: CatchItem[];
