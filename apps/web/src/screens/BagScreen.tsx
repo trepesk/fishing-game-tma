@@ -4,13 +4,16 @@ import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { bitesList, gearStats } from "./ShopScreen";
+import { BagPasses } from "./PassShop";
+import { passGroups } from "@bite/shared";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
 export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<Slot>("rod");
+  const [tab, setTab] = useState<Slot | "pass">("rod");
+  const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
   // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
   const [kind, setKind] = useState<RodKind>(rodKind);
   const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
@@ -24,7 +27,9 @@ export function BagScreen({ state, t, run }: ScreenProps) {
             {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
           </button>
         ))}
+        <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}>{t("slot_pass")}<i>{passCount}</i></button>
       </div>
+      {tab === "pass" && <BagPasses state={state} t={t} />}
       {grouped && (
         <div className="shop-tabs sub bag-kinds">
           {(["float", "spin", "sea"] as RodKind[]).map((k) => (
@@ -32,7 +37,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
           ))}
         </div>
       )}
-      {[tab].map((slot) => {
+      {(tab === "pass" ? [] : [tab]).map((slot) => {
         // Сверху то, что в руках, потом подходящее к удилищу, неподходящая наживка в конце
         const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
         const owned = has(slot, grouped ? kind : undefined).sort((a, b) => fits(a) - fits(b));
