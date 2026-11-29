@@ -1,7 +1,7 @@
 import { FISH_BY_ID } from "./data/fish";
 import { GEAR_BY_ID } from "./data/gear";
 import { LOCATION_BY_ID } from "./data/locations";
-import { resolveLoadout, tackleProblem } from "./fishing";
+import { activeSlots, resolveLoadout, tackleProblem } from "./fishing";
 import { SLOTS, type Loadout, type Text } from "./types";
 
 /**
@@ -95,7 +95,7 @@ export function validateTournament(d: unknown): string | null {
 /** Можно ли выйти на турнир с такой снастью. Для kit свои снасти не важны. */
 export function gearAllowed(rules: TournamentRules, loadout: Loadout): boolean {
   if (rules.gear !== "free_only") return true;
-  return SLOTS.every((s) => GEAR_BY_ID[loadout[s]]?.premium === false);
+  return activeSlots(loadout).every((s) => GEAR_BY_ID[loadout[s]]?.premium === false);
 }
 
 /** Идёт ли рыба в зачёт */

@@ -3,7 +3,7 @@ import {
   PEARL_PASSES, groupPassPrice, passGroup,
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  activeSlots, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -294,8 +294,9 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   const inv = await inventoryOf(db, id);
   let baitLeft: number | null = null;
   if (!kit) {
-    for (const slot of SLOTS) if (!inv[loadout[slot as Slot]]) throw new GameError(slot === "bait" ? "no_bait" : "not_owned");
-    if (loc.reserve && SLOTS.some((s) => GEAR_BY_ID[loadout[s]]!.premium)) throw new GameError("premium_not_allowed");
+    const used = activeSlots(loadout);
+    for (const slot of used) if (!inv[loadout[slot as Slot]]) throw new GameError(slot === "bait" ? "no_bait" : "not_owned");
+    if (loc.reserve && used.some((s) => GEAR_BY_ID[loadout[s]]!.premium)) throw new GameError("premium_not_allowed");
     if (tour && !gearAllowed(tour.rules, loadout)) throw new GameError("premium_not_allowed");
   }
 
