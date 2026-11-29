@@ -7,6 +7,6 @@ export default defineConfig({
     host: true,
     port: 5173,
     allowedHosts: true, // чтобы работал туннель с HTTPS для Telegram
-    proxy: { "/api": "http://localhost:3000" }
+    proxy: { "/api": "http://127.0.0.1:3000" }
   }
 });
