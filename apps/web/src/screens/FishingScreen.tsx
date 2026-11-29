@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, karmaForRelease, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, karmaForRelease, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey, type Treasure } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
@@ -21,7 +21,7 @@ import { SnackSheet, TonusChip, useTonus } from "../components/Tonus";
 import { KarmaChip, KarmaSheet, fmtKarma, useKarma } from "../components/Karma";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
-interface Result { badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; karma?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
+interface Result { found?: string | null; treasure?: Treasure | null; badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; karma?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
 
 interface Props extends ScreenProps {
   setBusy: (b: boolean) => void;
@@ -286,7 +286,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
       if (res.tournament) setScore(res.tournament.score);
       const old = before[res.fishId];
       const badge: MsgKey | undefined = !old ? "trophyNew" : res.weightKg > old.kg ? "trophyBest" : undefined;
-      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament, catchId: res.catchId, price: res.price, released: res.released });
+      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament, catchId: res.catchId, price: res.price, released: res.released, found: res.found, treasure: res.treasure });
     }
     const keys: Record<string, MsgKey> = { line_broke: "lineBroke", reel_broke: "reelBroke", rod_broke: "rodBroke", escaped: "escaped", timeout: "timeout", rejected: "error" };
     end({ key: keys[res.outcome] ?? "error", lost: res.lost });
@@ -388,7 +388,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
 
       {phase === "result" && result?.key === "landed" && result.fishId && !result.note && (
         <CatchDialog lang={lang} t={t} busy={acting}
-          info={{ fishId: result.fishId, weightKg: result.weightKg!, xp: result.xp!, price: result.price ?? 0, badge: result.badge, tournament: result.tournament, released: result.released, karma: karmaForRelease(FISH_BY_ID[result.fishId]!, result.weightKg!) }}
+          info={{ fishId: result.fishId, weightKg: result.weightKg!, xp: result.xp!, price: result.price ?? 0, badge: result.badge, tournament: result.tournament, released: result.released, found: result.found, treasure: result.treasure, karma: karmaForRelease(FISH_BY_ID[result.fishId]!, result.weightKg!) }}
           onClose={() => setResult({ ...result, note: result.released ? "catchReleased" : "catchKeep" })}
           onSell={async () => {
             setActing(true);

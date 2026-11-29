@@ -8,14 +8,17 @@ import { bitesList, chumFish, chumWhere, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
 import { passGroups, SNACKS, snackRestore } from "@bite/shared";
 import { SnackArt, TonusChip, useTonus } from "../components/Tonus";
+import { MATERIALS, VALUABLES } from "@bite/shared";
+import { MaterialsTab } from "./Workshop";
 import { KarmaChip, useKarma } from "../components/Karma";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
-export function BagScreen({ state, t, run }: ScreenProps) {
+export function BagScreen(props: ScreenProps) {
+  const { state, t, run } = props;
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<ItemSlot | "pass" | "food">("rod");
+  const [tab, setTab] = useState<ItemSlot | "pass" | "food" | "mat">("rod");
   const { tonus, max } = useTonus(state);
   const { karma, max: karmaMax } = useKarma(state);
   const snacks = SNACKS.filter((x) => (state.inventory[x.id] ?? 0) > 0);
@@ -37,8 +40,10 @@ export function BagScreen({ state, t, run }: ScreenProps) {
         ))}
         <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}>{t("slot_pass")}<i>{passCount}</i></button>
         <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}>{t("slot_food")}<i>{snacks.length}</i></button>
+        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}>{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
       </div>
       {tab === "pass" && <BagPasses state={state} t={t} />}
+      {tab === "mat" && <MaterialsTab {...props} />}
       {tab === "food" && (
         <section>
           <div className="row"><span className="grow"><b>{t("tonus")}</b><small>{t("tonusRegen")}</small></span><TonusChip value={tonus} max={max} t={t} /></div>
@@ -60,7 +65,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
           ))}
         </div>
       )}
-      {(tab === "pass" || tab === "food" ? [] : [tab]).map((slot) => {
+      {(tab === "pass" || tab === "food" || tab === "mat" ? [] : [tab]).map((slot) => {
         // Сверху то, что в руках, потом подходящее к удилищу, неподходящая наживка в конце
         const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
         const owned = has(slot, grouped ? kind : undefined).sort((a, b) => fits(a) - fits(b));
