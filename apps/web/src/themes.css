@@ -316,7 +316,7 @@
 .q-bar.thick { height: 8px; border-radius: 4px; }
 .q-card .q-btns { display: grid; gap: 8px; margin-top: 4px; }
 .q-card .q-btns .mini { min-height: 46px; font-size: 15px; }
-.q-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.q-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .q-foot > small { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .q-row.done .q-foot > small { color: #1fbf6a; font-weight: 700; }
 .q-reward { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; font-size: 13px; }
@@ -340,3 +340,17 @@
 .q-rewardbox { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--seg-bg, rgba(255, 255, 255, .06)); }
 .q-rewardbox small { color: var(--mute); }
 .q-rewardbox .q-reward { font-size: 15px; }
+
+/* Полоса над верхней панелью в меню: при прокрутке карточки не просвечивают в щели над ней,
+   а плавно уходят под панель */
+[data-ui] .app { position: relative; }
+[data-ui] .app:not([data-tab="fish"])::before {
+  content: ""; position: absolute; z-index: 5; left: 0; right: 0; top: 0; pointer-events: none;
+  height: calc(env(safe-area-inset-top) + var(--top-h) + 6px);
+  background: linear-gradient(180deg, var(--chrome) 0, var(--chrome) calc(env(safe-area-inset-top) + 30px), transparent 100%);
+}
+[data-ui="light"] { --chrome: #f5f8fb; }
+[data-ui="dark"] { --chrome: #121a23; }
+/* Длинная награда в задании не вылезает за край карточки на узком экране */
+.q-foot > .q-reward { flex: 1 1 auto; min-width: 0; }
+.q-foot .q-reward .q-item { white-space: normal; text-align: right; }
