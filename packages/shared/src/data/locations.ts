@@ -17,7 +17,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 14,
     water: "fresh",
     bgHorizon: 0.48,
-    regionId: "lakeland", mapX: 0.6, mapY: 0.74,
+    regionId: "lakeland", mapX: 0.5, mapY: 0.85,
     spawns: [
       { fishId: "crucian", weight: 40 },
       { fishId: "roach", weight: 30 },
@@ -39,7 +39,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 18,
     water: "fresh",
     bgHorizon: 0.57,
-    regionId: "lakeland", mapX: 0.3, mapY: 0.5,
+    regionId: "lakeland", mapX: 0.33, mapY: 0.71,
     spawns: [
       { fishId: "dace", weight: 30 },
       { fishId: "gudgeon", weight: 25 },
@@ -62,7 +62,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 16,
     water: "fresh",
     bgHorizon: 0.6,
-    regionId: "lakeland", mapX: 0.3, mapY: 0.78,
+    regionId: "lakeland", mapX: 0.46, mapY: 0.6,
     spawns: [
       { fishId: "crucian", weight: 34 },
       { fishId: "rudd", weight: 20 },
@@ -87,7 +87,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 24,
     water: "fresh",
     bgHorizon: 0.62,
-    regionId: "lakeland", mapX: 0.66, mapY: 0.24,
+    regionId: "lakeland", mapX: 0.3, mapY: 0.45,
     bgFocusX: 0.42,
     spawns: [
       { fishId: "bream", weight: 30 },
@@ -115,7 +115,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 20,
     water: "fresh",
     bgHorizon: 0.54,
-    regionId: "lakeland", mapX: 0.7, mapY: 0.38,
+    regionId: "lakeland", mapX: 0.56, mapY: 0.36,
     spawns: [
       { fishId: "carp", weight: 30 },
       { fishId: "bream", weight: 22 },
@@ -139,7 +139,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 22,
     water: "fresh",
     bgHorizon: 0.44,
-    regionId: "lakeland", mapX: 0.3, mapY: 0.3,
+    regionId: "lakeland", mapX: 0.34, mapY: 0.21,
     spawns: [
       { fishId: "perch", weight: 30 },
       { fishId: "rudd", weight: 18 },
@@ -166,7 +166,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 20,
     water: "fresh",
     bgHorizon: 0.47,
-    regionId: "lakeland", mapX: 0.68, mapY: 0.56,
+    regionId: "lakeland", mapX: 0.7, mapY: 0.515,
     spawns: [
       { fishId: "carp", weight: 38 },
       { fishId: "crucian", weight: 20 },
