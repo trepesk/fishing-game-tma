@@ -75,11 +75,9 @@
 [data-ui] .list > .big { margin: 0; }
 
 /* Турниры */
-[data-ui] .tcard h4 { color: var(--ink); }
-[data-ui] .tcard .badge { background: var(--seg-bg); color: var(--ink); }
 [data-ui] .tcard .badge.live { background: #e5484d; color: #fff; }
-[data-ui] .tcard ol li { border-top-color: var(--sep); }
-[data-ui] .tcard ol li.me { color: var(--accent-ink-m); }
+[data-ui] .tplayers li, [data-ui] .tfacts > div { border-color: var(--sep); }
+[data-ui] .tplayers li.me span, [data-ui] .tplayers li.me b { color: var(--accent-ink-m); }
 [data-ui] .form label { color: var(--mute); }
 [data-ui] .form input, [data-ui] .form select { background: var(--seg-bg); border-color: transparent; color: var(--ink); border-radius: 12px; padding: 10px 12px; }
 [data-ui] .form input:focus, [data-ui] .form select:focus { outline: 2px solid var(--sel-line); outline-offset: 0; }
@@ -260,3 +258,4 @@
 /* Перекус открывается поверх пейзажа: берём цвета меню, а не стеклянные цвета рыбалки */
 [data-ui] .snack-sheet, [data-ui] .tour-sheet { --ink: var(--m-ink); --mute: var(--m-mute); --line: var(--m-sep); --sep: var(--m-sep); color: var(--m-ink); }
 .tonus-slot.tour { top: calc(var(--top-h) + 58px); }
+[data-ui] .list section.tcard { padding: 0; }

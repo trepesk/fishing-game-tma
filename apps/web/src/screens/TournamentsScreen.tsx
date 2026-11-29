@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { LOCATION_BY_ID, tournamentPhase, type Lang, type MsgKey, type TournamentCurrency, type TournamentRules } from "@bite/shared";
+import { LOCATION_BY_ID, REGIONS, payoutFor, tournamentPhase, type Lang, type MsgKey, type TournamentCurrency, type TournamentRules } from "@bite/shared";
 import { api, type GameState, type TournamentInfo, type TournamentList } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { TournamentsSkeleton } from "../components/Loading";
@@ -67,69 +67,119 @@ interface CardProps {
   setAsk: (a: BuyAsk) => void;
 }
 
-/** Карточка турнира: условия, таблица, кнопка участия. Общая для вкладки «Турниры» и окна с главного экрана */
-export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, setAsk }: CardProps) {
+/** Сумма с монеткой или жемчужиной */
+function Amount({ n, currency, t }: { n: number; currency: TournamentCurrency; t: (k: MsgKey) => string }) {
+  return <span className={`amt ${currency}`}><i aria-hidden="true" />{n.toLocaleString()} {t(currency).toLowerCase()}</span>;
+}
+
+/** Карточка турнира: фото локации, условия строками, призы по местам, участники. Общая для вкладки «Турниры» и окна с главного экрана */
+export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, setAsk, full }: CardProps & { full?: boolean }) {
   const lang = state.player.lang;
   const r = x.rules;
-  const cur = (c: TournamentCurrency) => t(c).toLowerCase();
+  const loc = LOCATION_BY_ID[r.locationId];
+  const region = loc && REGIONS.find((g) => g.id === loc.regionId);
   const phase = tournamentPhase(Date.parse(x.startsAt), Date.parse(x.endsAt), serverNow);
   const kind = tournamentKind(r);
-  const prizes = r.prizes.map((p, i) => {
-    const share = r.poolShares?.[i] ?? 0;
-    return [p > 0 ? `${p} ${cur(r.prizeCurrency)}` : "", share > 0 ? `${share}% ${t("tPool")}` : ""].filter(Boolean).join(" + ");
-  });
-  (r.poolShares ?? []).slice(r.prizes.length).forEach((share) => prizes.push(share > 0 ? `${share}% ${t("tPool")}` : ""));
+  // Места: гарантированный приз и/или доля от взносов
+  const places = Math.max(r.prizes.length, r.poolShares?.length ?? 0);
+  // Призы считаются от текущего числа участников: доли от взносов растут, пока люди вступают
+  const prizeRows = Array.from({ length: places }, (_, i) => ({ pay: payoutFor(r, i + 1, x.entrants), share: r.poolShares?.[i] ?? 0 }));
+  const dynamic = (r.poolShares ?? []).some((v) => v > 0) && r.entry.amount > 0;
+  const pool = dynamic ? Math.floor((r.entry.amount * x.entrants * (r.poolShares ?? []).reduce((a, b) => a + b, 0)) / 100) : 0;
+  const shown = full ? 10 : 5;
+  const top = x.top.slice(0, shown);
+  const meOutside = x.me && x.me.rank > shown ? x.me : null;
+  const rest = x.entrants - top.length - (meOutside ? 1 : 0);
   return (
     <section className="tcard">
-      <span className={`badge ${phase === "live" ? "live" : ""}`}>
-        {phase === "upcoming" ? `${t("tStartsIn")} ${formatLeft(Date.parse(x.startsAt) - serverNow, lang)}`
-          : phase === "live" ? `${t("tEndsIn")} ${formatLeft(Date.parse(x.endsAt) - serverNow, lang)}` : t("tFinished")}
-      </span>
-      <h4>{x.title[lang]}</h4>
-      <div className="ttags">
-        <span className={`ttag k-${kind}`}>{t(`tKind_${kind}` as MsgKey)}</span>
-        <span className={`ttag ${r.minLevel > 1 || r.maxLevel !== undefined ? "lv" : ""}`}>{levelLabel(r, t)}</span>
+      <div className="thero" style={loc ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 35%, rgba(0,0,0,.7)), url(/locations/${loc.art ?? loc.id}.jpg), url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.45) * 100)}%` } : undefined}>
+        <span className={`badge ${phase === "live" ? "live" : ""}`}>
+          {phase === "upcoming" ? `${t("tStartsIn")} ${formatLeft(Date.parse(x.startsAt) - serverNow, lang)}`
+            : phase === "live" ? `${t("tEndsIn")} ${formatLeft(Date.parse(x.endsAt) - serverNow, lang)}` : t("tFinished")}
+        </span>
+        <div className="thero-foot">
+          <h4>{x.title[lang]}</h4>
+          <div className="ttags">
+            <span className={`ttag k-${kind}`}>{t(`tKind_${kind}` as MsgKey)}</span>
+            <span className={`ttag ${r.minLevel > 1 || r.maxLevel !== undefined ? "lv" : ""}`}>{levelLabel(r, t)}</span>
+          </div>
+        </div>
       </div>
-      <ul>
-        <li>{LOCATION_BY_ID[r.locationId]?.name[lang]} · {t(`tGear_${r.gear}` as MsgKey)}</li>
-        <li>{t("tScoringRule")}: {t(`tScoring_${r.scoring}` as MsgKey)}</li>
-        <li>{t("tEntry")}: {r.entry.amount > 0 ? `${r.entry.amount} ${cur(r.entry.currency)}` : t("free")} · {t("tPlayers")}: {x.entrants}{r.maxPlayers ? ` / ${r.maxPlayers}` : ""}</li>
-        {prizes.some(Boolean) && <li>{t("tPrizes")}: {prizes.map((p, i) => p && `${i + 1}) ${p}`).filter(Boolean).join(", ")}</li>}
-      </ul>
 
-      {x.top.length > 0 && (
-        <ol>
-          {x.top.slice(0, 5).map((e) => (
-            <li key={e.playerId} className={e.playerId === state.player.id ? "me" : ""}>
-              <b>{e.rank}</b><span>{e.name}</span>{e.score > 0 ? formatScore(r, e.score, t) : "—"}
-            </li>
-          ))}
-          {x.me && x.me.rank > 5 && <li className="me"><b>{x.me.rank}</b><span>{x.me.name}</span>{x.me.score > 0 ? formatScore(r, x.me.score, t) : "—"}</li>}
-        </ol>
-      )}
+      <div className="tbody">
+        <dl className="tfacts">
+          <div><dt>{t("tfLocation")}</dt><dd>{loc?.name[lang] ?? r.locationId}{region && <small>{region.name[lang]}</small>}</dd></div>
+          <div><dt>{t("tfCost")}</dt><dd>{r.entry.amount > 0 ? <Amount n={r.entry.amount} currency={r.entry.currency} t={t} /> : <span className="free">{t("tfFree")}</span>}</dd></div>
+          <div><dt>{t("tfLevel")}</dt><dd>{levelLabel(r, t)}</dd></div>
+          <div><dt>{t("tfGear")}</dt><dd>{t(`tGear_${r.gear}` as MsgKey)}</dd></div>
+          <div><dt>{t("tfScoring")}</dt><dd>{t(`tScoring_${r.scoring}` as MsgKey)}</dd></div>
+          <div><dt>{t("tfPlayers")}</dt><dd>{x.entrants}{r.maxPlayers ? ` / ${r.maxPlayers}` : ""}</dd></div>
+        </dl>
 
-      <div className="acts">
-        {x.me ? (
-          <>
-            <span className="tagon">
-              {phase === "finished" && (x.me.prizeCoins > 0 || x.me.prizePearls > 0)
-                ? `${t("tPrizeWon")}: ${[x.me.prizeCoins > 0 && `${x.me.prizeCoins} ${cur("coins")}`, x.me.prizePearls > 0 && `${x.me.prizePearls} ${cur("pearls")}`].filter(Boolean).join(", ")}`
-                : x.me.score > 0 ? `${t("tYourPlace")}: ${x.me.rank}` : t("tJoined")}
-            </span>
-            {phase === "live" && <button className="mini" onClick={() => onFish({ id: x.id, title: x.title, rules: r, endsAt: x.endsAt })}>{t("tFish")}</button>}
-          </>
-        ) : phase === "finished" ? null : !levelOk(r, state.player.level) ? (
-          <span className="lock">{t("needLevel")} {r.minLevel}{r.maxLevel ? `–${r.maxLevel}` : ""}</span>
-        ) : (
-          <button className="mini" onClick={async () => {
-            const join = async () => { await run(() => api.joinTournament(x.id)); await reload(); };
-            // Платный вход подтверждается, бесплатный сразу
-            if (r.entry.amount > 0) setAsk({ title: "joinQ", name: x.title[lang], price: r.entry.amount, currency: r.entry.currency, ok: "tJoin", onOk: join });
-            else await join();
-          }}>
-            {t("tJoin")}{r.entry.amount > 0 ? ` · ${r.entry.amount} ${cur(r.entry.currency)}` : ""}
-          </button>
+        {prizeRows.length > 0 && (
+          <div className="tblock">
+            <h5>{t("tPrizes")}</h5>
+            {dynamic && (
+              <div className="tpool">
+                <span><b>{t("tfPool")}</b><small>{t("tfPoolGrows")}</small></span>
+                <Amount n={pool} currency={r.entry.currency} t={t} />
+              </div>
+            )}
+            <ol className="tprizes">
+              {prizeRows.map((p, i) => (
+                <li key={i}>
+                  <b className={`medal m${i + 1}`}>{i + 1}</b>
+                  <span>{p.share > 0 && <small>{p.share}% {t("tPool")}</small>}</span>
+                  <em>
+                    {(["coins", "pearls"] as const).filter((c) => p.pay[c] > 0).map((c, k) => (
+                      <span key={c}>{k > 0 && " + "}<Amount n={p.pay[c]} currency={c} t={t} /></span>
+                    ))}
+                    {p.pay.coins === 0 && p.pay.pearls === 0 && "—"}
+                  </em>
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
+
+        <div className="tblock">
+          <h5>{t("tfPlayerList")}{x.entrants > 0 ? ` · ${x.entrants}` : ""}</h5>
+          {x.entrants === 0 ? <p className="tnone">{t("tfNobody")}</p> : (
+            <ol className="tplayers">
+              {top.map((e) => (
+                <li key={e.playerId} className={e.playerId === state.player.id ? "me" : ""}>
+                  <b>{e.rank}</b><span>{e.name}</span><em>{e.score > 0 ? formatScore(r, e.score, t) : "—"}</em>
+                </li>
+              ))}
+              {meOutside && <li className="me"><b>{meOutside.rank}</b><span>{meOutside.name}</span><em>{meOutside.score > 0 ? formatScore(r, meOutside.score, t) : "—"}</em></li>}
+              {rest > 0 && <li className="more">{lang === "ru" ? `${t("tfMore")} ${rest}` : `+${rest} more`}</li>}
+            </ol>
+          )}
+        </div>
+
+        <div className="acts">
+          {x.me ? (
+            <>
+              <span className="tagon">
+                {phase === "finished" && (x.me.prizeCoins > 0 || x.me.prizePearls > 0)
+                  ? `${t("tPrizeWon")}: ${[x.me.prizeCoins > 0 && `${x.me.prizeCoins} ${t("coins").toLowerCase()}`, x.me.prizePearls > 0 && `${x.me.prizePearls} ${t("pearls").toLowerCase()}`].filter(Boolean).join(", ")}`
+                  : x.me.score > 0 ? `${t("tYourPlace")}: ${x.me.rank}` : t("tJoined")}
+              </span>
+              {phase === "live" && <button className="mini" onClick={() => onFish({ id: x.id, title: x.title, rules: r, endsAt: x.endsAt })}>{t("tFish")}</button>}
+            </>
+          ) : phase === "finished" ? null : !levelOk(r, state.player.level) ? (
+            <span className="lock">{t("needLevel")} {r.minLevel}{r.maxLevel ? `–${r.maxLevel}` : ""}</span>
+          ) : (
+            <button className="mini" onClick={async () => {
+              const join = async () => { await run(() => api.joinTournament(x.id)); await reload(); };
+              // Платный вход подтверждается, бесплатный сразу
+              if (r.entry.amount > 0) setAsk({ title: "joinQ", name: x.title[lang], price: r.entry.amount, currency: r.entry.currency, ok: "tJoin", onOk: join });
+              else await join();
+            }}>
+              {t("tJoin")}{r.entry.amount > 0 ? ` · ${r.entry.amount} ${t(r.entry.currency).toLowerCase()}` : ""}
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

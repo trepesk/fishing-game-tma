@@ -74,9 +74,9 @@ export function TourRail({ state, t, run, hidden, onFish }: Props) {
       {open && !hidden && (
         <div className="shop-dim" onClick={() => setOpenId(null)}>
           <div className="shop-confirm modal tour-sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <TournamentCard x={open} state={state} t={t} run={run} serverNow={serverNow} reload={load} setAsk={setAsk}
+            <button className="tclose" aria-label={t("close")} onClick={() => setOpenId(null)}>×</button>
+            <TournamentCard full x={open} state={state} t={t} run={run} serverNow={serverNow} reload={load} setAsk={setAsk}
               onFish={(tour) => { setOpenId(null); onFish(tour); }} />
-            <button className="mini ghost" onClick={() => setOpenId(null)}>{t("close")}</button>
           </div>
         </div>
       )}
