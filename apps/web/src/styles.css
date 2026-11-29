@@ -366,3 +366,10 @@ section > .row:first-of-type { border-top: 0; }
 .row.trophy small.rec { color: var(--ink); }
 .row.trophy.locked b { color: var(--mute); letter-spacing: 2px; }
 .trophy-badge { font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
+
+/* ── Сила заброса: та же плашка, заливка от холодного к горячему ── */
+.castpower-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #8fd3ff, #ffd23a 70%, #ff8a2b); }
+.castpower .retrieve-mark { transition: none; }
+.castpower.max .retrieve-mark { background: #ffd23a; box-shadow: 0 0 12px #ffd23a; }
+.castpower.max .retrieve-state { color: #ffe08a; }
+.big.charging { background: rgba(255, 210, 58, .28); border-color: #ffd23a; }
