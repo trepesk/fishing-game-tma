@@ -151,3 +151,12 @@
 .catch-acts.locked button::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .2); transform-origin: left; animation: catchlock 3s linear forwards; pointer-events: none; }
 @keyframes catchlock { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .catch-acts em { position: absolute; top: 5px; right: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 12px; font-weight: 700; font-style: normal; line-height: 20px; z-index: 1; }
+
+/* Картинки с лоадером: рыбы, лодки, пропуски */
+.pic { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.pic img { display: block; transition: opacity .3s; }
+.pic.loading img { opacity: 0; position: absolute; }
+.pic.loading::after { content: ""; position: absolute; inset: 0; border-radius: 10px; background: var(--sk-base, rgba(127, 140, 160, .18)) linear-gradient(100deg, transparent 30%, var(--sk-hi, rgba(255, 255, 255, .35)) 50%, transparent 70%) 0 0 / 250% 100%; animation: spot-shine 1.4s linear infinite; }
+.pic.round.loading::after { border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .pic.loading::after { animation: none; } }
+.pass-art.pic img { height: 100%; width: auto; }
