@@ -3,6 +3,9 @@ export type Text = Record<Lang, string>;
 
 export type Slot = "rod" | "reel" | "line" | "hook" | "bait";
 export const SLOTS: Slot[] = ["rod", "reel", "line", "hook", "bait"];
+/** Все полки снаряжения: к обязательным слотам добавляется необязательный подхват (подсак, багор, гарпун) */
+export type GearSlot = Slot | "landing";
+export const GEAR_SLOTS: GearSlot[] = [...SLOTS, "landing"];
 
 export interface Fish {
   id: string;
@@ -307,7 +310,15 @@ export interface Bait extends GearBase {
   trophy?: number;
 }
 
-export type Gear = Rod | Reel | Line | Hook | Bait;
+/** Чем подхватывают рыбу у берега: подсак для мелкой, багор для крупной, гарпун для морских гигантов */
+export type LandingKind = "net" | "gaff" | "harpoon";
+/**
+ * Подхват. Рыба считается пойманной, когда подошла на reachM метров, если её вес от minKg до maxKg.
+ * Необязательный слот: не ломается, не расходуется, нажимать ничего не нужно.
+ */
+export interface Landing extends GearBase { slot: "landing"; kind: LandingKind; reachM: number; minKg: number; maxKg: number; seaOnly?: boolean }
+
+export type Gear = Rod | Reel | Line | Hook | Bait | Landing;
 
 export interface Loadout {
   rod: string;
@@ -315,4 +326,6 @@ export interface Loadout {
   line: string;
   hook: string;
   bait: string;
+  /** Подхват: подсак, багор или гарпун. Может не быть. */
+  landing?: string;
 }

@@ -41,6 +41,8 @@ export const ECON = {
    */
   spool: 5,
   breakMinutes: { line: 1.2, hook: 0.8 },
+  /** Подсак, багор, гарпун: вечная вещь, стоит столько часов дохода на своём уровне */
+  landingHours: 0.8,
   /**
    * Поломка катушки и удилища. Перегруз = вес рыбы / предел снасти. До предела не ломается никогда,
    * дальше шанс за одно вываживание = base * перегруз^power, но не больше cap.
@@ -140,6 +142,10 @@ export function priceGear<T extends Gear>(items: T[]): T[] {
     }
     if (g.slot === "line" || g.slot === "hook") {
       price.set(g.id, roundPrice((income / 60) * ECON.breakMinutes[g.slot] * ECON.spool));
+      continue;
+    }
+    if (g.slot === "landing") {
+      price.set(g.id, roundPrice(ECON.landingHours * income));
       continue;
     }
     const from = prev ?? Math.max(1, g.minLevel - ECON.branchLead);

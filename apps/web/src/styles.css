@@ -366,3 +366,5 @@ section > .row:first-of-type { border-top: 0; }
 .row.trophy small.rec { color: var(--ink); }
 .row.trophy.locked b { color: var(--mute); letter-spacing: 2px; }
 .trophy-badge { font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
+.g-read { display: grid; justify-items: end; line-height: 1.1; }
+.g-read small { font-size: 10px; font-weight: 600; opacity: .75; }

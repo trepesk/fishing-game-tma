@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, type Gear, type Loadout, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, GEAR_SLOTS, isConsumable, type Gear, type Loadout, type MsgKey, type GearSlot, type RodKind } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt, RodStrip } from "./GearArt";
@@ -11,9 +11,9 @@ import { bitesList, gearStats } from "../screens/ShopScreen";
  * В турнире с выданным комплектом кнопки только показывают снасть.
  */
 export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenProps, "state" | "t" | "run"> & {
-  inHands: Loadout; locked: boolean; bad: Slot | null;
+  inHands: Loadout; locked: boolean; bad: GearSlot | null;
 }) {
-  const [open, setOpen] = useState<Slot | null>(null);
+  const [open, setOpen] = useState<GearSlot | null>(null);
   const lang = state.player.lang;
   const rod = GEAR_BY_ID[inHands.rod];
   const rodKind: RodKind = rod?.slot === "rod" ? rod.kind : "float";
@@ -23,8 +23,8 @@ export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenPro
 
   return <>
     <div className="gdock">
-      {SLOTS.map((slot) => {
-        const g = GEAR_BY_ID[inHands[slot]];
+      {GEAR_SLOTS.map((slot) => {
+        const g = GEAR_BY_ID[inHands[slot] ?? ""];
         if (!g) return null;
         // С приманкой крючок не нужен: у неё свой
         if (slot === "hook" && lureOn) return null;
@@ -38,13 +38,13 @@ export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenPro
         );
       })}
     </div>
-    {open && <GearSheet slot={open} state={state} t={t} rodKind={rodKind} current={inHands[open]}
+    {open && <GearSheet slot={open} state={state} t={t} rodKind={rodKind} current={inHands[open] ?? ""}
       onClose={() => setOpen(null)} onPick={async (id) => { setOpen(null); await run(() => api.equip(id)); }} />}
   </>;
 }
 
 function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
-  slot: Slot; state: ScreenProps["state"]; t: ScreenProps["t"]; rodKind: RodKind; current: string; onClose: () => void; onPick: (id: string) => void;
+  slot: GearSlot; state: ScreenProps["state"]; t: ScreenProps["t"]; rodKind: RodKind; current: string; onClose: () => void; onPick: (id: string) => void;
 }) {
   const lang = state.player.lang;
   const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);

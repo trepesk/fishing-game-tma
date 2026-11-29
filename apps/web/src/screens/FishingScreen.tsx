@@ -328,7 +328,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         <RetrieveMeter low={Boolean(tour)} speed={retrHud.speed} lo={retr.current.r.p.lo} hi={retr.current.r.p.hi} meters={`${Math.round(retrHud.dist)} ${t("m")}`}
           labels={{ slow: t("lureSinks"), good: t("lurePlays"), fast: t("lureTooFast") }} />
       )}
-      {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
+      {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} landAt={fight.current?.f.p.landAt} landLabel={t("landHint")} />}
 
       {phase === "result" && result?.key === "landed" && result.fishId && !result.note && (
         <CatchDialog lang={lang} t={t} busy={acting}

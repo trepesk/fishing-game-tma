@@ -2,7 +2,7 @@ import { FISH_BY_ID } from "./data/fish";
 import { GEAR_BY_ID } from "./data/gear";
 import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
-import { SLOTS, type Bait, type Hook, type Line, type Loadout, type Location, type Reel, type Rod, type Slot } from "./types";
+import { SLOTS, type Bait, type Hook, type Landing, type Line, type Loadout, type Water, type Location, type Reel, type Rod, type Slot } from "./types";
 
 /**
  * Подходит ли снасть: приманка должна быть для этого вида удилища, а удилище для этой воды.
@@ -23,6 +23,7 @@ export interface ResolvedGear {
   line: Line;
   hook: Hook;
   bait: Bait;
+  landing?: Landing;
 }
 
 /**
@@ -48,7 +49,8 @@ export function resolveLoadout(l: Loadout): ResolvedGear {
     reel: get<Reel>(l.reel, "reel"),
     line: get<Line>(l.line, "line"),
     hook: GEAR_BY_ID[l.bait]?.slot === "bait" && (GEAR_BY_ID[l.bait] as Bait).lure ? LURE_HOOK : get<Hook>(l.hook, "hook"),
-    bait: get<Bait>(l.bait, "bait")
+    bait: get<Bait>(l.bait, "bait"),
+    landing: l.landing && GEAR_BY_ID[l.landing]?.slot === "landing" ? (GEAR_BY_ID[l.landing] as Landing) : undefined
   };
 }
 
@@ -193,6 +195,24 @@ export interface FightParams {
   rodMaxKg: number;
   /** Снасть не выдержит: что сломается и на какой миллисекунде боя */
   breakAt?: { what: "reel" | "rod"; ms: number };
+  /** С какой дистанции рыбу подхватывает подсак, багор или гарпун. Без подхвата 0: тянуть до берега. */
+  landAt?: number;
+}
+
+/** Ближе к берегу бой не начинается: иначе с подхватом рыбу можно было бы забирать почти без вываживания */
+export const MIN_FIGHT_M = 15;
+/** Больше этого подхват не даёт, какой бы он ни был */
+export const LANDING_MAX_M = 10;
+
+/** Подходит ли подхват этой рыбе в этой воде */
+export function landingFits(l: Landing, weightKg: number, water: Water): boolean {
+  return weightKg >= l.minKg && weightKg <= l.maxKg && (!l.seaOnly || water === "sea");
+}
+
+/** С какой дистанции сработает подхват на этой рыбе, м. 0, если подхвата нет или рыба ему не по размеру. */
+export function landingReach(l: Landing | undefined, weightKg: number, water: Water): number {
+  if (!l || !landingFits(l, weightKg, water)) return 0;
+  return Math.round(Math.min(l.reachM, LANDING_MAX_M) * 10) / 10;
 }
 
 /**
@@ -244,11 +264,13 @@ export function gearRisk(loc: Location, gear: ResolvedGear): GearRisk {
 export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear, startM?: number): FightParams {
   const fish = FISH_BY_ID[roll.fishId]!;
   const retr = isRetrieve(gear);
+  const startDistance = Math.max(MIN_FIGHT_M, retr ? Math.round((startM ?? roll.castM ?? loc.castDistance) * 10) / 10 : loc.castDistance);
   return {
     seed: roll.fightSeed,
     weightKg: roll.weightKg,
     power: fish.power,
-    startDistance: retr ? Math.max(2, Math.round((startM ?? roll.castM ?? loc.castDistance) * 10) / 10) : loc.castDistance,
+    startDistance,
+    landAt: landingReach(gear.landing, roll.weightKg, loc.water),
     reelSpeed: gear.reel.reelSpeed * (retr ? FIGHT_LURE_REEL : 1),
     drag: gear.reel.drag,
     // Крючок не по размеру разгибается раньше, чем рвётся леска
@@ -339,8 +361,10 @@ export class Fight {
     // Снасть не выдержала: решено заранее по сиду, от нажатий не зависит
     if (!s.done && p.breakAt && s.t >= p.breakAt.ms) s.done = p.breakAt.what === "reel" ? "reel_broke" : "rod_broke";
 
-    if (!s.done && s.distance <= 0) {
-      s.distance = 0;
+    // Подошла на дальность подхвата: подсак, багор или гарпун забирают рыбу сами
+    const landAt = p.landAt ?? 0;
+    if (!s.done && s.distance <= landAt) {
+      s.distance = Math.max(0, Math.min(s.distance, landAt));
       s.done = "landed";
     }
     if (!s.done && s.distance > Math.max(p.startDistance * 1.8, p.startDistance + 12)) s.done = "escaped";
