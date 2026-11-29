@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : region.id === "tropics" ? <TropicsMap /> : region.id === "winter" ? <WinterMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : region.id === "tropics" ? <TropicsMap /> : region.id === "winter" ? <WinterMap /> : region.id === "zone" ? <ZoneMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -883,6 +883,68 @@ function WinterMap() {
         ))}
       </g>
       <rect width="100" height="140" fill="url(#wvig)" />
+    </svg>
+  );
+}
+
+function ZoneMap() {
+  const W = "#5f8f3a", RIM = "#c8e65a";
+  const water = { fill: W, stroke: RIM, strokeWidth: 1, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const dead: [number, number, number][] = [
+    [8, 130, 1.1], [18, 122, 1], [88, 128, 1.1], [92, 112, 1], [10, 104, 1], [82, 100, 1], [90, 84, 1.1], [8, 78, 1], [14, 60, 1.1],
+    [88, 62, 1], [10, 40, 1], [22, 30, 1.1], [84, 30, 1], [90, 44, 1.1], [14, 18, .9], [78, 14, .9], [26, 108, .9], [72, 76, .9]
+  ];
+  const sparks: [number, number][] = [[20, 90], [80, 50], [30, 46], [70, 110], [56, 70], [14, 26], [86, 16], [40, 128]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="zland" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#6d6a4a" /><stop offset=".55" stopColor="#56573f" /><stop offset="1" stopColor="#3a3350" />
+        </linearGradient>
+        <radialGradient id="zglow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#d8ff7a" stopOpacity=".9" /><stop offset="1" stopColor="#d8ff7a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="zpur" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#c58bff" stopOpacity=".9" /><stop offset="1" stopColor="#c58bff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="zvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#14101e" stopOpacity=".6" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#zland)" />
+      {/* трещины в земле */}
+      <path d="M-2 108 L14 102 L22 110 L38 104 M62 126 L74 118 L86 124 L102 116 M-2 52 L12 58 L20 50 M70 92 L82 88 L92 96" fill="none" stroke="#2c2a22" strokeWidth=".7" opacity=".55" />
+      {/* Ржавый канал: прямая протока, трубы и станция */}
+      <path d="M22 112 H78 L74 124 H26Z" {...water} />
+      <g transform="translate(72 106)"><rect x="-5" y="-4" width="10" height="6" fill="#8a5a3a" /><rect x="-3.6" y="-9" width="2.2" height="5" fill="#6d4a34" /><rect x="1.4" y="-7.4" width="2" height="3.4" fill="#6d4a34" /><path d="M-2.5 -9.6 q1.4 -2.4 0 -4.6" fill="none" stroke="#c8e65a" strokeWidth=".7" strokeLinecap="round" opacity=".8" /></g>
+      <path d="M30 108 v5 M36 108 v5" stroke="#a8643a" strokeWidth="1.6" strokeLinecap="round" /><path d="M30 114 v2 M36 114 v2" stroke="#d8ff7a" strokeWidth=".8" strokeLinecap="round" />
+      {/* Затонувшая ярмарка: карусель и горка в воде */}
+      <ellipse cx="33" cy="87" rx="15" ry="8" {...water} fill="#4f7f52" />
+      <g transform="translate(26 82)"><path d="M-5 0 L0 -5 L5 0Z" fill="#d05a5a" /><path d="M-2.4 -2.4 L0 -5 L2.4 -2.4Z" fill="#f2e2a8" /><path d="M-4 0 v3 M0 0 v3.6 M4 0 v3" stroke="#e8d9a0" strokeWidth=".6" /><circle cx="0" cy="-5.6" r=".7" fill="#ffd65a" /></g>
+      <path d="M36 88 Q40 76 44 86 Q46 80 49 88" fill="none" stroke="#a8643a" strokeWidth=".9" strokeLinecap="round" /><path d="M38 88 v-5 M42 88 v-6 M46 88 v-4" stroke="#a8643a" strokeWidth=".5" />
+      {/* Метеоритный кратер: воронка с фиолетовым светом */}
+      <ellipse cx="65" cy="59" rx="17" ry="10" fill="#4a4436" stroke="#2c2a22" strokeWidth="1" />
+      <ellipse cx="65" cy="60" rx="12" ry="6.4" fill="#5a3f8a" stroke="#c58bff" strokeWidth=".8" />
+      <circle cx="65" cy="60" r="7" fill="url(#zpur)" />
+      <path d="M62 62 L63.4 56 L65 62Z M65.6 62 L67.4 54.6 L69 62Z M59 62.6 L60 59 L61.2 62.6Z" fill="#e2c4ff" stroke="#ffffff" strokeWidth=".3" />
+      <path d="M84 40 L74 52" stroke="#c58bff" strokeWidth=".8" strokeLinecap="round" strokeDasharray="1.4 1.6" opacity=".7" />
+      {/* Сердце Зоны: аномалия над озером и парящие камни */}
+      <ellipse cx="47" cy="30" rx="16" ry="8" {...water} fill="#3f6f5f" />
+      <circle cx="47" cy="22" r="9" fill="url(#zglow)" /><circle cx="47" cy="22" r="2.6" fill="#f4ffd0" /><circle cx="47" cy="22" r="4.4" fill="none" stroke="#d8ff7a" strokeWidth=".5" opacity=".8" />
+      <path d="M36 18 l2.4 -1.4 l1.6 1.6 l-2 1.4Z M56 15 l2 -1 l1.4 1.4 l-1.8 1Z M59 24 l1.6 -.8 l1 1.2 l-1.4 .8Z M33 26 l1.6 -.8 l1 1.2 l-1.4 .8Z" fill="#8a8470" stroke="#2c2a22" strokeWidth=".3" />
+      {dead.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M0 3 V-3 M0 -1 L-2 -3 M0 0 L2 -2.4 M0 -2 L1 -4" fill="none" stroke="#2c2a22" strokeWidth=".7" strokeLinecap="round" />
+        </g>
+      ))}
+      {sparks.map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".6" fill="#d8ff7a" opacity=".8" />)}
+      {/* тропа */}
+      <g fill="none" strokeLinecap="round">
+        {["M46 111 Q40 102 36 96", "M44 82 Q52 72 56 66", "M62 50 Q56 42 52 37"].map((d) => (
+          <g key={d}><path d={d} stroke="#14101e" strokeWidth="2" opacity=".3" /><path d={d} stroke="#c8b98a" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#zvig)" />
     </svg>
   );
 }
