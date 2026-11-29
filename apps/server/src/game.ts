@@ -13,6 +13,7 @@ import {
 import type { Db } from "./db";
 import type { TgUser } from "./auth";
 import { buildingsState } from "./buildings";
+import { myLots } from "./market";
 import { bumpQuests, questsState } from "./quests";
 
 export class GameError extends Error {
@@ -79,6 +80,8 @@ export async function inventoryOf(db: Db, id: number): Promise<Record<string, nu
 export async function getState(db: Db, id: number) {
   const p = (await db.query("SELECT * FROM players WHERE id = $1", [id])).rows[0] as PlayerRow | undefined;
   if (!p) throw new GameError("no_player", 401);
+  // Сначала вернуть товар с истёкших лотов, чтобы рюкзак ниже был уже с ним
+  const lots = await myLots(db, id);
   const inventory = await inventoryOf(db, id);
   const keepnet = (await db.query(
     "SELECT id, fish_id, weight_kg, location_id, caught_at FROM catches WHERE player_id = $1 AND sold_at IS NULL ORDER BY caught_at DESC",
@@ -107,7 +110,7 @@ export async function getState(db: Db, id: number) {
       tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level),
       karma: Math.round(currentKarma(p) * 10) / 10, karmaMax: KARMA.max
     },
-    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders, quests, buildings
+    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders, quests, buildings, lots
   };
 }
 

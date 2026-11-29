@@ -10,6 +10,7 @@ import { pool, tx } from "./db";
 import * as game from "./game";
 import * as tournaments from "./tournaments";
 import * as buildings from "./buildings";
+import * as market from "./market";
 import * as quests from "./quests";
 
 function userId(req: FastifyRequest): number {
@@ -47,6 +48,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   app.get("/api/me", async (req) => { const id = userId(req); return tx((db) => game.getState(db, id)); });
+  app.get("/api/market", async (req) => { userId(req); return tx((db) => market.overview(db)); });
+  app.get("/api/market/lots", async (req) => {
+    const id = userId(req);
+    return tx((db) => market.lotsOf(db, id, (req.query as Record<string, unknown>).item));
+  });
 
   const withState = <T>(fn: (db: Parameters<Parameters<typeof tx>[0]>[0], id: number, body: Record<string, unknown>) => Promise<T>) =>
     async (req: FastifyRequest) => {
@@ -76,6 +82,9 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.post("/api/build", withState((db, id, b) => buildings.build(db, id, b.buildingId)));
   app.post("/api/build/upgrade", withState((db, id, b) => buildings.upgrade(db, id, b.id)));
   app.post("/api/build/collect", withState((db, id) => buildings.collect(db, id)));
+  app.post("/api/market/list", withState((db, id, b) => market.list(db, id, b.itemId, b.qty, b.price)));
+  app.post("/api/market/cancel", withState((db, id, b) => market.cancel(db, id, b.lotId)));
+  app.post("/api/market/buy", withState((db, id, b) => market.buy(db, id, b.lotId, b.qty)));
   app.post("/api/order", withState((db, id, b) => game.deliverOrder(db, id, b.idx, b.catchIds)));
   app.post("/api/quests/claim", withState((db, id, b) => quests.claimQuest(db, id, b.questId, game.trophiesOf)));
   app.post("/api/cast", withState((db, id, b) => game.cast(db, id, b.tournamentId, b.power)));

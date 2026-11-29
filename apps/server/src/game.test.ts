@@ -824,3 +824,72 @@ describe("buildings", () => {
     expect((await api("POST", "/api/admin/fund", { inflow: 5000 }, tok)).status).toBe(403);
   });
 });
+
+describe("market", () => {
+  const S = UID + 61, B = UID + 62;
+  let ts = "", tb = "";
+  const give = (p: number, item: string, qty: number) => pool.query(
+    "INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = $3", [p, item, qty]
+  );
+  beforeAll(async () => {
+    await pool.query("DELETE FROM market_sales; DELETE FROM market_lots");
+    ts = (await api("POST", "/api/auth", { devUserId: S, devLang: "ru" }, "")).json.token as string;
+    tb = (await api("POST", "/api/auth", { devUserId: B, devLang: "ru" }, "")).json.token as string;
+    await pool.query("UPDATE players SET coins = 10000, xp = $2 WHERE id = ANY($1::bigint[])", [[S, B], xpForLevel(12)]);
+  });
+
+  it("lists only tradeable items the seller has, from level 10", async () => {
+    await give(S, "mat_amber", 5);
+    expect((await api("POST", "/api/market/list", { itemId: "rod_start", qty: 1, price: 10 }, ts)).json.error).toBe("bad_item");
+    expect((await api("POST", "/api/market/list", { itemId: "mat_amber", qty: 6, price: 10 }, ts)).json.error).toBe("no_item");
+    expect((await api("POST", "/api/market/list", { itemId: "mat_amber", qty: 2, price: 0 }, ts)).json.error).toBe("bad_price");
+    const r = await api("POST", "/api/market/list", { itemId: "mat_amber", qty: 3, price: 100 }, ts);
+    expect(r.status).toBe(200);
+    expect(r.json.state.inventory.mat_amber).toBe(2);
+    expect(r.json.state.lots).toHaveLength(1);
+    await pool.query("UPDATE players SET xp = 0 WHERE id = $1", [B]);
+    await give(B, "mat_amber", 1);
+    expect((await api("POST", "/api/market/list", { itemId: "mat_amber", qty: 1, price: 100 }, tb)).json.error).toBe("level_too_low");
+    await pool.query("UPDATE players SET xp = $2 WHERE id = $1", [B, xpForLevel(12)]);
+  });
+
+  it("buying moves coins minus the fee and the items", async () => {
+    const ov = (await api("GET", "/api/market", undefined, tb)).json;
+    expect(ov.find((x: { itemId: string }) => x.itemId === "mat_amber")).toMatchObject({ minPrice: 100, qty: 3 });
+    const lots = (await api("GET", "/api/market/lots?item=mat_amber", undefined, tb)).json.lots;
+    const lot = lots[0];
+    expect((await api("POST", "/api/market/buy", { lotId: lot.id, qty: 1 }, ts)).json.error).toBe("own_lot");
+    expect((await api("POST", "/api/market/buy", { lotId: lot.id, qty: 4 }, tb)).json.error).toBe("bad_qty");
+    const b = await api("POST", "/api/market/buy", { lotId: lot.id, qty: 2 }, tb);
+    expect(b.status).toBe(200);
+    expect(b.json.state.player.coins).toBe(10000 - 200);
+    expect(b.json.state.inventory.mat_amber).toBe(3);
+    const s = (await api("GET", "/api/me", undefined, ts)).json;
+    expect(s.player.coins).toBe(10000 + 190);
+    expect(s.lots[0].left).toBe(1);
+  });
+
+  it("cancel returns what is left; expired lots come back by themselves", async () => {
+    const lotId = (await api("GET", "/api/me", undefined, ts)).json.lots[0].id;
+    const c = await api("POST", "/api/market/cancel", { lotId }, ts);
+    expect(c.json.result.returned).toBe(1);
+    expect(c.json.state.inventory.mat_amber).toBe(3);
+    expect(c.json.state.lots).toHaveLength(0);
+    await api("POST", "/api/market/list", { itemId: "mat_amber", qty: 2, price: 120 }, ts);
+    await pool.query("UPDATE market_lots SET expires_at = now() - interval '1 minute' WHERE seller_id = $1 AND closed_at IS NULL", [S]);
+    const s = (await api("GET", "/api/me", undefined, ts)).json;
+    expect(s.lots).toHaveLength(0);
+    expect(s.inventory.mat_amber).toBe(3);
+  });
+
+  it("after a few sales the price must stay near the average", async () => {
+    await give(S, "mat_reed", 50);
+    for (let i = 0; i < 5; i++) {
+      const id = (await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 50 }, ts)).json.result.lotId;
+      expect((await api("POST", "/api/market/buy", { lotId: id, qty: 1 }, tb)).status).toBe(200);
+    }
+    expect((await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 5000 }, ts)).json.error).toBe("bad_price");
+    expect((await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 5 }, ts)).json.error).toBe("bad_price");
+    expect((await api("POST", "/api/market/list", { itemId: "mat_reed", qty: 1, price: 200 }, ts)).status).toBe(200);
+  });
+});
