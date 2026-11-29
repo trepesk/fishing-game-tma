@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout, Text, TournamentDraft, TournamentRules } from "@bite/shared";
+import type { FightParams, Lang, Loadout, Text, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -32,7 +32,7 @@ export interface TournamentInfo {
   id: number; title: Text; rules: TournamentRules; startsAt: string; endsAt: string;
   entrants: number; top: TournamentEntry[]; me: TournamentEntry | null;
 }
-export interface TournamentList { now: string; isAdmin: boolean; tournaments: TournamentInfo[] }
+export interface TournamentList { now: string; tournaments: TournamentInfo[] }
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }
@@ -80,7 +80,6 @@ export const api = {
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),
   joinTournament: (tournamentId: number) => call<R<null>>("/tournaments/join", { tournamentId }),
-  createTournament: (draft: TournamentDraft) => call<R<{ id: number }>>("/admin/tournaments", draft),
   hook: (castId: string, retrieve?: number[]) => call<R<{ ok: true; fight: FightParams } | { ok: false; reason: "too_early" | "missed" }>>("/hook", { castId, retrieve }),
   finish: (castId: string, toggles: number[]) =>
     call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; catchId: number; price: number; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" | "reel_broke" | "rod_broke"; lost?: string[] }>>(
