@@ -1,0 +1,388 @@
+/**
+ * Живой фон локации: лёгкие слои поверх статичной картинки (вода, блики, светлячки, снег, птицы, огни).
+ * Всё считается от времени, без состояния и без лишних файлов: картинка та же, рисуем поверх неё кодом.
+ * Координаты задаются в долях картинки локации (u слева направо, v сверху вниз), поэтому эффекты
+ * остаются на своих местах при любой обрезке экрана.
+ */
+
+/** Прямоугольник в долях картинки: [u0, v0, u1, v1] */
+type R = [number, number, number, number];
+
+export type Fx =
+  /** Рябь отражений: вода под горизонтом колышется (перерисовываем полоски самой картинки со сдвигом) */
+  | { k: "water"; r: R; amp?: number; speed?: number }
+  /** Камыш, пальмы, листва: верх покачивается, низ на месте */
+  | { k: "sway"; r: R; amp?: number; speed?: number }
+  /** Солнечные искры на воде */
+  | { k: "glints"; r: R; n: number; color?: string; size?: number }
+  /** Светлячки, искры, пыльца: светящиеся точки, плавают и мерцают; rise > 0 поднимаются вверх */
+  | { k: "motes"; r: R; n: number; color: string; size?: number; rise?: number; blink?: number }
+  /** Снег по всему экрану */
+  | { k: "snow"; n: number; size?: number; wind?: number; speed?: number }
+  /** Мерцающие звёзды */
+  | { k: "stars"; r: R; n: number }
+  /** Свечение в точке: огонь (flicker) или ровная пульсация */
+  | { k: "glow"; at: [number, number]; size: number; color: string; alpha?: number; flicker?: boolean; pulse?: number }
+  /** Стайка птиц пролетает раз в every секунд */
+  | { k: "birds"; r: R; every: number; n: number; color?: string; size?: number }
+  /** Струи водопада */
+  | { k: "fall"; r: R; n: number; color?: string; speed?: number }
+  /** Туман: мягкие пятна медленно плывут вдоль полосы */
+  | { k: "mist"; r: R; n: number; color: string; alpha?: number; speed?: number }
+  /** Световые столбы (лучи солнца, занавесы сияния) */
+  | { k: "rays"; r: R; n: number; colors: string[]; alpha?: number; width?: number; tilt?: number; speed?: number }
+  /** Круги на воде: где-то плеснула рыба */
+  | { k: "rings"; r: R; every: number; color?: string }
+  /** Падающая звезда раз в every секунд */
+  | { k: "meteor"; r: R; every: number };
+
+export interface Rect { x: number; y: number; bw: number; bh: number }
+
+const hash = (a: number, b = 0) => {
+  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/** Мягкое пятно света нужного цвета: рисуем один раз, потом только копируем */
+const sprites = new Map<string, HTMLCanvasElement>();
+function dot(color: string): HTMLCanvasElement {
+  let c = sprites.get(color);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, color);
+  gr.addColorStop(0.25, color);
+  gr.addColorStop(1, "rgba(0,0,0,0)");
+  // Яркое ядро и мягкий ореол: сначала ореол полупрозрачным, ядро поверх
+  g.globalAlpha = 0.55; g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const core = g.createRadialGradient(32, 32, 0, 32, 32, 9);
+  core.addColorStop(0, "#fff"); core.addColorStop(1, "rgba(255,255,255,0)");
+  g.globalAlpha = 0.9; g.fillStyle = core; g.fillRect(0, 0, 64, 64);
+  sprites.set(color, c);
+  return c;
+}
+/** Размытое пятно без ядра (для тумана и ореолов) */
+function blob(color: string): HTMLCanvasElement {
+  const key = "blob:" + color;
+  let c = sprites.get(key);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = 128; c.height = 64;
+  const g = c.getContext("2d")!;
+  g.translate(64, 32); g.scale(2, 1);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 32);
+  gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(-32, -32, 64, 64);
+  sprites.set(key, c);
+  return c;
+}
+
+let reduced: boolean | null = null;
+/** Если в системе включено «уменьшить движение», живой фон не рисуем */
+export function ambientOff(): boolean {
+  if (reduced === null) reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return reduced;
+}
+
+/**
+ * Рисует живые слои. img и rect: картинка фона и где она лежит на экране (как в drawBg).
+ * alpha: проявление вместе с фоном. W, H: размер сцены в css-пикселях.
+ */
+export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLImageElement, rect: Rect, W: number, H: number, t: number, alpha: number) {
+  const X = (u: number) => rect.x + u * rect.bw;
+  const Y = (v: number) => rect.y + v * rect.bh;
+  /** Единица размера: 1 на экране шириной 390 */
+  const px = Math.min(1.6, Math.max(0.8, W / 390));
+  const k = rect.bh / img.height;
+  ctx.save();
+  for (const e of fx) {
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = "source-over";
+    switch (e.k) {
+      case "water": {
+        // Перерисовываем воду тонкими полосками со сдвигом по синусу. Волны у горизонта мельче и чаще.
+        const top = Math.max(0, Y(e.r[1])), bot = Math.min(H, Y(e.r[3]));
+        const sx = e.r[0] * img.width, sw = (e.r[2] - e.r[0]) * img.width;
+        const amp = (e.amp ?? 2) * px, sp = e.speed ?? 1;
+        const step = 2;
+        for (let y = top; y < bot; y += step) {
+          const d = (y - top) / Math.max(1, bot - top);
+          const ph = 22 * Math.log(1 + (y - top) / 14);
+          const a = amp * (0.25 + 0.75 * d);
+          const dx = a * Math.sin(ph - t * 1.7 * sp) + a * 0.5 * Math.sin(ph * 0.37 + t * 1.1 * sp + 1.3);
+          const dy = a * 0.35 * Math.sin(ph * 0.8 - t * 1.3 * sp);
+          const sy = (y - rect.y + dy) / k;
+          ctx.drawImage(img, sx, Math.max(0, sy), sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
+        }
+        break;
+      }
+      case "sway": {
+        // Сдвиг по строкам растёт к верху области: стебли гнутся от основания
+        const top = Y(e.r[1]), bot = Y(e.r[3]);
+        const sx = e.r[0] * img.width, sw = (e.r[2] - e.r[0]) * img.width;
+        const amp = (e.amp ?? 2) * px, sp = e.speed ?? 1;
+        const step = 2;
+        for (let y = top; y < bot; y += step) {
+          const h = 1 - (y - top) / Math.max(1, bot - top);
+          const gust = 0.6 + 0.4 * Math.sin(t * 0.37 * sp);
+          const dx = amp * h * h * gust * Math.sin(t * 1.4 * sp + h * 1.2);
+          ctx.drawImage(img, sx, (y - rect.y) / k, sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
+        }
+        break;
+      }
+      case "glints": {
+        ctx.globalCompositeOperation = "lighter";
+        const sz = (e.size ?? 1) * px;
+        const sp = dot(e.color ?? "#fff6dc");
+        for (let i = 0; i < e.n; i++) {
+          const per = 1.2 + hash(i, 1) * 1.8;
+          const tt = t / per + hash(i, 2);
+          const cyc = Math.floor(tt), f = tt - cyc;
+          const u = e.r[0] + (e.r[2] - e.r[0]) * hash(i, cyc + 3);
+          // Больше искр ближе к горизонту, как на настоящей солнечной дорожке
+          const vv = Math.pow(hash(i * 3, cyc + 7), 1.6);
+          const v = e.r[1] + (e.r[3] - e.r[1]) * vv;
+          const a = Math.pow(Math.sin(Math.PI * f), 3);
+          const s = sz * (3 + 5 * vv) * a;
+          if (s < 0.3) continue;
+          ctx.globalAlpha = alpha * a;
+          const x = X(u), y = Y(v);
+          ctx.drawImage(sp, x - s * 2, y - s, s * 4, s * 2);
+          // Крестик-звёздочка у самых ярких
+          if (a > 0.6 && hash(i, cyc) > 0.55) {
+            ctx.strokeStyle = e.color ?? "#fff6dc"; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(x - s * 1.6, y); ctx.lineTo(x + s * 1.6, y); ctx.moveTo(x, y - s * 0.9); ctx.lineTo(x, y + s * 0.9); ctx.stroke();
+          }
+        }
+        break;
+      }
+      case "motes": {
+        ctx.globalCompositeOperation = "lighter";
+        const sp = dot(e.color);
+        const sz = (e.size ?? 1) * px;
+        const rise = e.rise ?? 0;
+        for (let i = 0; i < e.n; i++) {
+          const h1 = hash(i, 11), h2 = hash(i, 12), h3 = hash(i, 13);
+          let v: number;
+          if (rise > 0) {
+            // Поднимается снизу области вверх и гаснет
+            const life = (t * rise * (0.6 + h3 * 0.8) / (e.r[3] - e.r[1]) + h2) % 1;
+            v = e.r[3] - (e.r[3] - e.r[1]) * life;
+            const u = e.r[0] + (e.r[2] - e.r[0]) * h1 + 0.015 * Math.sin(t * (0.9 + h3) + i);
+            const a = Math.sin(Math.PI * life) * (0.6 + 0.4 * Math.sin(t * 7 * (e.blink ?? 1) + i * 3));
+            const s = sz * (4 + 5 * h3);
+            ctx.globalAlpha = alpha * Math.max(0, a);
+            ctx.drawImage(sp, X(u) - s, Y(v) - s, s * 2, s * 2);
+          } else {
+            // Блуждает вокруг своей точки и мягко загорается/гаснет
+            const u = e.r[0] + (e.r[2] - e.r[0]) * (h1 + 0.06 * Math.sin(t * (0.21 + h3 * 0.2) + i) + 0.03 * Math.sin(t * 0.7 + i * 2));
+            v = e.r[1] + (e.r[3] - e.r[1]) * (h2 + 0.08 * Math.sin(t * (0.17 + h1 * 0.2) + i * 5) + 0.03 * Math.cos(t * 0.9 + i));
+            const b = 0.5 + 0.5 * Math.sin(t * (0.8 + h3 * 1.2) * (e.blink ?? 1) + i * 7);
+            const a = Math.pow(b, 2.2);
+            const s = sz * (4 + 4 * h3);
+            ctx.globalAlpha = alpha * a;
+            ctx.drawImage(sp, X(u) - s, Y(v) - s, s * 2, s * 2);
+          }
+        }
+        break;
+      }
+      case "snow": {
+        ctx.fillStyle = "#fff";
+        const sz = (e.size ?? 1) * px, wind = e.wind ?? 0.3, speed = e.speed ?? 1;
+        for (let i = 0; i < e.n; i++) {
+          const z = 0.35 + 0.65 * hash(i, 21); // глубина: ближние крупнее и быстрее
+          const vy = (18 + 28 * z) * speed;
+          const y = ((t * vy + hash(i, 22) * (H + 20)) % (H + 20)) - 10;
+          const x0 = hash(i, 23) * (W + 40) + t * vy * wind + 8 * Math.sin(t * (0.6 + z) + i);
+          const x = ((x0 % (W + 40)) + W + 40) % (W + 40) - 20;
+          ctx.globalAlpha = alpha * (0.35 + 0.55 * z);
+          ctx.beginPath(); ctx.arc(x, y, sz * (0.6 + 1.6 * z), 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      }
+      case "stars": {
+        ctx.globalCompositeOperation = "lighter";
+        const sp = dot("#cfe4ff");
+        for (let i = 0; i < e.n; i++) {
+          const u = e.r[0] + (e.r[2] - e.r[0]) * hash(i, 31), v = e.r[1] + (e.r[3] - e.r[1]) * hash(i, 32);
+          const tw = 0.5 + 0.5 * Math.sin(t * (0.8 + 2.2 * hash(i, 33)) + i * 9);
+          const s = px * (1.5 + 2.5 * hash(i, 34)) * (0.6 + 0.4 * tw);
+          ctx.globalAlpha = alpha * Math.pow(tw, 1.5) * 0.9;
+          ctx.drawImage(sp, X(u) - s, Y(v) - s, s * 2, s * 2);
+        }
+        break;
+      }
+      case "glow": {
+        ctx.globalCompositeOperation = "lighter";
+        let f: number;
+        if (e.flicker) f = 0.78 + 0.12 * Math.sin(t * 9.1 + e.at[0] * 40) + 0.07 * Math.sin(t * 23.7 + e.at[1] * 50) + 0.05 * Math.sin(t * 3.3);
+        else f = 0.65 + 0.35 * Math.sin(t * (e.pulse ?? 1) + e.at[0] * 10);
+        const s = e.size * rect.bw * (0.92 + 0.08 * f);
+        ctx.globalAlpha = alpha * (e.alpha ?? 0.6) * f;
+        ctx.drawImage(blob(e.color), X(e.at[0]) - s, Y(e.at[1]) - s / 2, s * 2, s);
+        break;
+      }
+      case "birds": {
+        const dur = Math.min(e.every, 14);
+        const cyc = Math.floor(t / e.every), f = (t - cyc * e.every) / dur;
+        if (f >= 1) break;
+        const dir = hash(cyc, 41) > 0.5 ? 1 : -1;
+        const v0 = e.r[1] + (e.r[3] - e.r[1]) * hash(cyc, 42);
+        const climb = (hash(cyc, 43) - 0.5) * 0.06;
+        const sz = (e.size ?? 1) * px;
+        ctx.strokeStyle = e.color ?? "rgba(40,36,40,.85)"; ctx.lineWidth = 1.3 * sz; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        for (let i = 0; i < e.n; i++) {
+          const lag = i * 0.025 + hash(i, cyc) * 0.02;
+          const p = f - lag;
+          if (p < 0) continue;
+          const u = dir > 0 ? -0.08 + 1.16 * p : 1.08 - 1.16 * p;
+          const row = (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+          const x = X(u) - dir * Math.abs(row) * 10 * sz, y = Y(v0 + climb * p) + row * 6 * sz + Math.sin(t * 1.3 + i) * 2;
+          const w = 5.5 * sz * (0.8 + 0.4 * hash(i, 44)), flap = Math.sin(t * 9 + i * 1.7);
+          ctx.beginPath();
+          ctx.moveTo(x - w, y - flap * w * 0.55);
+          ctx.quadraticCurveTo(x - w * 0.4, y - w * 0.2, x, y + 0.5);
+          ctx.quadraticCurveTo(x + w * 0.4, y - w * 0.2, x + w, y - flap * w * 0.55);
+          ctx.stroke();
+        }
+        break;
+      }
+      case "fall": {
+        ctx.globalCompositeOperation = "lighter";
+        const x0 = X(e.r[0]), x1 = X(e.r[2]), y0 = Y(e.r[1]), y1 = Y(e.r[3]);
+        const hh = y1 - y0, sp = e.speed ?? 1;
+        ctx.strokeStyle = e.color ?? "rgba(230,250,255,1)"; ctx.lineCap = "round";
+        for (let i = 0; i < e.n; i++) {
+          const x = x0 + (x1 - x0) * hash(i, 51);
+          const f = (t * sp * (0.5 + 0.4 * hash(i, 52)) + hash(i, 53)) % 1;
+          const y = y0 + hh * f * f; // разгоняется вниз
+          const len = hh * (0.08 + 0.1 * hash(i, 54)) * (0.4 + f);
+          ctx.globalAlpha = alpha * 0.55 * Math.sin(Math.PI * f);
+          ctx.lineWidth = px * (0.8 + 1.4 * hash(i, 55));
+          ctx.beginPath(); ctx.moveTo(x, y - len); ctx.lineTo(x, y); ctx.stroke();
+        }
+        break;
+      }
+      case "mist": {
+        const sp = blob(e.color);
+        const hh = Y(e.r[3]) - Y(e.r[1]);
+        for (let i = 0; i < e.n; i++) {
+          const span = e.r[2] - e.r[0] + 0.6;
+          const u = e.r[0] - 0.3 + ((hash(i, 61) * span + t * 0.006 * (e.speed ?? 1) * (0.5 + hash(i, 62))) % span);
+          const v = e.r[1] + (e.r[3] - e.r[1]) * hash(i, 63);
+          const w = rect.bw * (0.25 + 0.25 * hash(i, 64));
+          ctx.globalAlpha = alpha * (e.alpha ?? 0.25) * (0.6 + 0.4 * Math.sin(t * 0.3 + i * 2));
+          ctx.drawImage(sp, X(u) - w / 2, Y(v) - hh * 0.6, w, hh * 1.2);
+        }
+        break;
+      }
+      case "rays": {
+        ctx.globalCompositeOperation = "lighter";
+        const y0 = Y(e.r[1]), y1 = Y(e.r[3]);
+        const tilt = (e.tilt ?? 0) * (y1 - y0);
+        for (let i = 0; i < e.n; i++) {
+          const col = e.colors[i % e.colors.length]!;
+          const u = e.r[0] + (e.r[2] - e.r[0]) * ((hash(i, 71) + 0.03 * Math.sin(t * 0.13 * (e.speed ?? 1) + i * 2)) % 1);
+          const w = rect.bw * (e.width ?? 0.03) * (0.5 + hash(i, 72));
+          const a = Math.max(0, Math.sin(t * (0.25 + 0.3 * hash(i, 73)) * (e.speed ?? 1) + i * 4));
+          if (a < 0.02) continue;
+          const x = X(u);
+          const g = ctx.createLinearGradient(0, y0, 0, y1);
+          g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.45, col); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.globalAlpha = alpha * (e.alpha ?? 0.15) * a;
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2 + tilt, y0); ctx.lineTo(x + w / 2 + tilt, y0);
+          ctx.lineTo(x + w / 2, y1); ctx.lineTo(x - w / 2, y1); ctx.closePath(); ctx.fill();
+        }
+        break;
+      }
+      case "rings": {
+        // Каждые every секунд в случайном месте расходятся 2 круга
+        const cyc = Math.floor(t / e.every), f = (t - cyc * e.every) / 3.2;
+        if (f >= 1) break;
+        const u = e.r[0] + (e.r[2] - e.r[0]) * hash(cyc, 81), vv = hash(cyc, 82);
+        const v = e.r[1] + (e.r[3] - e.r[1]) * vv;
+        const scale = px * (0.5 + 1.2 * vv); // ближе к нам крупнее
+        ctx.strokeStyle = e.color ?? "rgba(255,255,255,.8)"; ctx.lineWidth = 1.1 * scale;
+        for (let j = 0; j < 2; j++) {
+          const q = f - j * 0.18;
+          if (q <= 0) continue;
+          const r = (4 + 34 * q) * scale;
+          ctx.globalAlpha = alpha * 0.6 * (1 - q);
+          ctx.beginPath(); ctx.ellipse(X(u), Y(v), r, r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        break;
+      }
+      case "meteor": {
+        const cyc = Math.floor(t / e.every), f = (t - cyc * e.every) / 0.9;
+        if (f >= 1) break;
+        const u0 = e.r[0] + (e.r[2] - e.r[0]) * hash(cyc, 91), v0 = e.r[1] + (e.r[3] - e.r[1]) * hash(cyc, 92) * 0.5;
+        const dir = hash(cyc, 93) > 0.5 ? 1 : -1;
+        const len = rect.bw * 0.22;
+        const hx = X(u0) + dir * len * f * 1.4, hy = Y(v0) + len * 0.45 * f * 1.4;
+        const g = ctx.createLinearGradient(hx - dir * len * 0.5, hy - len * 0.22, hx, hy);
+        g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,1)");
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = alpha * Math.sin(Math.PI * f);
+        ctx.strokeStyle = g; ctx.lineWidth = 1.6 * px; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(hx - dir * len * 0.5, hy - len * 0.22); ctx.lineTo(hx, hy); ctx.stroke();
+        break;
+      }
+    }
+  }
+  ctx.restore();
+}
+
+/** Наборы эффектов по локациям (ключ: картинка локации, как в public/locations) */
+export const AMBIENT: Record<string, Fx[]> = {
+  // Тихий пруд на закате: колышется вода, солнечная дорожка, камыш на ветру, туман, птицы, плеск рыбы
+  reed_pond: [
+    { k: "water", r: [0, 0.495, 1, 0.9], amp: 1.6, speed: 0.8 },
+    { k: "sway", r: [0, 0.48, 0.24, 0.72], amp: 2.2, speed: 0.9 },
+    { k: "sway", r: [0.82, 0.56, 1, 0.8], amp: 1.8, speed: 1.1 },
+    { k: "glints", r: [0.02, 0.5, 0.5, 0.7], n: 26, color: "#ffd9a8", size: 0.9 },
+    { k: "mist", r: [0, 0.44, 1, 0.53], n: 7, color: "rgba(255,226,205,1)", alpha: 0.22, speed: 1 },
+    { k: "rings", r: [0.25, 0.55, 0.8, 0.85], every: 7 },
+    { k: "birds", r: [0.1, 0.25, 0.9, 0.38], every: 17, n: 3, color: "rgba(70,50,50,.8)", size: 0.9 },
+    { k: "motes", r: [0, 0.45, 1, 0.8], n: 10, color: "#ffe2b8", size: 0.45 }
+  ],
+  // Атолл: бирюзовая вода играет, блики солнца, качаются пальмы, чайки
+  coral_atoll: [
+    { k: "water", r: [0, 0.37, 1, 1], amp: 2.6, speed: 1.1 },
+    { k: "sway", r: [0.15, 0.22, 0.72, 0.34], amp: 1.2, speed: 0.8 },
+    { k: "glints", r: [0, 0.37, 1, 1], n: 60, color: "#ffffff", size: 0.9 },
+    { k: "birds", r: [0.05, 0.08, 0.95, 0.22], every: 11, n: 2, color: "rgba(255,255,255,.95)", size: 1.1 },
+    { k: "rings", r: [0.15, 0.5, 0.85, 0.85], every: 9 }
+  ],
+  // Полынья под сиянием: занавесы переливаются, мерцают звёзды, падает снег и звезда
+  aurora_hole: [
+    { k: "rays", r: [0, 0.02, 1, 0.55], n: 18, colors: ["rgba(90,255,190,1)", "rgba(200,110,255,1)", "rgba(120,240,255,1)"], alpha: 0.13, width: 0.045, tilt: 0.04, speed: 1 },
+    { k: "stars", r: [0, 0, 1, 0.42], n: 30 },
+    { k: "meteor", r: [0.05, 0.02, 0.95, 0.3], every: 9 },
+    { k: "glow", at: [0.5, 0.52], size: 0.55, color: "rgba(230,90,255,1)", alpha: 0.22, pulse: 0.5 },
+    { k: "glow", at: [0.2, 0.52], size: 0.25, color: "rgba(80,200,255,1)", alpha: 0.25, pulse: 0.8 },
+    { k: "glow", at: [0.85, 0.52], size: 0.25, color: "rgba(80,200,255,1)", alpha: 0.25, pulse: 0.65 },
+    { k: "water", r: [0.02, 0.6, 0.98, 0.82], amp: 1.3, speed: 0.6 },
+    { k: "snow", n: 55, size: 0.9, wind: 0.25, speed: 0.8 }
+  ],
+  // Храм ягуара: шумит водопад, горят факелы и глаза, над водой летают светлячки и искры
+  jaguar_temple: [
+    { k: "water", r: [0, 0.49, 1, 1], amp: 2.4, speed: 0.9 },
+    { k: "fall", r: [0.475, 0.27, 0.535, 0.46], n: 26, color: "rgba(220,250,255,1)", speed: 0.9 },
+    { k: "fall", r: [0.44, 0.38, 0.58, 0.47], n: 18, color: "rgba(255,230,170,1)", speed: 1.2 },
+    { k: "mist", r: [0.2, 0.44, 0.8, 0.5], n: 6, color: "rgba(255,225,170,1)", alpha: 0.3, speed: 2 },
+    { k: "glow", at: [0.425, 0.195], size: 0.05, color: "rgba(255,200,80,1)", alpha: 0.9, pulse: 0.9 },
+    { k: "glow", at: [0.585, 0.195], size: 0.05, color: "rgba(255,200,80,1)", alpha: 0.9, pulse: 0.9 },
+    { k: "glow", at: [0.17, 0.22], size: 0.09, color: "rgba(255,150,50,1)", alpha: 0.8, flicker: true },
+    { k: "glow", at: [0.83, 0.22], size: 0.09, color: "rgba(255,150,50,1)", alpha: 0.8, flicker: true },
+    { k: "glow", at: [0.165, 0.32], size: 0.06, color: "rgba(255,150,50,1)", alpha: 0.7, flicker: true },
+    { k: "glow", at: [0.83, 0.32], size: 0.06, color: "rgba(255,150,50,1)", alpha: 0.7, flicker: true },
+    { k: "glow", at: [0.28, 0.28], size: 0.05, color: "rgba(255,150,50,1)", alpha: 0.6, flicker: true },
+    { k: "glow", at: [0.735, 0.28], size: 0.05, color: "rgba(255,150,50,1)", alpha: 0.6, flicker: true },
+    { k: "motes", r: [0.1, 0.12, 0.9, 0.45], n: 14, color: "#ffb347", size: 0.45, rise: 0.012, blink: 1.4 },
+    { k: "motes", r: [0.02, 0.42, 0.98, 0.75], n: 16, color: "#d6ff7a", size: 0.6 }
+  ]
+};
