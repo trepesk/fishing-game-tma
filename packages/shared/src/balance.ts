@@ -72,7 +72,9 @@ export function playRetrieveLikeHuman(r: Retrieve, target: number, lag = HUMAN_L
 export function simulateHour(loc: Location, gear: ResolvedGear, casts = 2500, seed = 1): HourStats {
   let ms = 0, value = 0, coins = 0, xp = 0, landed = 0, bites = 0;
   for (let i = 0; i < casts; i++) {
-    const roll = rollCast(seed * 100003 + i * 7919, loc, gear);
+    // Сила заброса как у человека: целится в максимум, но отпускает чуть раньше или позже
+    const power = 1 - Math.abs(((i * 0.6180339887) % 1) - 0.5) * 0.3;
+    const roll = rollCast(seed * 100003 + i * 7919, loc, gear, power);
     let startM: number | undefined;
     if (isRetrieve(gear)) {
       // Проводка: бот держит скорость в середине зоны игры, с той же задержкой реакции

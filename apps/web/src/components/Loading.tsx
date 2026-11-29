@@ -1,5 +1,5 @@
 import { FISH_BY_ID, REGIONS, type Location, type Lang, type MsgKey } from "@bite/shared";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 /** Серая плашка-скелетон с бегущим бликом */
 export const Sk = ({ w, h, r, style }: { w?: number | string; h: number; r?: number; style?: CSSProperties }) =>
@@ -58,5 +58,26 @@ export function TournamentsSkeleton() {
         </section>
       ))}
     </div>
+  );
+}
+
+/**
+ * Картинка с нашим лоадером: пока файл грузится, на её месте бегущий блик, потом плавно проявляется.
+ * Если файла нет, вызывает onError (обычно рисуем запасной вариант кодом).
+ */
+export function Pic({ src, className = "", style, imgStyle, ph, onError }: {
+  src: string; className?: string; style?: CSSProperties; imgStyle?: CSSProperties;
+  /** Размер заглушки, пока картинка не пришла */
+  ph?: { w: number; h: number; shape?: "fish" | "ticket" }; onError?: () => void;
+}) {
+  const [ok, setOk] = useState(false);
+  const [seen, setSeen] = useState(src);
+  if (seen !== src) { setSeen(src); setOk(false); }
+  return (
+    <span className={`pic ${ok ? "" : "loading"} ${ph?.shape ?? ""} ${className}`}
+      style={{ ...(ok || !ph ? null : { minWidth: ph.w, minHeight: ph.h }), ...style }}>
+      <img src={src} alt="" draggable={false} style={imgStyle} onLoad={() => setOk(true)} onError={onError}
+        ref={(el) => { if (el?.complete && el.naturalWidth > 0 && !ok) setOk(true); }} />
+    </span>
   );
 }

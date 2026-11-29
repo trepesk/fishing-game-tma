@@ -1,4 +1,4 @@
-import type { Bait, Gear, Loadout } from "../types";
+import type { Bait, Gear, Landing, Loadout } from "../types";
 import { AUTO, priceGear } from "../economy";
 import { FISH } from "./fish";
 import { LINES } from "./lines";
@@ -210,7 +210,29 @@ const PEARL_BAITS: Bait[] = [
   pearlBait("lure_kraken", "Тиза «Кракен»", "Kraken Skirt Lure", "sea", true, "top", 80, 800, 100)
 ];
 
-export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS];
+/**
+ * Подхват: рыба считается пойманной за reachM метров до берега, если подходит по весу.
+ * Подсаки берут мелкую и среднюю рыбу, багры только крупную, гарпуны работают только в море.
+ */
+const land = (id: string, ru: string, en: string, kind: Landing["kind"], minLevel: number, reachM: number, minKg: number, maxKg: number, pearls?: [number, "boost" | "top"]): Landing => ({
+  id, slot: "landing", kind, name: { ru, en }, minLevel, reachM, minKg, maxKg, seaOnly: kind === "harpoon" || undefined,
+  price: pearls ? pearls[0] : AUTO, premium: !!pearls, role: pearls?.[1]
+});
+const LANDING: Landing[] = [
+  land("net_basic", "Подсачек", "Hand Net", "net", 3, 1, 0, 3),
+  land("net_fold", "Складной подсак", "Folding Net", "net", 9, 1.5, 0, 8),
+  land("net_carp", "Карповый подсак", "Carp Net", "net", 16, 2, 0, 25),
+  land("net_giant", "Подсак «Великан»", "Giant Net", "net", 28, 2.5, 0, 45),
+  land("gaff_short", "Багорик", "Short Gaff", "gaff", 20, 2.5, 8, 80),
+  land("gaff_long", "Багор", "Long Gaff", "gaff", 36, 3.5, 15, 220),
+  land("gaff_hook", "Абордажный крюк", "Boarding Hook", "gaff", 55, 4.5, 30, 600),
+  land("harp_hand", "Ручной гарпун", "Hand Harpoon", "harpoon", 45, 5, 20, 400),
+  land("harp_heavy", "Тяжёлый гарпун", "Heavy Harpoon", "harpoon", 70, 7, 50, 3000),
+  land("net_pearl", "Перламутровый подсак", "Mother-of-Pearl Net", "net", 6, 3, 0, 60, [300, "boost"]),
+  land("harp_trident", "Трезубец", "Trident", "harpoon", 50, 8, 10, 5000, [2500, "top"])
+];
+
+export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS, ...priceGear(LANDING)];
 
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 

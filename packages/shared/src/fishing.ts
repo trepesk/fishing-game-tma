@@ -2,7 +2,7 @@ import { FISH_BY_ID } from "./data/fish";
 import { GEAR_BY_ID } from "./data/gear";
 import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
-import { SLOTS, type Bait, type Hook, type Line, type Loadout, type Location, type Reel, type Rod, type Slot } from "./types";
+import { SLOTS, type Bait, type Hook, type Landing, type Line, type Loadout, type Water, type Location, type Reel, type Rod, type Slot } from "./types";
 
 /**
  * Подходит ли снасть: приманка должна быть для этого вида удилища, а удилище для этой воды.
@@ -23,6 +23,7 @@ export interface ResolvedGear {
   line: Line;
   hook: Hook;
   bait: Bait;
+  landing?: Landing;
 }
 
 /**
@@ -48,7 +49,8 @@ export function resolveLoadout(l: Loadout): ResolvedGear {
     reel: get<Reel>(l.reel, "reel"),
     line: get<Line>(l.line, "line"),
     hook: GEAR_BY_ID[l.bait]?.slot === "bait" && (GEAR_BY_ID[l.bait] as Bait).lure ? LURE_HOOK : get<Hook>(l.hook, "hook"),
-    bait: get<Bait>(l.bait, "bait")
+    bait: get<Bait>(l.bait, "bait"),
+    landing: l.landing && GEAR_BY_ID[l.landing]?.slot === "landing" ? (GEAR_BY_ID[l.landing] as Landing) : undefined
   };
 }
 
@@ -64,6 +66,32 @@ export function spinRetrieveMs(loc: Location): number {
 
 /** Доля пустых проводок у спиннинга: хищник берёт не на каждом забросе */
 export const SPIN_EMPTY_CHANCE = 0.35;
+
+/** Сила заброса приманкой: шкала ходит 0→1→0, пока кнопку держат. Полный круг туда и обратно, мс */
+export const CAST_POWER = { minM: 20, spinMaxM: 100, seaMaxM: 110, cycleMs: 2400 };
+
+export function castPowerClamp(power: unknown): number {
+  const n = typeof power === "number" && Number.isFinite(power) ? power : 1;
+  return Math.min(1, Math.max(0, n));
+}
+
+/** На сколько метров улетит приманка при этой силе заброса */
+export function castMeters(kind: string, power: number): number {
+  const max = kind === "sea" ? CAST_POWER.seaMaxM : CAST_POWER.spinMaxM;
+  return Math.round(CAST_POWER.minM + (max - CAST_POWER.minM) * castPowerClamp(power));
+}
+
+/** Сила по времени удержания кнопки: туда и обратно, по кругу */
+export function castPowerAt(heldMs: number): number {
+  const half = CAST_POWER.cycleMs / 2;
+  const t = Math.max(0, heldMs) % CAST_POWER.cycleMs;
+  return t < half ? t / half : 2 - t / half;
+}
+
+/** Чем короче заброс, тем меньше воды облавливает приманка и тем чаще проводка пустая */
+export function castEmptyChance(power: number): number {
+  return SPIN_EMPTY_CHANCE + 0.4 * Math.pow(1 - castPowerClamp(power), 1.5);
+}
 
 /**
  * Активная проводка: приманка на спиннинге или морском удилище. Заброс далеко, приманку ведут к берегу,
@@ -142,7 +170,7 @@ export interface CastRoll {
 }
 
 /** Сервер решает, кто клюнет, какого веса и когда. */
-export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastRoll {
+export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power = 1): CastRoll {
   const r = rng(seed);
   const spawn = pickWeighted(
     loc.spawns,
@@ -161,12 +189,14 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastR
   const spin = gear.rod.kind === "spin";
   const rw = r(), rd = r(), rs = r(), re = r(), rc = r();
   if (isRetrieve(gear)) {
-    // Заброс на 80–100 м (спиннинг) или 90–110 м (море). Поклёвка придёт после стольких мс игры приманки,
-    // что рыба может взять сразу или у самого берега.
-    const castM = Math.round((gear.rod.kind === "sea" ? 90 : 80) + rc * 20);
+    // Дальность выбирает игрок силой заброса. Поклёвка придёт после стольких мс игры приманки,
+    // что рыба может взять сразу или у самого берега. Короткий заброс облавливает меньше воды: пустых больше.
+    const pw = castPowerClamp(power);
+    const castM = castMeters(gear.rod.kind, pw);
+    void rc;
     const z = retrieveZone(gear.bait);
     const goodFull = (castM / (((z.lo + z.hi) / 2) * gear.reel.reelSpeed * RETRIEVE.mps)) * 1000;
-    if (!spawn || re < SPIN_EMPTY_CHANCE) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
+    if (!spawn || re < castEmptyChance(pw)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
     const fish = FISH_BY_ID[spawn.fishId]!;
     const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / (gear.bait.trophy ?? 1));
     return { noBite: false, fishId: fish.id, weightKg: Math.round(w * 1000) / 1000, biteDelayMs: Math.round(600 + rd * goodFull * 0.85), fightSeed: Math.floor(rs * 2 ** 31), castM };
@@ -193,6 +223,24 @@ export interface FightParams {
   rodMaxKg: number;
   /** Снасть не выдержит: что сломается и на какой миллисекунде боя */
   breakAt?: { what: "reel" | "rod"; ms: number };
+  /** С какой дистанции рыбу подхватывает подсак, багор или гарпун. Без подхвата 0: тянуть до берега. */
+  landAt?: number;
+}
+
+/** Ближе к берегу бой не начинается: иначе с подхватом рыбу можно было бы забирать почти без вываживания */
+export const MIN_FIGHT_M = 15;
+/** Больше этого подхват не даёт, какой бы он ни был */
+export const LANDING_MAX_M = 10;
+
+/** Подходит ли подхват этой рыбе в этой воде */
+export function landingFits(l: Landing, weightKg: number, water: Water): boolean {
+  return weightKg >= l.minKg && weightKg <= l.maxKg && (!l.seaOnly || water === "sea");
+}
+
+/** С какой дистанции сработает подхват на этой рыбе, м. 0, если подхвата нет или рыба ему не по размеру. */
+export function landingReach(l: Landing | undefined, weightKg: number, water: Water): number {
+  if (!l || !landingFits(l, weightKg, water)) return 0;
+  return Math.round(Math.min(l.reachM, LANDING_MAX_M) * 10) / 10;
 }
 
 /**
@@ -244,11 +292,13 @@ export function gearRisk(loc: Location, gear: ResolvedGear): GearRisk {
 export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear, startM?: number): FightParams {
   const fish = FISH_BY_ID[roll.fishId]!;
   const retr = isRetrieve(gear);
+  const startDistance = Math.max(MIN_FIGHT_M, retr ? Math.round((startM ?? roll.castM ?? loc.castDistance) * 10) / 10 : loc.castDistance);
   return {
     seed: roll.fightSeed,
     weightKg: roll.weightKg,
     power: fish.power,
-    startDistance: retr ? Math.max(2, Math.round((startM ?? roll.castM ?? loc.castDistance) * 10) / 10) : loc.castDistance,
+    startDistance,
+    landAt: landingReach(gear.landing, roll.weightKg, loc.water),
     reelSpeed: gear.reel.reelSpeed * (retr ? FIGHT_LURE_REEL : 1),
     drag: gear.reel.drag,
     // Крючок не по размеру разгибается раньше, чем рвётся леска
@@ -339,8 +389,10 @@ export class Fight {
     // Снасть не выдержала: решено заранее по сиду, от нажатий не зависит
     if (!s.done && p.breakAt && s.t >= p.breakAt.ms) s.done = p.breakAt.what === "reel" ? "reel_broke" : "rod_broke";
 
-    if (!s.done && s.distance <= 0) {
-      s.distance = 0;
+    // Подошла на дальность подхвата: подсак, багор или гарпун забирают рыбу сами
+    const landAt = p.landAt ?? 0;
+    if (!s.done && s.distance <= landAt) {
+      s.distance = Math.max(0, Math.min(s.distance, landAt));
       s.done = "landed";
     }
     if (!s.done && s.distance > Math.max(p.startDistance * 1.8, p.startDistance + 12)) s.done = "escaped";

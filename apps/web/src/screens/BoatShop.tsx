@@ -11,9 +11,11 @@ export function BoatArt({ boat, size = 52 }: { boat: Boat; size?: number }) {
   const k = boat.cls;
   // Картинка из /gear/<id>.png, если она есть; иначе рисунок кодом
   const [noImg, setNoImg] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   if (!noImg) return (
-    <span className="gearart" style={{ width: size, height: size }}>
-      <img src={`/gear/${boat.id}.png`} alt="" draggable={false} width={size} height={size} style={{ objectFit: "contain" }} onError={() => setNoImg(true)} />
+    <span className={`gearart ${loaded ? "" : "loading sil"}`} style={{ width: size, height: size }}>
+      <img src={`/gear/${boat.id}.png`} alt="" draggable={false} width={size} height={size} style={{ objectFit: "contain" }} onError={() => setNoImg(true)}
+        onLoad={() => setLoaded(true)} ref={(el) => { if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true); }} />
     </span>
   );
   return (

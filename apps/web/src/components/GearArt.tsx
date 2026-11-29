@@ -66,7 +66,7 @@ export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
 }
 
 const DEFAULT_TINT: Record<Gear["slot"], [string, string]> = {
-  rod: ["#8a6a3f", "#c9a36a"], reel: ["#8c8f94", "#5a3d22"], line: ["#dfe9ee", "#9fb3bd"], hook: ["#c9ced6", "#8a9099"], bait: ["#e7b0a0", "#b5715f"]
+  rod: ["#8a6a3f", "#c9a36a"], reel: ["#8c8f94", "#5a3d22"], line: ["#dfe9ee", "#9fb3bd"], hook: ["#c9ced6", "#8a9099"], bait: ["#e7b0a0", "#b5715f"], landing: ["#9aa7b4", "#8a6a3f"]
 };
 
 function draw(g: Gear) {
@@ -74,6 +74,28 @@ function draw(g: Gear) {
   switch (g.slot) {
     case "rod":
       return null;
+    case "landing":
+      if (g.kind === "net") return (
+        <g>
+          <path d="M8 42 L24 26" stroke={a} strokeWidth="3.4" strokeLinecap="round" />
+          <ellipse cx="31" cy="17" rx="12" ry="11" fill="#ffffff22" stroke={c} strokeWidth="2.6" />
+          {[-6, 0, 6].map((d) => <path key={d} d={`M${31 + d} 7 V27`} stroke={c} strokeWidth=".8" opacity=".7" />)}
+          {[11, 17, 23].map((y) => <path key={y} d={`M20 ${y} H42`} stroke={c} strokeWidth=".8" opacity=".7" />)}
+        </g>
+      );
+      if (g.kind === "gaff") return (
+        <g>
+          <path d="M8 42 L34 12" stroke={a} strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M34 12 Q42 4 42 16 Q41 24 33 23" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+      return (
+        <g>
+          <path d="M7 43 L36 12" stroke={a} strokeWidth="3" strokeLinecap="round" />
+          <path d="M42 5 L40 18 L36 12 L29 9 Z" fill={c} stroke="#0006" strokeWidth=".6" />
+          <path d="M30 18 L26 15 M33 21 L29 19" stroke={c} strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      );
     case "reel": {
       const spinning = g.reelSpeed >= 1.4;
       return spinning ? (

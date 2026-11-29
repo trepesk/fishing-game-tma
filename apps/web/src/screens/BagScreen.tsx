@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type Gear, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, GEAR_SLOTS, isConsumable, repairPrice, type Gear, type MsgKey, type GearSlot, type RodKind } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -13,19 +13,19 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<Slot | "pass">("rod");
+  const [tab, setTab] = useState<GearSlot | "pass">("rod");
   const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
   // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
   const [kind, setKind] = useState<RodKind>(rodKind);
   const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
   const grouped = tab === "rod" || tab === "reel" || tab === "bait";
-  const has = (slot: Slot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
+  const has = (slot: GearSlot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
   return (
     <div className="list bag">
       {ask && <ConfirmBuy ask={ask} wallet={state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       <div className="shop-tabs bag-tabs">
-        {SLOTS.map((s) => (
+        {GEAR_SLOTS.map((s) => (
           <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
             {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
           </button>

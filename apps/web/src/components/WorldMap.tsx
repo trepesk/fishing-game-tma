@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, PEARL_PASSES, REGIONS, boatClass, boatForClass, groupPassPrice, passGroup, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 import { ConfirmBuy, type BuyAsk } from "./ConfirmBuy";
+import { Pic } from "./Loading";
 
 interface Props {
   state: GameState;
@@ -135,7 +136,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                           return (
                             <button key={ps.id} className="mini pearl pass" disabled={state.player.pearls < price} onClick={() => setAsk({
                               title: "passQ", name: passGroup(sel).length > 1 ? `${t("passRegion")} · ${REGIONS.find((r) => r.id === sel.regionId)?.name[lang] ?? ""}` : sel.name[lang],
-                              art: <img className="pass-art confirm" src={`/gear/pass_${passGroup(sel)[0]?.id ?? sel.id}.png`} alt="" draggable={false} />,
+                              art: <Pic className="pass-art confirm" src={`/gear/pass_${passGroup(sel)[0]?.id ?? sel.id}.png`} ph={{ w: 84, h: 84, shape: "ticket" }} />,
                               lines: [[t("f_term"), t(`pass_${ps.id}`)], ...(passGroup(sel).length > 1 ? [[t("f_spots"), passGroup(sel).map((l) => l.name[lang]).join(", ")] as [string, string]] : [])],
                               price, currency: "pearls", ok: "confirmPay", onOk: () => onGo(sel.id, ps.id)
                             })}>
