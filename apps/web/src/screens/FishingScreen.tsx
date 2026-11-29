@@ -7,6 +7,7 @@ import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
 import { renderRod } from "../rodArt";
+import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
@@ -220,7 +221,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   return (
     <div className={`fishing ${pressAnywhere ? "press" : ""}`} onPointerDown={pressAnywhere ? pressScreen : undefined} onContextMenu={pressAnywhere ? (e) => e.preventDefault() : undefined}>
       <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.art ?? loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
-        rodSource={rodSource} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
+        rodSource={rodSource} floatStyle={rodGear?.slot === "rod" && rodGear.premium ? FLOAT_BY_ID.pearl : FLOAT_BY_ID.classic} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
       {tour ? (
         <div className="tourbar">
