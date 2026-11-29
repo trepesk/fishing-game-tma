@@ -791,13 +791,14 @@ function TropicsMap() {
       {/* Остров парусников */}
       <ellipse cx="44" cy="30" rx="9" ry="4.4" fill="#7fe3d6" opacity=".6" /><ellipse cx="44" cy="30" rx="5.6" ry="2.4" fill="#f3e2a8" />
       <path d="M56 24 q3.4 -4.4 6.4 0 q-3 -1 -6.4 0Z M62.4 24 l2.6 .6" fill="#2a4f8f" stroke="#2a4f8f" strokeWidth=".4" />
-      {/* Остров-черепаха */}
-      <g transform="translate(74 44)">
-        <ellipse cx="0" cy="3" rx="11" ry="3" fill="#0f3a6a" opacity=".3" />
-        <ellipse cx="-9.4" cy="1.4" rx="2.6" ry="1.6" fill="#6f9a5a" /><circle cx="-10.4" cy="1" r=".35" fill="#1b2c34" />
-        <path d="M-6 3 l-2 2.4 M6 3 l2 2.4" stroke="#6f9a5a" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M-8 2 Q0 -8 8 2 Q0 4.6 -8 2Z" fill="#4c8a50" /><path d="M-5 0 Q0 -5 5 0" fill="none" stroke="#2f6a3f" strokeWidth=".6" />
-        <rect x="-1.6" y="-4.6" width="3.2" height="2" fill="#d9b77a" /><path d="M-2.2 -4.6 L0 -6.6 L2.2 -4.6Z" fill="#a8452f" />
+      {/* Небесные водопады: парящие острова и струи в море */}
+      <g transform="translate(74 42)">
+        <ellipse cx="0" cy="7" rx="10" ry="2.6" fill="#e8fbff" opacity=".55" />
+        <path d="M-3 -1 V7 M3.4 -3 V7 M7.6 1 V7" stroke="#eefcff" strokeWidth="1.1" strokeLinecap="round" opacity=".9" />
+        <path d="M-8 -2 H0 L-2 2 L-4 4 L-6 2Z" fill="#6f7f86" /><ellipse cx="-4" cy="-2.4" rx="4.4" ry="1.6" fill="#3f9a55" />
+        <path d="M0 -5 H7 L5.6 -1 L3.6 1 L1.6 -1Z" fill="#7d8d94" /><ellipse cx="3.5" cy="-5.4" rx="3.9" ry="1.5" fill="#4aa85f" />
+        <path d="M5.6 0 H10 L9 2.6 L7.8 3.6 L6.6 2.6Z" fill="#6f7f86" /><ellipse cx="7.8" cy="-.3" rx="2.5" ry="1" fill="#3f9a55" />
+        <path d="M-9 6 Q-1 -1 8 6" fill="none" stroke="#ffd65a" strokeWidth=".5" opacity=".8" /><path d="M-8 6 Q-1 0 7 6" fill="none" stroke="#ff8fa3" strokeWidth=".5" opacity=".8" />
       </g>
       {palms.map(([x, y], i) => (
         <g key={i} transform={`translate(${x} ${y})`}>

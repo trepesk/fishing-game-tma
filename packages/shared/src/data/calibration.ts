@@ -47,5 +47,5 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   marlin_ridge: { coin: 403, xp: 26.2 },
   galleon_reef: { coin: 428, xp: 22.3 },
   sailfish_isle: { coin: 615, xp: 25.8 },
-  turtle_island: { coin: 358, xp: 20.8 }
+  sky_falls: { coin: 358, xp: 20.8 }
 };

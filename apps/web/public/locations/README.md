@@ -37,6 +37,7 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `sky_falls.jpg` | Небесные водопады (платная) |
 | `sailfish_isle.jpg` | Остров парусников |
 | `galleon_reef.jpg` | Риф затонувшего галеона |
 | `marlin_ridge.jpg` | Марлиновая гряда |

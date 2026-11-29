@@ -1105,20 +1105,20 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
-    id: "turtle_island",
+    id: "sky_falls",
     free: true,
     pearlFee: 54,
-    name: { ru: "Остров-черепаха", en: "Turtle Island" },
+    name: { ru: "Небесные водопады", en: "Sky Falls" },
     description: {
-      ru: "Древняя черепаха размером с остров дремлет посреди моря, а на её панцире выросла целая деревня. Путёвка за жемчуг.",
-      en: "An ancient turtle the size of an island sleeps in the open sea with a whole village grown on its shell. The permit costs pearls."
+      ru: "Над морем парят острова, и с них прямо в океан падают водопады. Там, где вода бьёт в море, собирается крупная рыба. Путёвка за жемчуг.",
+      en: "Islands float above the sea and their waterfalls pour straight into the ocean. Big fish gather where the water hits the sea. The permit costs pearls."
     },
     minLevel: 78,
     econLevel: 90,
     reserve: false,
     castDistance: 45,
     water: "sea",
-    bgHorizon: 0.45,
+    bgHorizon: 0.4375,
     regionId: "tropics", mapX: 0.7, mapY: 0.34,
     spawns: [
       { fishId: "permit", weight: 20 },
