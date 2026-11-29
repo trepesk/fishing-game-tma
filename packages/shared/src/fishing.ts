@@ -168,7 +168,7 @@ export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): 
 
 export const TICK_MS = 50;
 /** Скорости шкалы натяжения в секунду: база плюс множитель на силу рыбы на снасти */
-export const FIGHT = { riseBase: 0.06, rise: 1.5, fallBase: 0.14, fall: 1.25, surgePull: 2 };
+export const FIGHT = { riseBase: 0.06, rise: 1.9, fallBase: 0.14, fall: 1.6, surgePull: 2.5 };
 export const MAX_FIGHT_MS = 90_000;
 
 /** Бой начинается с середины шкалы, в зелёной зоне */

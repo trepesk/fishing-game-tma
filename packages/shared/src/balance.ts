@@ -45,7 +45,20 @@ export interface HourStats {
   landRate: number;
 }
 
-/** Бот: тянет, пока натяжение ниже середины шкалы. Близко к аккуратному игроку. */
+/** Реакция живого игрока: решает по тому, что видел на шкале столько тиков назад */
+export const HUMAN_LAG_TICKS = 3;
+/** Бот как аккуратный игрок: тянет, пока натяжение ниже середины, но с задержкой реакции.
+ *  Поэтому на крупной рыбе, где шкала летает, он тоже иногда рвёт леску или упускает рыбу. */
+export function playLikeHuman(fight: Fight, lag = HUMAN_LAG_TICKS): void {
+  const seen: number[] = [];
+  while (!fight.state.done) {
+    seen.push(fight.state.tension);
+    const t = seen.length > lag ? seen[seen.length - 1 - lag]! : seen[0]!;
+    fight.step(t < 0.5);
+  }
+}
+
+/** Бот: тянет, пока натяжение ниже середины шкалы, с задержкой реакции человека. */
 export function simulateHour(loc: Location, gear: ResolvedGear, casts = 2500, seed = 1): HourStats {
   let ms = 0, value = 0, coins = 0, xp = 0, landed = 0, bites = 0;
   for (let i = 0; i < casts; i++) {
@@ -54,7 +67,7 @@ export function simulateHour(loc: Location, gear: ResolvedGear, casts = 2500, se
     if (roll.noBite) { ms += AFTER_MISS_MS; continue; }
     bites++;
     const fight = new Fight(fightParams(roll, loc, gear));
-    while (!fight.state.done) fight.step(fight.state.tension < 0.5);
+    playLikeHuman(fight);
     ms += REACTION_MS + fight.state.t + AFTER_CATCH_MS;
     if (fight.state.done !== "landed") continue;
     const fish = FISH_BY_ID[roll.fishId]!;
