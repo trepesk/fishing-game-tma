@@ -10,8 +10,10 @@ import { initTelegram } from "./telegram";
 import { initTheme } from "./theme";
 import "./styles.css";
 import "./themes.css";
+import "./loading.css";
+import { LoadingDemo } from "./screens/LoadingDemo";
 
 initTelegram();
 initTheme();
 const demo = new URLSearchParams(location.search).get("demo");
-createRoot(document.getElementById("root")!).render(demo === "rods" ? <RodsDemo /> : demo === "reels" ? <ReelsDemo /> : demo === "lines" ? <LinesDemo /> : demo === "tackle" ? <TackleDemo /> : demo === "floats" ? <FloatsDemo /> : demo === "strike" ? <StrikeDemo /> : <App />);
+createRoot(document.getElementById("root")!).render(demo === "loading" ? <LoadingDemo /> : demo === "rods" ? <RodsDemo /> : demo === "reels" ? <ReelsDemo /> : demo === "lines" ? <LinesDemo /> : demo === "tackle" ? <TackleDemo /> : demo === "floats" ? <FloatsDemo /> : demo === "strike" ? <StrikeDemo /> : <App />);

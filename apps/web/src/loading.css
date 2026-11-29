@@ -1,0 +1,55 @@
+/* Загрузки: экран запуска, скелетоны, загрузка локации и картинок на карте */
+:root { --sk-base: rgba(255, 255, 255, .08); --sk-hi: rgba(255, 255, 255, .1); }
+[data-ui="light"] { --sk-base: #e4eaf1; --sk-hi: rgba(255, 255, 255, .75); }
+[data-ui="dark"] { --sk-base: #222d39; --sk-hi: rgba(255, 255, 255, .06); }
+
+/* Скелетон: серая плашка, по которой пробегает блик */
+.sk { display: block; flex: none; position: relative; overflow: hidden; background: var(--sk-base); border-radius: 7px; }
+.sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, var(--sk-hi), transparent); animation: sk-shine 1.4s ease-in-out infinite; }
+@keyframes sk-shine { to { transform: translateX(100%); } }
+.sk-wrap .shop-tabs button, .sk-wrap .shop-tabs button.on { pointer-events: none; }
+.sk-rows { display: grid; gap: 12px; padding: 4px 0 6px; }
+.sk-rows > div { display: flex; justify-content: space-between; }
+.sk-lines { display: grid; gap: 7px; }
+.sk-wrap .shop-step { gap: 8px; }
+
+/* Экран запуска */
+.splash2 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 25%, #f7fbff 0%, #e3eef8 60%, #d4e5f3 100%); color: #0f1c2a; }
+[data-ui="dark"] .splash2 { background: radial-gradient(120% 70% at 50% 25%, #1a2633 0%, #111a24 60%, #0b1118 100%); color: #eef3f8; }
+.splash2 h1 { margin: 6px 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.splash2-scene { position: relative; width: 300px; height: 200px; color: inherit; -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.splash2-float { position: absolute; left: 50%; top: 58px; margin-left: -24px; animation: bob 2.4s ease-in-out infinite; transform-origin: 50% 70%; }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(7px) rotate(2deg); } }
+.splash2-ring { position: absolute; left: 50%; top: 152px; width: 70px; height: 16px; margin: -8px 0 0 -35px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0; animation: ring 2.4s ease-out infinite; }
+.splash2-ring.r2 { animation-delay: .8s; } .splash2-ring.r3 { animation-delay: 1.6s; }
+@keyframes ring { 0% { opacity: .35; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.4); } }
+.splash2-water { position: absolute; left: 0; bottom: 0; width: 200%; height: 66px; fill: #1d6ff2; opacity: .14; animation: waves 6s linear infinite; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); }
+@keyframes waves { to { transform: translateX(-50%); } }
+[data-ui="dark"] .splash2-water { fill: #6ea8ff; opacity: .1; }
+.splash2-bar { width: 220px; height: 6px; border-radius: 3px; background: rgba(29, 111, 242, .14); overflow: hidden; }
+.splash2-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #3d9bff, #1d6ff2); transition: width .3s; }
+.splash2-step { margin: 0; font-size: 13px; opacity: .6; font-variant-numeric: tabular-nums; }
+.splash2-tip { position: absolute; left: 24px; right: 24px; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; font-size: 13px; line-height: 1.45; opacity: .75; }
+.splash2-tip b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .splash2-float, .splash2-ring, .sk::after { animation: none; } }
+
+/* Загрузка локации: размытая миниатюра на весь экран, стеклянная карточка по центру */
+.locload-bg { position: absolute; inset: -30px; background-size: cover; background-position-x: center; filter: blur(18px) saturate(1.2); transform: scale(1.05); }
+.locload-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 18, .15), rgba(8, 12, 18, .45)); }
+.locload-card { position: absolute; left: 28px; right: 28px; top: 34%; transform: translateY(-50%); z-index: 2; padding: 18px 18px 16px; border-radius: 22px; color: #fff; text-align: center; display: grid; gap: 6px;
+  background: rgba(14, 22, 30, .38); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); animation: rise .35s ease-out; }
+.locload-card small { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+.locload-card h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.locload-card p { margin: 0 0 6px; font-size: 13px; opacity: .85; }
+.locload-card span { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
+.locload-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.locload-bar i { display: block; height: 100%; border-radius: 2px; background: #fff; transition: width .3s; }
+
+/* Карта: вместо спиннера в каждом кружке размытая миниатюра с бликом, картинка проявляется с лёгким увеличением */
+.fadeimg.shimmer::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); background-size: 250% 100%; animation: spot-shine 1.6s linear infinite; }
+.fadeimg.shimmer.ready::after { display: none; }
+@keyframes spot-shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+.fadeimg.shimmer img { transform: scale(1.08); transition: opacity .45s ease, transform .6s ease; }
+.fadeimg.shimmer.ready img { transform: none; }
+.fadeimg.shimmer { background-size: cover; }
