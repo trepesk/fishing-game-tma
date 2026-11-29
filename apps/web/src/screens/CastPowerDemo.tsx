@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { RODS, LOCATION_BY_ID } from "@bite/shared";
+import { RODS, LOCATION_BY_ID, castMeters } from "@bite/shared";
 import { Scene, type SceneView } from "../components/Scene";
 import { StrikeZone } from "../components/StrikeZone";
 import { RetrieveMeter } from "../components/RetrieveMeter";
@@ -17,16 +17,14 @@ export function CastPowerDemo() {
       <div className="demo-grid demo-hands strike-demo">
         <Phone step="charge" power={0.45} caption="Зажали: выбираем силу" note="Метка бежит по шкале, справа дальность, которая получится" />
         <Phone step="charge" power={0.97} caption="У максимума" note="Метка подсвечивается, дальше она пойдёт обратно вниз" />
-        <Phone step="retrieve" power={0.72} caption="Отпустили: заброс на 76 м" note="Приманка летит, и сразу начинается проводка с этой дистанции" />
+        <Phone step="retrieve" power={0.7} caption="Отпустили: заброс на 76 м" note="Приманка летит, и сразу начинается проводка с этой дистанции" />
       </div>
     </div>
   );
 }
 
-const MIN_M = 15, MAX_M = 100;
-
 function Phone({ step, power, caption, note }: { step: "charge" | "retrieve"; power: number; caption: string; note: string }) {
-  const m = Math.round(MIN_M + (MAX_M - MIN_M) * power);
+  const m = castMeters("spin", power);
   const view = useRef<SceneView>(step === "charge"
     ? { mode: "idle", far: 0, bare: true, tension: 0, surging: false }
     : { mode: "float", far: 0.9, bare: true, retrieve: 0.45, tension: 0, surging: false });

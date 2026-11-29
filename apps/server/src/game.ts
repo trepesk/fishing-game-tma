@@ -3,7 +3,7 @@ import {
   PEARL_PASSES, groupPassPrice, passGroup,
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  activeSlots, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -282,17 +282,18 @@ async function liveTournament(db: Db, id: number, tournamentId: unknown): Promis
 }
 
 /** Заброс. С tournamentId идёт в зачёт турнира: локация и правило снастей берутся из турнира. */
-export async function cast(db: Db, id: number, tournamentId?: unknown) {
+/** power: сила заброса 0..1, только для приманки на спиннинге и море; без неё бросаем в полную силу */
+export async function cast(db: Db, id: number, tournamentId?: unknown, power?: unknown) {
   let p = await lockPlayer(db, id);
   // Брошенный бой (закрыли игру или забросили заново): рыба ушла с крючком, а суждённая поломка случилась
   const dropped = (await db.query(
-    "SELECT location_id, loadout, seed, tournament_id FROM casts WHERE player_id = $1 AND status = 'fighting' FOR UPDATE", [id]
+    "SELECT location_id, loadout, seed, tournament_id, cast_power FROM casts WHERE player_id = $1 AND status = 'fighting' FOR UPDATE", [id]
   )).rows;
   for (const d of dropped) {
     if (await castUsesKit(db, d.tournament_id)) continue;
     const dGear = resolveLoadout(d.loadout as Loadout);
     const dLoc = LOCATION_BY_ID[d.location_id as string]!;
-    const br = fightParams(rollCast(d.seed as number, dLoc, dGear), dLoc, dGear).breakAt;
+    const br = fightParams(rollCast(d.seed as number, dLoc, dGear, (d.cast_power as number | null) ?? 1), dLoc, dGear).breakAt;
     await applyLosses(db, id, p.loadout, dGear, br ? `${br.what}_broke` : "line_broke");
     p = await lockPlayer(db, id);
   }
@@ -328,11 +329,12 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
     }
   }
   const seed = randomInt(1, 2 ** 31 - 1);
+  const castPower = isRetrieve(gear) ? castPowerClamp(power) : null;
   const row = (await db.query(
-    "INSERT INTO casts (player_id, location_id, loadout, seed, tournament_id) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-    [id, loc.id, JSON.stringify(loadout), seed, tour?.id ?? null]
+    "INSERT INTO casts (player_id, location_id, loadout, seed, tournament_id, cast_power) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+    [id, loc.id, JSON.stringify(loadout), seed, tour?.id ?? null, castPower]
   )).rows[0];
-  const roll = rollCast(seed, loc, gear);
+  const roll = rollCast(seed, loc, gear, castPower ?? 1);
   // Клиенту отдаём только время поклёвки; вид и вес остаются на сервере до подсечки
   if (roll.noBite) await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
   return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, noBite: roll.noBite, hookWindowMs: HOOK_WINDOW_MS, baitLeft, castM: roll.castM };
@@ -341,7 +343,7 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
 async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (typeof castId !== "string" || !/^[0-9a-f-]{36}$/i.test(castId)) throw new GameError("bad_cast");
   const row = (await db.query(
-    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m,
+    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m, cast_power,
             EXTRACT(EPOCH FROM (now() - created_at)) * 1000 AS since_cast_ms,
             EXTRACT(EPOCH FROM (now() - hooked_at)) * 1000 AS since_hook_ms
      FROM casts WHERE id = $1 AND player_id = $2 FOR UPDATE`,
@@ -350,7 +352,7 @@ async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (!row || row.status !== status) throw new GameError("bad_cast");
   const loc = LOCATION_BY_ID[row.location_id as string]!;
   const gear = resolveLoadout(row.loadout as Loadout);
-  const roll = rollCast(row.seed as number, loc, gear);
+  const roll = rollCast(row.seed as number, loc, gear, (row.cast_power as number | null) ?? 1);
   return { row, loc, gear, roll };
 }
 

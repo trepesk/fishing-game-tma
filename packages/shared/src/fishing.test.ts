@@ -354,3 +354,24 @@ describe("boats and repair", () => {
     expect(isRepairable(GEAR_BY_ID.rod_heron!)).toBe(false);
   });
 });
+
+describe("сила заброса", () => {
+  it("метка ходит 0→1→0 по кругу", async () => {
+    const { castPowerAt, CAST_POWER } = await import("./fishing");
+    const c = CAST_POWER.cycleMs;
+    expect(castPowerAt(0)).toBe(0);
+    expect(castPowerAt(c / 2)).toBe(1);
+    expect(castPowerAt(c / 4)).toBeCloseTo(0.5);
+    expect(castPowerAt((3 * c) / 4)).toBeCloseTo(0.5);
+    expect(castPowerAt(c)).toBe(0);
+    expect(castPowerAt(c * 1.5)).toBe(1);
+  });
+  it("дальность и пустые проводки зависят от силы", async () => {
+    const { castMeters, castEmptyChance, SPIN_EMPTY_CHANCE } = await import("./fishing");
+    expect(castMeters("spin", 0)).toBe(20);
+    expect(castMeters("spin", 1)).toBe(100);
+    expect(castMeters("sea", 1)).toBe(110);
+    expect(castEmptyChance(1)).toBe(SPIN_EMPTY_CHANCE);
+    expect(castEmptyChance(0)).toBeGreaterThan(castEmptyChance(0.5));
+  });
+});

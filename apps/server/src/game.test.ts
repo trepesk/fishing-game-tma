@@ -252,7 +252,12 @@ describe("tackle kinds", () => {
     expect(c.status).toBe(200);
     expect(typeof c.json.result.noBite).toBe("boolean");
     expect(c.json.state.inventory.lure_spinner).toBe(1);
-    expect(c.json.result.castM).toBeGreaterThanOrEqual(80);
+    expect(c.json.result.castM).toBe(100);
+    // Сила заброса задаёт дальность; мусор вместо числа считаем полной силой
+    expect((await api("POST", "/api/cast", { power: 0 })).json.result.castM).toBe(20);
+    expect((await api("POST", "/api/cast", { power: 0.5 })).json.result.castM).toBe(60);
+    expect((await api("POST", "/api/cast", { power: "x" })).json.result.castM).toBe(100);
+    expect((await api("POST", "/api/cast", { power: 7 })).json.result.castM).toBe(100);
 
     // Проводка: подсечка проверяется по журналу нажатий, бой начинается с дистанции поклёвки
     const lureGear = resolveLoadout(c.json.state.player.loadout);

@@ -65,6 +65,32 @@ export function spinRetrieveMs(loc: Location): number {
 /** Доля пустых проводок у спиннинга: хищник берёт не на каждом забросе */
 export const SPIN_EMPTY_CHANCE = 0.35;
 
+/** Сила заброса приманкой: шкала ходит 0→1→0, пока кнопку держат. Полный круг туда и обратно, мс */
+export const CAST_POWER = { minM: 20, spinMaxM: 100, seaMaxM: 110, cycleMs: 2400 };
+
+export function castPowerClamp(power: unknown): number {
+  const n = typeof power === "number" && Number.isFinite(power) ? power : 1;
+  return Math.min(1, Math.max(0, n));
+}
+
+/** На сколько метров улетит приманка при этой силе заброса */
+export function castMeters(kind: string, power: number): number {
+  const max = kind === "sea" ? CAST_POWER.seaMaxM : CAST_POWER.spinMaxM;
+  return Math.round(CAST_POWER.minM + (max - CAST_POWER.minM) * castPowerClamp(power));
+}
+
+/** Сила по времени удержания кнопки: туда и обратно, по кругу */
+export function castPowerAt(heldMs: number): number {
+  const half = CAST_POWER.cycleMs / 2;
+  const t = Math.max(0, heldMs) % CAST_POWER.cycleMs;
+  return t < half ? t / half : 2 - t / half;
+}
+
+/** Чем короче заброс, тем меньше воды облавливает приманка и тем чаще проводка пустая */
+export function castEmptyChance(power: number): number {
+  return SPIN_EMPTY_CHANCE + 0.4 * Math.pow(1 - castPowerClamp(power), 1.5);
+}
+
 /**
  * Активная проводка: приманка на спиннинге или морском удилище. Заброс далеко, приманку ведут к берегу,
  * рыба берёт только играющую приманку (скорость в зоне lo..hi) и может клюнуть на любой дистанции.
@@ -142,7 +168,7 @@ export interface CastRoll {
 }
 
 /** Сервер решает, кто клюнет, какого веса и когда. */
-export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastRoll {
+export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power = 1): CastRoll {
   const r = rng(seed);
   const spawn = pickWeighted(
     loc.spawns,
@@ -161,12 +187,14 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastR
   const spin = gear.rod.kind === "spin";
   const rw = r(), rd = r(), rs = r(), re = r(), rc = r();
   if (isRetrieve(gear)) {
-    // Заброс на 80–100 м (спиннинг) или 90–110 м (море). Поклёвка придёт после стольких мс игры приманки,
-    // что рыба может взять сразу или у самого берега.
-    const castM = Math.round((gear.rod.kind === "sea" ? 90 : 80) + rc * 20);
+    // Дальность выбирает игрок силой заброса. Поклёвка придёт после стольких мс игры приманки,
+    // что рыба может взять сразу или у самого берега. Короткий заброс облавливает меньше воды: пустых больше.
+    const pw = castPowerClamp(power);
+    const castM = castMeters(gear.rod.kind, pw);
+    void rc;
     const z = retrieveZone(gear.bait);
     const goodFull = (castM / (((z.lo + z.hi) / 2) * gear.reel.reelSpeed * RETRIEVE.mps)) * 1000;
-    if (!spawn || re < SPIN_EMPTY_CHANCE) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
+    if (!spawn || re < castEmptyChance(pw)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
     const fish = FISH_BY_ID[spawn.fishId]!;
     const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / (gear.bait.trophy ?? 1));
     return { noBite: false, fishId: fish.id, weightKg: Math.round(w * 1000) / 1000, biteDelayMs: Math.round(600 + rd * goodFull * 0.85), fightSeed: Math.floor(rs * 2 ** 31), castM };
