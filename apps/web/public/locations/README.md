@@ -37,6 +37,7 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `sunken_colossus.jpg` | Затонувший колосс |
 | `the_abyss.jpg` | Бездна |
 | `whale_graveyard.jpg` | Кладбище китов |
 | `storm_cape.jpg` | Мыс Бурь |
