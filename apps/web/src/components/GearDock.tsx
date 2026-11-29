@@ -51,7 +51,11 @@ function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
   // Удилища: сначала то, что в руках, остальные группами по виду (вид в руках первым)
   const kindRank = (g: Gear) => (g.id === current ? -1 : kindOf(g) === rodKind ? 0 : (["float", "spin", "sea"] as const).indexOf(kindOf(g) as RodKind) + 1);
   if (slot === "rod") owned.sort((a, b) => kindRank(a) - kindRank(b) || b.minLevel - a.minLevel);
-  const kinds = new Set(owned.map(kindOf));
+  const KINDS = (["float", "spin", "sea"] as RodKind[]).filter((k) => owned.some((g) => kindOf(g) === k));
+  // Удилища разных видов: вкладки по виду, открыта вкладка удилища в руках
+  const [tab, setTab] = useState<RodKind>(rodKind);
+  const tabs = slot === "rod" && KINDS.length > 1;
+  const shown = tabs ? owned.filter((g) => kindOf(g) === tab) : owned;
   /** Другой вид удилища: сервер сам поставит подходящие катушку и наживку из рюкзака, говорим какие */
   const swapNote = (k: RodKind) => {
     const own = (g: Gear) => (state.inventory[g.id] ?? 0) > 0 && !state.broken.includes(g.id);
@@ -67,15 +71,25 @@ function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
     <div className="gsheet-dim" onClick={onClose}>
       <div className="gsheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <header><b>{t(`slot_${slot}` as MsgKey)}</b><button className="gsheet-x" onClick={onClose} aria-label={t("close")}>✕</button></header>
+        {tabs && (
+          <div className="gsheet-tabs">
+            {KINDS.map((k) => (
+              <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+                {t(`kind_${k}` as MsgKey)}{k === rodKind && <i className="gsheet-here" />}
+              </button>
+            ))}
+          </div>
+        )}
+        {tabs && tab !== rodKind && (() => {
+          // Другой вид удилища: сервер сам поставит подходящие катушку и наживку, говорим какие
+          const sw = swapNote(tab);
+          return <p className={`gsheet-swapbar ${sw.miss ? "miss" : ""}`}>{sw.miss ? sw.text : `${t("swapWith")} ${sw.text.slice(2)}`}</p>;
+        })()}
         <div className="gsheet-list">
-          {owned.map((g, i) => {
+          {shown.map((g) => {
             const on = g.id === current, ok = fits(g);
-            // Удилища разных видов: заголовок перед первой снастью каждого вида
-            const k = kindOf(g);
-            const head = slot === "rod" && kinds.size > 1 && k && (i === 0 || kindOf(owned[i - 1]!) !== k);
-            const swap = slot === "rod" && g.slot === "rod" && g.kind !== rodKind ? swapNote(g.kind) : null;
+            const swap = !tabs && slot === "rod" && g.slot === "rod" && g.kind !== rodKind ? swapNote(g.kind) : null;
             return (<Fragment key={g.id}>
-              {head && <h4 className="gsheet-kind">{t(`kind_${k}` as MsgKey)}</h4>}
               <button className={`gsheet-row ${on ? "on" : ""} ${ok ? "" : "misfit"}`} disabled={on || !ok} onClick={() => onPick(g.id)}>
                 <GearArt gear={g} size={44} />
                 <span className="grow"><b>{g.name[lang]}</b><small>{ok ? note(g) : t("wrongRodKind")}</small>{swap && <small className={`gsheet-swap ${swap.miss ? "miss" : ""}`}>{swap.text}</small>}</span>

@@ -103,6 +103,12 @@
 .gsheet-row .tagon { color: #4cd187; background: rgba(52, 199, 89, .16); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .gsheet-take { padding: 7px 14px; border-radius: 999px; background: #fff; color: #0b1620; font-size: 13px; font-weight: 600; }
 .gsheet-empty { margin: 4px 10px 6px; font-size: 13px; color: rgba(255, 255, 255, .6); }
-.gsheet-kind { margin: 8px 10px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: rgba(255, 255, 255, .55); }
 .gsheet-row small.gsheet-swap { color: #9fd0ff; white-space: normal; }
 .gsheet-row small.gsheet-swap.miss { color: #ffb3a8; }
+/* Вкладки видов удилищ в окне снасти */
+.gsheet-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 4px 12px 6px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, .25); }
+.gsheet-tabs button { position: relative; padding: 9px 4px; border-radius: 10px; background: none; color: rgba(255, 255, 255, .65); font-size: 14px; font-weight: 600; }
+.gsheet-tabs button.on { background: #fff; color: #0b1620; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.gsheet-here { position: absolute; top: 6px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: #4cd187; }
+.gsheet-swapbar { margin: 0 12px 4px; padding: 8px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35; color: #cfe6ff; background: rgba(110, 168, 255, .16); }
+.gsheet-swapbar.miss { color: #ffd0c9; background: rgba(255, 107, 94, .16); }
