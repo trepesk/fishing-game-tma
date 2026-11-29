@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -661,6 +661,66 @@ function SeasideMap() {
         </g>
       ))}
       <rect width="100" height="140" fill="url(#svig)" />
+    </svg>
+  );
+}
+
+/**
+ * Открытое море: одна вода, маршрут идёт от выхода из порта на север, к тунцовой банке, платформе,
+ * полям водорослей, вулканическому острову и акульей отмели. Координаты как у mapX/mapY (x*100, y*140).
+ */
+function DeepseaMap() {
+  const weeds: [number, number, number][] = [[58, 74, 1.2], [68, 72, 1], [72, 80, 1.3], [60, 83, 1], [78, 74, .9], [66, 88, 1.1], [54, 80, .8], [80, 84, 1]];
+  const fins: [number, number][] = [[52, 28], [68, 26], [64, 38], [72, 34], [54, 37]];
+  const waves: [number, number][] = [[12, 20], [84, 12], [20, 44], [86, 50], [10, 66], [88, 100], [14, 118], [80, 122], [44, 10], [46, 66], [76, 60], [18, 90], [60, 104], [30, 128]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="dsea" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#3f93b3" /><stop offset=".4" stopColor="#2b6f9c" /><stop offset="1" stopColor="#173f6e" />
+        </linearGradient>
+        <radialGradient id="dvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#081a30" stopOpacity=".6" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#dsea)" />
+      {/* течения */}
+      <g fill="none" stroke="#7fc4dd" strokeWidth="1" opacity=".18" strokeLinecap="round">
+        <path d="M-2 108 Q30 96 52 110 T102 98" /><path d="M-2 62 Q26 50 50 64 T102 52" /><path d="M-2 22 Q30 12 56 20 T102 10" />
+      </g>
+      {/* кромка берега и буй у выхода из порта */}
+      <path d="M-2 132 Q20 126 40 134 Q60 140 102 130 V142 H-2Z" fill="#a5c07a" stroke="#ead9a6" strokeWidth="1.4" />
+      <g transform="translate(60 124)"><path d="M-1.6 2 L0 -3 L1.6 2Z" fill="#d9483b" /><ellipse cx="0" cy="2.2" rx="2.4" ry=".8" fill="#0f3a55" opacity=".4" /></g>
+      {/* Тунцовая банка: светлая подводная гора и стая */}
+      <ellipse cx="33" cy="100" rx="13" ry="7.5" fill="#4fa7c4" opacity=".7" /><ellipse cx="33" cy="100" rx="8" ry="4.4" fill="#6fc0d6" opacity=".7" />
+      {[[22, 96], [26, 104], [42, 97], [44, 103], [38, 107]].map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1.4 4 0 q-2 1.4 -4 0 M${x} ${y} l-1.2 -1 v2Z`} fill="#dbeef5" opacity=".8" />)}
+      {/* Платформа «Нептун» */}
+      <g transform="translate(38 74)">
+        <ellipse cx="0" cy="4.4" rx="6" ry="1.4" fill="#0f3a55" opacity=".4" />
+        <path d="M-3.4 0 V4.2 M3.4 0 V4.2 M0 0 V4.2" stroke="#4a4f57" strokeWidth=".9" />
+        <rect x="-4.6" y="-1.6" width="9.2" height="2" fill="#d9a441" /><rect x="-3" y="-4" width="3.4" height="2.4" fill="#e9eef2" />
+        <path d="M2.6 -1.6 V-7 L5.6 -4.4" fill="none" stroke="#c2553d" strokeWidth=".8" />
+      </g>
+      {/* Море водорослей */}
+      {weeds.map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={4.2 * k} ry={1.9 * k} fill={i % 2 ? "#b9a43a" : "#8f9a3a"} opacity=".8" />)}
+      {/* Вулканический остров */}
+      <ellipse cx="36" cy="58" rx="12" ry="5" fill="#6fc0d6" opacity=".6" />
+      <ellipse cx="37" cy="57.4" rx="8.6" ry="3.4" fill="#3b3a3c" />
+      <path d="M30 57 L36 45 L39.4 45 L45 57Z" fill="#4a474a" /><path d="M37.6 45 L39.4 45 L45 57 H40Z" fill="#363436" />
+      <path d="M36 45 L37.6 47.4 L39.4 45Z" fill="#e2622f" />
+      <path d="M37.6 44 q-2 -3 .6 -5 q2.6 -2 .4 -4.6" fill="none" stroke="#cfd6dc" strokeWidth="1.4" strokeLinecap="round" opacity=".7" />
+      <path d="M31 56.6 q2 -1.4 4 0" fill="none" stroke="#6f9a5a" strokeWidth="1.2" strokeLinecap="round" />
+      {/* Акулья отмель */}
+      <ellipse cx="61" cy="32" rx="15" ry="8" fill="#5fb6cf" opacity=".65" /><ellipse cx="61" cy="32" rx="9" ry="4.4" fill="#bfe2d8" opacity=".75" />
+      {fins.map(([x, y], i) => <g key={i}><path d={`M${x - 1.6} ${y} Q${x} ${y - 4} ${x + 1} ${y - 4.4} Q${x + .6} ${y - 2} ${x + 1.8} ${y}Z`} fill="#2e3f52" /><path d={`M${x - 2.6} ${y + .3} h5.6`} stroke="#dff3f5" strokeWidth=".4" /></g>)}
+      {waves.map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1 4 0`} fill="none" stroke="#dff3f5" strokeWidth=".5" opacity=".6" />)}
+      {/* маршрут */}
+      <g fill="none" strokeLinecap="round">
+        {["M47 114 Q40 108 37 104", "M39 94 Q52 86 60 82", "M58 74 Q48 66 41 61", "M41 51 Q50 42 56 36"].map((d) => (
+          <g key={d}><path d={d} stroke="#081a30" strokeWidth="2" opacity=".3" /><path d={d} stroke="#f6f3df" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#dvig)" />
     </svg>
   );
 }

@@ -30,5 +30,10 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   north_fjord: { coin: 89.4, xp: 28.8 },
   sunken_boat: { coin: 96, xp: 25.1 },
   pearl_lagoon: { coin: 43.1, xp: 15.4 },
-  open_sea: { coin: 153, xp: 29.1 }
+  open_sea: { coin: 175, xp: 33.4 },
+  tuna_bank: { coin: 212, xp: 32.7 },
+  sargasso: { coin: 246, xp: 30.6 },
+  volcano_isle: { coin: 269, xp: 27 },
+  shark_shoal: { coin: 263, xp: 21.2 },
+  neptune_rig: { coin: 225, xp: 25.2 }
 };

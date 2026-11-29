@@ -34,13 +34,13 @@ const OTHER: Gear[] = [
     attracts: { pike: 2, asp: 2.2, chub: 1.6, zander: 1.2, catfish: 1, snakehead: 1.8, taimen: 2, nelma: 1.6, brown_trout: 1.5 } },
   // Морские наживки и приманки
   { id: "bait_shrimp", slot: "bait", name: { ru: "Креветка", en: "Shrimp" }, price: AUTO, premium: false, minLevel: 30, pack: 10, tackle: "sea",
-    attracts: { horse_mackerel: 1.6, mullet: 1.4, flounder: 1.5, garfish: 1.2, sea_bass: 1, goby: 1.8, gilthead: 1.6, sea_perch: 1.3, turbot: 1.2, pollock: 1 } },
+    attracts: { horse_mackerel: 1.6, mullet: 1.4, flounder: 1.5, garfish: 1.2, sea_bass: 1, goby: 1.8, gilthead: 1.6, sea_perch: 1.3, turbot: 1.2, pollock: 1, flying_fish: 1.8, red_snapper: 1.3, bonito: 0.8 } },
   { id: "bait_squid", slot: "bait", name: { ru: "Кальмар", en: "Squid" }, price: AUTO, premium: false, minLevel: 36, pack: 10, tackle: "sea",
-    attracts: { cod: 1.8, sea_bass: 1.5, flounder: 1.2, bluefish: 1.3, tuna: 0.8, swordfish: 1, conger: 1.8, moray: 1.8, wolffish: 1.6, monkfish: 1.6, grouper: 1.5, halibut: 1.4, turbot: 1.3, sea_perch: 1 } },
+    attracts: { cod: 1.8, sea_bass: 1.5, flounder: 1.2, bluefish: 1.3, tuna: 0.8, swordfish: 1, conger: 1.8, moray: 1.8, wolffish: 1.6, monkfish: 1.6, grouper: 1.5, halibut: 1.4, turbot: 1.3, sea_perch: 1, red_snapper: 1.6, blue_shark: 1.4, hammerhead: 1.4, mako: 1.2, tiger_shark: 1.2, sunfish: 1, trevally: 1.2, barracuda: 1, mahi: 1, yellowfin: 0.8 } },
   { id: "lure_pilker", slot: "bait", name: { ru: "Пилькер", en: "Pilker Jig" }, price: AUTO, premium: false, minLevel: 42, pack: 1, tackle: "sea", lure: true,
-    attracts: { cod: 2.2, mackerel: 2, horse_mackerel: 1.5, bluefish: 1.6, garfish: 1, pollock: 2, sea_perch: 1.4, halibut: 1.2, wolffish: 1, grouper: 1 } },
+    attracts: { cod: 2.2, mackerel: 2, horse_mackerel: 1.5, bluefish: 1.6, garfish: 1, pollock: 2, sea_perch: 1.4, halibut: 1.2, wolffish: 1, grouper: 1, bonito: 1.6, red_snapper: 1.4, albacore: 1, barracuda: 1 } },
   { id: "lure_troll", slot: "bait", name: { ru: "Троллинговый «Октопус»", en: "Trolling “Octopus”" }, price: AUTO, premium: false, minLevel: 60, pack: 1, tackle: "sea", lure: true,
-    attracts: { tuna: 2.2, marlin: 2, swordfish: 1.6, bluefish: 1 } }
+    attracts: { tuna: 2.2, marlin: 2, swordfish: 1.6, bluefish: 1, yellowfin: 2, albacore: 2, wahoo: 2, bonito: 1.8, mahi: 1.8, barracuda: 1.8, trevally: 1.6, mako: 0.8, blue_shark: 0.8 } }
 ];
 
 export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER)];
