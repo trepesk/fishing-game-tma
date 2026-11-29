@@ -167,6 +167,8 @@ export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear): 
 }
 
 export const TICK_MS = 50;
+/** Скорости шкалы натяжения в секунду: база плюс множитель на силу рыбы на снасти */
+export const FIGHT = { riseBase: 0.06, rise: 1.9, fallBase: 0.14, fall: 1.6, surgePull: 2.5 };
 export const MAX_FIGHT_MS = 90_000;
 
 /** Бой начинается с середины шкалы, в зелёной зоне */
@@ -218,16 +220,20 @@ export class Fight {
     s.surging = this.surgeLeft > 0;
     const surge = s.surging ? this.surgeStrength : 0;
 
-    let load = Math.min(1.6, Math.max(0.08, p.weightKg / p.breakKg));
-    if (p.weightKg > p.rodMaxKg) load *= 1.3;
-    const pull = load * (0.25 + surge);
+    // Сила рыбы на этой снасти. Главное: вес относительно класса удилища (хорошее удилище гасит рыбу),
+    // сила вида и рывки. Фрикцион катушки сглаживает. Леска тоньше веса рыбы добавляет перегруз.
+    // Мелочь на сильном удилище: ползунок еле ходит. Рыба у предела снасти: шкала за полсекунды, частое тапание.
+    const load = Math.min(1.4, p.weightKg / p.rodMaxKg);
+    const over = p.weightKg > p.breakKg ? Math.min(2, p.weightKg / p.breakKg) : 1;
+    const f = load * (0.5 + p.power) * over * (1 - 0.35 * p.drag);
 
     if (pressed) {
-      s.tension += (0.9 * pull + 0.35) * dt;
-      s.distance -= p.reelSpeed * dt * (s.surging ? 0.35 : 1);
+      s.tension += (FIGHT.riseBase + FIGHT.rise * f * (1 + surge)) * dt;
+      s.distance -= p.reelSpeed * dt * (s.surging ? 0.35 : 1) * (1 - 0.2 * Math.min(1, load));
     } else {
-      s.tension -= (0.45 + p.drag * 0.6) * dt - pull * 0.5 * dt;
-      s.distance += pull * 1.6 * dt;
+      // Отпустил: леска сходит с фрикциона и натяжение падает, но на рывке сильная рыба тянет и так
+      s.tension -= (FIGHT.fallBase + FIGHT.fall * f - FIGHT.surgePull * f * surge) * dt;
+      s.distance += f * 0.3 * (1 + surge) * dt;
     }
     s.tension = Math.min(1, Math.max(0, s.tension));
     s.t += TICK_MS;
