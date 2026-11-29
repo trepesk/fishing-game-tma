@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
@@ -23,10 +23,12 @@ interface Props {
   /** Во время заброса и боя колонку прячем, но список продолжает обновляться */
   hidden: boolean;
   onFish: (t: ActiveTournament) => void;
+  /** Что показать в колонке под турнирами (кнопка заданий) */
+  after?: ReactNode;
 }
 
 /** Идущие турниры в колонке слева на экране рыбалки: таймер до конца, по нажатию подробности */
-export function TourRail({ state, t, run, hidden, onFish }: Props) {
+export function TourRail({ state, t, run, hidden, onFish, after }: Props) {
   const lang = state.player.lang;
   const { data, serverNow, load } = useTournaments();
   const [openId, setOpenId] = useState<number | null>(null);
@@ -39,11 +41,11 @@ export function TourRail({ state, t, run, hidden, onFish }: Props) {
     .sort((a, b) => ((b.entrants / (b.rules.minPlayers ?? 1)) - (a.entrants / (a.rules.minPlayers ?? 1))));
   const live = [...running, ...registering];
   const open = live.find((x) => x.id === openId) ?? data?.tournaments.find((x) => x.id === openId) ?? null;
-  if (live.length === 0 && !open) return null;
+  if (live.length === 0 && !open && !after) return null;
 
   return (
     <>
-      {!hidden && live.length > 0 && (
+      {!hidden && (live.length > 0 || after) && (
         <div className="tour-rail" aria-label={t("tActive")}>
           {live.slice(0, MAX_CHIPS).map((x) => {
             const r = x.rules;
@@ -73,6 +75,7 @@ export function TourRail({ state, t, run, hidden, onFish }: Props) {
             );
           })}
           {live.length > MAX_CHIPS && <span className="tchip-more">+{live.length - MAX_CHIPS}</span>}
+          {after}
         </div>
       )}
 
