@@ -1468,7 +1468,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
     reserve: false,
     castDistance: 60,
     water: "sea",
-    bgHorizon: 0.5,
+    bgHorizon: 0.4517,
     regionId: "worldsend", mapX: 0.68, mapY: 0.54,
     spawns: [
       { fishId: "star_ray", weight: 22 },
