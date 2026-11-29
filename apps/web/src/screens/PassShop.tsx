@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { PEARL_PASSES, REGIONS, groupPassPrice, passGroups, type Location, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
@@ -55,6 +56,52 @@ export function PassShop({ state, t, run }: ScreenProps) {
                 })}
               </div>
             )}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Живой таймер: больше суток «2 д 5 ч 12 мин», меньше суток «05:12:09» с секундами */
+function Countdown({ until, t }: { until: string; t: ScreenProps["t"] }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const s = Math.max(0, Math.floor((Date.parse(until) - now) / 1000));
+  if (s >= 86400) return <>{leftText(until, t)}</>;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return <>{p(Math.floor(s / 3600))}:{p(Math.floor((s % 3600) / 60))}:{p(s % 60)}</>;
+}
+
+/** Рюкзак: действующие пропуски с таймером. Пропуск региона показывается одной карточкой со всеми местами. */
+export function BagPasses({ state, t }: Pick<ScreenProps, "state" | "t">) {
+  const { lang } = state.player;
+  const active = passGroups()
+    .map((group) => ({ group, until: group.map((l) => state.passes?.[l.id]).filter((x): x is string => !!x && Date.parse(x) > Date.now()).sort().pop() }))
+    .filter((x) => x.until)
+    .sort((a, b) => Date.parse(a.until!) - Date.parse(b.until!));
+  if (!active.length) return <div className="row"><span className="lock">{t("passNone")}</span></div>;
+  return (
+    <div className="pass-list">
+      {active.map(({ group, until }) => {
+        const first = group[0]!;
+        const region = REGIONS.find((r) => r.id === first.regionId);
+        const end = new Date(until!);
+        const soon = Date.parse(until!) - Date.now() < 3600_000;
+        return (
+          <article className="shop-hero pearl pass-card bag-pass" key={first.id}>
+            <header>
+              <span className="pass-kicker">{region?.name[lang]}</span>
+              <h3>{group.length > 1 ? t("passRegion") : first.name[lang]}</h3>
+            </header>
+            {group.length > 1 && <ul className="pass-spots">
+              {group.map((l) => <li key={l.id}><i className="pearl-dot" /><span>{l.name[lang]}</span></li>)}
+            </ul>}
+            <div className={`pass-timer ${soon ? "soon" : ""}`}>
+              <small>{t("passLeft")}</small>
+              <b><Countdown until={until!} t={t} /></b>
+              <small>{t("passEndsAt")} {end.toLocaleString(lang === "ru" ? "ru-RU" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small>
+            </div>
           </article>
         );
       })}
