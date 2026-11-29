@@ -545,3 +545,23 @@ section > .row:first-of-type { border-top: 0; }
 .tchip.quest-chip.ready { border-color: rgba(76, 208, 138, .7); }
 .tchip.quest-chip .badge { position: absolute; top: -5px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e5484d; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .tchip .q-readytxt { color: var(--ok); font-weight: 700; }
+
+/* Садок и заказы на узких экранах: имя рыбы не уходит под кнопки, награда не слипается */
+.row b { overflow-wrap: break-word; }
+.row em { white-space: nowrap; }
+.row small { overflow-wrap: break-word; }
+.row.order { align-items: center; }
+.row.order > .fishart, .row.catch > .fishart { flex: none; }
+.row.order .reward { flex-wrap: wrap; row-gap: 2px; }
+.row.order .reward > * { flex: none; }
+.row.order .reward .mat { display: inline-flex; align-items: center; gap: 4px; }
+.row.order .nofish { margin-top: 3px; font-size: 12px; }
+/* Кнопки у рыбы в садке стоят столбиком одинаковой ширины: имени остаётся почти вся строка */
+.row.catch .acts { flex-direction: column; align-items: stretch; gap: 6px; }
+.row.catch .acts .mini { min-height: 32px; padding: 6px 12px; }
+/* Совсем узкий экран (до 360px): кнопки рыбы уходят строкой под имя */
+@media (max-width: 359px) {
+  .row.catch { flex-wrap: wrap; }
+  .row.catch .acts { flex-direction: row; width: 100%; }
+  .row.catch .acts .mini { flex: 1; }
+}

@@ -38,15 +38,14 @@ function Orders({ state, t, run }: ScreenProps) {
             <span className="grow">
               <b>{fish?.name[lang]}{o.qty > 1 ? ` ×${o.qty}` : ""} <em>{t(`client_${o.client}` as MsgKey)}</em></b>
               <small>{t("orderFrom")} {kg(o.minKg)} {t("kg")}{o.stretch ? ` · ${t("orderStretch")}` : ""}</small>
-              <small className="reward"><span className="coin">+{o.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>{mat && <><MatIcon id={mat.id} size={16} />{mat.name[lang]}</>}</small>
+              <small className="reward"><span className="coin">+{o.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>{mat && <span className="mat"><MatIcon id={mat.id} size={16} />{mat.name[lang]}</span>}</small>
+              {!o.done && !ids && <small className="nofish">{t("orderNoFish")}</small>}
             </span>
-            <span className="acts">
+            {(o.done || ids) && <span className="acts">
               {o.done
                 ? <span className="tagon">{t("orderDone")}</span>
-                : ids
-                ? <button className="mini" onClick={() => run(() => api.deliver(o.idx, ids))}>{t("orderDeliver")}</button>
-                : <span className="lock">{t("orderNoFish")}</span>}
-            </span>
+                : <button className="mini" onClick={() => run(() => api.deliver(o.idx, ids!))}>{t("orderDeliver")}</button>}
+            </span>}
           </div>
         );
       })}
@@ -71,12 +70,12 @@ function Keepnet({ state, t, run }: ScreenProps) {
   return <>
     <button className="big" onClick={() => run(() => api.sell("all"))}>{t("sellAll")} · {total}</button>
     {priced.map((c) => (
-      <div className="row" key={c.id}>
+      <div className="row catch" key={c.id}>
         <FishArt id={c.fishId} width={64} />
-        <span style={{ flex: 1 }}><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
+        <span className="grow"><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
         <span className="acts">
-          <button className="mini ghost" title={t("butcherQ")} onClick={() => run(() => api.butcher(c.id))}>{t("butcher")}</button>
           <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
+          <button className="mini ghost" title={t("butcherQ")} onClick={() => run(() => api.butcher(c.id))}>{t("butcher")}</button>
         </span>
       </div>
     ))}
