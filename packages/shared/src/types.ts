@@ -70,6 +70,9 @@ export interface Boat {
 export interface Region {
   id: string;
   name: Text;
+  /** Место региона на общей карте мира, доли ширины и высоты */
+  worldX: number;
+  worldY: number;
 }
 
 interface GearBase {

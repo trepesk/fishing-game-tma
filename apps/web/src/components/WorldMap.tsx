@@ -11,47 +11,75 @@ interface Props {
 }
 
 /**
- * Карта мира: регионы листаются стрелками, на карте региона стоят споты.
- * Пока нет нарисованной карты (public/maps/<regionId>.jpg), показывается простая схема.
+ * Карта: сначала общий мир с регионами и меткой «Вы здесь», по нажатию открывается регион со спотами.
+ * Пока нет нарисованной карты (public/maps/<id>.jpg), показывается схема.
  */
 export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
   const current = LOCATION_BY_ID[state.player.locationId]!;
-  const [regionIdx, setRegionIdx] = useState(Math.max(0, REGIONS.findIndex((r) => r.id === current.regionId)));
+  const [regionId, setRegionId] = useState<string | null>(null);
   const [selId, setSelId] = useState<string | null>(null);
-  const region = REGIONS[regionIdx]!;
-  const spots = LOCATIONS.filter((l) => l.regionId === region.id);
+  const region = regionId ? REGIONS.find((r) => r.id === regionId) : undefined;
+  const spots = region ? LOCATIONS.filter((l) => l.regionId === region.id) : [];
   const sel = selId ? LOCATION_BY_ID[selId] : undefined;
   // Лодка игрока: своя или взятая сегодня напрокат
   const myBoat = boatClass([...Object.keys(state.inventory).filter((id) => state.inventory[id]! > 0), ...state.rentedBoats]);
-  const turn = (d: number) => { setSelId(null); setRegionIdx((i) => (i + d + REGIONS.length) % REGIONS.length); };
+  const open = (id: string | null) => { setSelId(null); setRegionId(id); };
 
   return (
     <div className="worldmap">
       <div className="maphead">
-        {REGIONS.length > 1 && <button className="maparrow" aria-label="‹" onClick={() => turn(-1)}>‹</button>}
-        <h2>{region.name[lang]}</h2>
-        {REGIONS.length > 1 && <button className="maparrow" aria-label="›" onClick={() => turn(1)}>›</button>}
+        {region && <button className="mapback" onClick={() => open(null)}>‹ {t("worldMap")}</button>}
+        <h2>{region ? region.name[lang] : t("worldMap")}</h2>
         <button className="mini ghost" onClick={onClose}>{t("close")}</button>
       </div>
 
-      <div className="mapview" onClick={() => setSelId(null)}>
-        <div className="mapcanvas">
-          {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : <PlaceholderMap />}
-          <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
-          {spots.map((l) => {
-            const locked = state.player.level < l.minLevel;
-            const here = l.id === current.id;
-            return (
-              <button key={l.id} className={`spot ${locked ? "locked" : ""} ${here ? "here" : ""} ${selId === l.id ? "sel" : ""} ${l.pearlFee ? "pearl" : ""}`}
-                style={{ left: `${l.mapX * 100}%`, top: `${l.mapY * 100}%` }}
-                onClick={(e) => { e.stopPropagation(); setSelId(l.id); }}>
-                <LocImg id={l.art ?? l.id} className="spotimg" />
-                <span>{l.name[lang]}{locked ? ` · ${l.minLevel}` : ""}</span>
-              </button>
-            );
-          })}
+      {!region && (
+        <div className="mapview">
+          <div className="mapcanvas">
+            <GlobalMap />
+            <img className="mapart" src="/maps/world.jpg" alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            {REGIONS.map((r) => {
+              const locs = LOCATIONS.filter((l) => l.regionId === r.id);
+              const from = Math.min(...locs.map((l) => l.minLevel));
+              const to = Math.max(...locs.map((l) => l.minLevel));
+              const locked = state.player.level < from;
+              const here = r.id === current.regionId;
+              const face = here ? current : locs[0]!;
+              return (
+                <button key={r.id} className={`spot region ${locked ? "locked" : ""} ${here ? "here" : ""}`}
+                  style={{ left: `${r.worldX * 100}%`, top: `${r.worldY * 100}%` }} onClick={() => open(r.id)}>
+                  {here && <i className="herepin">{t("youAreHere")}</i>}
+                  <LocImg id={face.art ?? face.id} className="spotimg" />
+                  <span>{r.name[lang]}</span>
+                  <small>{t("levelShort")} {from}–{to} · {locs.length} {t("spotsShort")}</small>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {region && (
+        <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
+          <div className="mapcanvas zoomin">
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : <PlaceholderMap />}
+            <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            {spots.map((l) => {
+              const locked = state.player.level < l.minLevel;
+              const here = l.id === current.id;
+              return (
+                <button key={l.id} className={`spot ${locked ? "locked" : ""} ${here ? "here" : ""} ${selId === l.id ? "sel" : ""} ${l.pearlFee ? "pearl" : ""}`}
+                  style={{ left: `${l.mapX * 100}%`, top: `${l.mapY * 100}%` }}
+                  onClick={(e) => { e.stopPropagation(); setSelId(l.id); }}>
+                  {here && <i className="herepin">{t("youAreHere")}</i>}
+                  <LocImg id={l.art ?? l.id} className="spotimg" />
+                  <span>{l.name[lang]}{locked ? ` · ${l.minLevel}` : ""}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {sel && (() => {
         const locked = state.player.level < sel.minLevel;
@@ -330,6 +358,64 @@ function BigRiverMap() {
         </g>
       ))}
       <rect width="100" height="140" fill="url(#rvig)" />
+    </svg>
+  );
+}
+
+/** Общая карта мира: суша с озёрами на юге, большая река через середину и море на севере */
+function GlobalMap() {
+  const trees: [number, number][] = [
+    [14, 96], [20, 88], [12, 110], [22, 118], [46, 122], [56, 112], [70, 104], [80, 92], [84, 76], [78, 60], [24, 62], [16, 72],
+    [30, 54], [74, 118], [62, 126], [36, 128], [86, 108], [20, 50], [70, 48]
+  ];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="gsea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2f6f95" /><stop offset="1" stopColor="#4f97b6" />
+        </linearGradient>
+        <linearGradient id="gland" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#c7c58c" /><stop offset=".5" stopColor="#aebb7c" /><stop offset="1" stopColor="#8fa86c" />
+        </linearGradient>
+        <radialGradient id="gvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#1b2c34" stopOpacity=".55" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#gsea)" />
+      {[[12, 16], [70, 12], [84, 26], [20, 30]].map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1.4 4 0 t4 0`} fill="none" stroke="#bfe3ef" strokeWidth=".5" opacity=".6" />)}
+      {/* суша: отмель, пляж и берег */}
+      <path d="M-4 52 Q10 40 24 44 Q34 34 48 40 Q58 46 66 38 Q80 30 104 40 V144 H-4Z" fill="#7fb9c9" opacity=".55" />
+      <path d="M-4 55 Q10 44 24 48 Q34 39 48 44 Q58 50 66 43 Q80 35 104 44 V144 H-4Z" fill="#ecdcab" />
+      <path d="M-4 58 Q10 48 24 52 Q34 43 48 48 Q58 54 66 47 Q80 39 104 48 V144 H-4Z" fill="url(#gland)" />
+      {/* леса и поля */}
+      <path d="M-4 80 Q14 70 26 82 Q30 100 14 112 Q4 116 -4 112Z" fill="#6f8f5c" opacity=".7" />
+      <path d="M68 96 Q86 88 104 96 V128 Q84 132 70 120Z" fill="#6f8f5c" opacity=".6" />
+      <path d="M40 116 Q58 110 72 120 Q70 136 50 138 Q38 132 40 116Z" fill="#d6cf8e" opacity=".5" />
+      {/* горы на востоке: место будущих регионов */}
+      {[[84, 62, 1.2], [91, 66, 1], [78, 67, .9]].map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M-6 4 L0 -6 L6 4Z" fill="#8d8f86" /><path d="M0 -6 L6 4 H1Z" fill="#74776f" /><path d="M-1.6 -3.3 L0 -6 L1.7 -3.2 L0 -2.2Z" fill="#f2f4f2" />
+        </g>
+      ))}
+      {/* большая река: из озёр на юге к морю на севере, в устье дельта */}
+      <g fill="none" strokeLinecap="round">
+        <path d="M40 100 Q52 92 58 82 Q66 70 62 60 Q59 52 61 40" stroke="#ecdcab" strokeWidth="5.4" />
+        <path d="M40 100 Q52 92 58 82 Q66 70 62 60 Q59 52 61 40" stroke="#4f97b6" strokeWidth="3.8" />
+      </g>
+      {/* озёра */}
+      <path d="M26 98 Q32 92 40 95 Q46 100 42 107 Q34 112 28 108 Q23 103 26 98Z" fill="#5a9db8" stroke="#ecdcab" strokeWidth="1" />
+      <ellipse cx="24" cy="116" rx="6" ry="3.6" fill="#5a9db8" stroke="#ecdcab" strokeWidth=".9" />
+      <ellipse cx="46" cy="114" rx="4.4" ry="2.8" fill="#5a9db8" stroke="#ecdcab" strokeWidth=".9" />
+      {/* мыс и маяк на побережье */}
+      <path d="M30 47 Q36 36 44 38 Q42 44 46 46 Q38 50 30 47Z" fill="#b9b4a8" stroke="#ecdcab" strokeWidth=".8" />
+      <path d="M43 38 v-6 M41.8 32 h2.4" stroke="#f6f1e4" strokeWidth="1.2" strokeLinecap="round" /><circle cx="43" cy="31" r=".9" fill="#f0b429" />
+      {/* дорога между регионами */}
+      <path d="M36 104 Q50 96 60 76 Q66 58 44 42" fill="none" stroke="#5b4a2c" strokeWidth="1.5" strokeLinecap="round" opacity=".22" />
+      <path d="M36 104 Q50 96 60 76 Q66 58 44 42" fill="none" stroke="#f6ecc9" strokeWidth="1" strokeLinecap="round" strokeDasharray="2.2 1.8" />
+      {trees.map(([x, y], i) => (
+        <g key={i}><ellipse cx={x} cy={y + 1.6} rx="2" ry=".7" fill="#000" opacity=".14" /><circle cx={x} cy={y} r="1.8" fill="#5f8a4e" /><circle cx={x - 0.5} cy={y - 0.5} r="1" fill="#79a35e" /></g>
+      ))}
+      <rect width="100" height="140" fill="url(#gvig)" />
     </svg>
   );
 }

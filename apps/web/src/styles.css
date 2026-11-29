@@ -76,7 +76,17 @@ button:disabled { opacity: .5; cursor: default; }
 .worldmap { animation: mapin .25s ease-out; position: absolute; inset: 0; z-index: 5; background: var(--bg); }
 .maphead { position: absolute; top: var(--top-h); left: 10px; right: 10px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 16px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
 .maphead h2 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; }
-.maparrow { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .1); font-size: 20px; line-height: 1; }
+.mapback { padding: 6px 12px; margin-left: -10px; border-radius: 999px; background: rgba(255, 255, 255, .12); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.maphead h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mapcanvas.zoomin { animation: mapzoom .3s ease-out; }
+@keyframes mapzoom { from { opacity: 0; transform: translate(-50%, -50%) scale(1.12); } }
+.spot .herepin { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 7px; padding: 3px 9px; border-radius: 999px; background: var(--float); color: #fff; font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, .4); animation: herebob 1.6s ease-in-out infinite; }
+.spot .herepin::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--float); }
+@keyframes herebob { 50% { transform: translate(-50%, -3px); } }
+.spot.region .spotimg { width: 76px; height: 76px; border-width: 3px; }
+.spot.region span { font-size: 13px; }
+.spot.region small { font-size: 11px; color: var(--ink); opacity: .9; padding: 2px 8px; border-radius: 999px; background: rgba(10, 18, 26, .5); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .mapcanvas.zoomin, .spot .herepin { animation: none; } }
 .mapview { position: absolute; inset: 0; overflow: hidden; container-type: size; }
 .mapcanvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max(100cqw, 100cqh * 5 / 7); height: max(100cqh, 100cqw * 7 / 5); }
 .mapbase, .mapart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }

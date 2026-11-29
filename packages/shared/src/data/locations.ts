@@ -387,7 +387,7 @@ export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCAT
 
 /** Регионы карты мира. Новый регион: добавить сюда и указать его regionId у локаций. Картинка карты: apps/web/public/maps/<id>.jpg */
 export const REGIONS: Region[] = [
-  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" } },
-  { id: "bigriver", name: { ru: "Большая река", en: "Big River" } },
-  { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" } }
+  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" }, worldX: 0.36, worldY: 0.74 },
+  { id: "bigriver", name: { ru: "Большая река", en: "Big River" }, worldX: 0.62, worldY: 0.52 },
+  { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.4, worldY: 0.29 }
 ];
