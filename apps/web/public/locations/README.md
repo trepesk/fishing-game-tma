@@ -34,7 +34,7 @@
 Все фоны рисуем в одном стиле, как в Озёрном крае: плоские цветовые формы с лёгкой штриховкой, мало деталей, мягкие градиенты. Фотореализм и детальный «концепт-арт» не подходят. Шаблон промпта для Midjourney:
 
 ```
-stylized digital painting for a mobile game background, flat color shapes with fine brush line texture, <сцена>, view from the <берег> looking across the water, wide calm composition, <свет>, the lower half of the image is open <вода>, dark <берег> along the bottom edge, clean shapes, soft gradients, few details, <палитра>, no people, no fishing rods, no boats, no text --ar 9:16 --style raw
+stylized digital painting for a mobile game background, flat color shapes with fine brush line texture, <сцена>, straight frontal view across the water, symmetrical level composition, flat horizontal horizon, <свет>, the lower half of the image is open <вода>, a thin dark strip of <берег> running straight and level across the very bottom edge, clean shapes, soft gradients, few details, <палитра>, no people, no fishing rods, no boats, no text --ar 9:16 --style raw --no diagonal shoreline, slanted foreground
 ```
 
 Для лодочных локаций вместо берега: `seen from low above the water surface, ... the lower two thirds of the image is open water, no bank in the foreground`.
