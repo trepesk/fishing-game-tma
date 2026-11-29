@@ -2,14 +2,28 @@ import { GEAR_BY_ID, SLOTS, type Lang, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { useState } from "react";
+import { Trophies } from "../components/Trophies";
 import { THEMES, setThemePref, themePref, type ThemePref } from "../theme";
 
-export function ProfileScreen({ state, t, run }: ScreenProps) {
+export function ProfileScreen(props: ScreenProps) {
+  const [view, setView] = useState<"profile" | "trophies">("profile");
+  const { t } = props;
+  return (
+    <div className="list">
+      <div className="seg">
+        <button className={view === "profile" ? "on" : ""} onClick={() => setView("profile")}>{t("tabProfile")}</button>
+        <button className={view === "trophies" ? "on" : ""} onClick={() => setView("trophies")}>{t("segTrophies")}</button>
+      </div>
+      {view === "profile" ? <Profile {...props} /> : <Trophies {...props} />}
+    </div>
+  );
+}
+
+function Profile({ state, t, run }: ScreenProps) {
   const p = state.player;
   const [theme, setTheme] = useState<ThemePref>(themePref);
   const n = (x: number) => x.toLocaleString(p.lang === "ru" ? "ru-RU" : "en-US");
-  return (
-    <div className="list">
+  return <>
       <section>
         <h3>{p.firstName || "—"}</h3>
         <div className="row"><span>{t("level")}</span><b>{p.level}</b></div>
@@ -39,6 +53,5 @@ export function ProfileScreen({ state, t, run }: ScreenProps) {
           ))}
         </div>
       </section>
-    </div>
-  );
+  </>;
 }
