@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, boatClass, boatForClass, type Lang, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, PEARL_PASSES, REGIONS, boatClass, boatForClass, pearlPassPrice, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 
 interface Props {
   state: GameState;
   lang: Lang;
   t: (k: MsgKey) => string;
-  onGo: (locationId: string) => void;
+  onGo: (locationId: string, pass?: string) => void;
   onClose: () => void;
 }
 
@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -90,7 +90,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
 
       {sel && (() => {
         const locked = state.player.level < sel.minLevel;
-        const paid = (sel.dailyFee === 0 && !sel.pearlFee) || state.permits.includes(sel.id);
+        const paid = sel.pearlFee ? !!state.passes?.[sel.id] : sel.dailyFee === 0 || state.permits.includes(sel.id);
         const here = sel.id === current.id;
         return (
           <article className="spotcard" key={sel.id}>
@@ -114,11 +114,33 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
               ) : sel.boat && myBoat < sel.boat ? (
                 <span className="lock">{t("needBoat")}: {boatForClass(sel.boat)?.name[lang]}</span>
               ) : (
-                !paid && sel.pearlFee && state.player.pearls < sel.pearlFee ? (
-                  <span className="lock">{t("dailyFee")}: {sel.pearlFee} {t("pearlUnit")}. {t("notEnough")} {sel.pearlFee - state.player.pearls}</span>
+                sel.pearlFee ? (
+                  <>
+                    {paid && (() => {
+                      const min = Math.max(1, Math.round((Date.parse(state.passes[sel.id] ?? "") - Date.now()) / 60000));
+                      const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+                      return <span className="tagon">{t("passLeft")} {d ? `${d} ${t("dShort")} ` : ""}{h ? `${h} ${t("hShort")} ` : ""}{d ? "" : `${m} ${t("mShort")}`}</span>;
+                    })()}
+                    {paid && <button className="mini" onClick={() => onGo(sel.id)}>{t("go")}</button>}
+                    {!paid && (
+                      <div className="passrow">
+                        {PEARL_PASSES.map((ps) => {
+                          const price = pearlPassPrice(sel.pearlFee!, ps.id);
+                          return (
+                            <button key={ps.id} className="mini pearl pass" disabled={state.player.pearls < price} onClick={() => onGo(sel.id, ps.id)}>
+                              <b>{t(`pass_${ps.id}`)}</b><small>{price} {t("pearlUnit")}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {!paid && state.player.pearls < pearlPassPrice(sel.pearlFee, "h4") && (
+                      <span className="lock">{t("notEnough")} {pearlPassPrice(sel.pearlFee, "h4") - state.player.pearls} {t("pearlUnit")}</span>
+                    )}
+                  </>
                 ) : (
-                  <button className={`mini ${sel.pearlFee && !paid ? "pearl" : ""}`} onClick={() => onGo(sel.id)}>
-                    {t("go")}{paid ? "" : sel.pearlFee ? ` · ${t("dailyFee").toLowerCase()} ${sel.pearlFee} ${t("pearlUnit")}` : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
+                  <button className="mini" onClick={() => onGo(sel.id)}>
+                    {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
                   </button>
                 )
               )}
@@ -638,10 +660,11 @@ function SeasideMap() {
       <path d="M53 30.5 q2 -1 4 0 M63 31 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" />
       {/* островки и волны в открытой части */}
       <ellipse cx="86" cy="44" rx="5" ry="3" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="90" cy="84" rx="3.6" ry="2.2" fill="#8fab78" stroke={SAND} strokeWidth="1" />
-      {/* Яхт-клуб: частный островок с виллой и причалом */}
-      <ellipse cx="78" cy="84" rx="8" ry="4.4" fill="#8fab78" stroke={SAND} strokeWidth="1.4" />
-      <path d="M72 86 L66 88" stroke="#5b4a2c" strokeWidth="2" strokeLinecap="round" /><path d="M72 86 L66 88" stroke="#e8dcc0" strokeWidth="1.1" strokeLinecap="round" />
-      <g transform="translate(80 82)"><rect x="-3.4" y="-1" width="6.8" height="3.6" fill="#f7f3e6" /><path d="M-4.2 -1 L0 -4.2 L4.2 -1Z" fill="#d9a441" /><rect x="-.8" y=".4" width="1.6" height="2.2" fill="#3f6f8f" /></g><ellipse cx="80" cy="14" rx="3" ry="1.8" fill="#8d8f86" stroke="#bfe6e2" strokeWidth=".6" />
+      {/* Жемчужная лагуна: кольцо скал с аркой и хижиной на сваях */}
+      <ellipse cx="74" cy="84" rx="10" ry="6" fill="#cfc6ad" stroke={SAND} strokeWidth="1.2" />
+      <ellipse cx="73" cy="84.6" rx="6.6" ry="3.6" fill="#7fe0d6" />
+      <path d="M64.5 83 Q63 86 65.5 87.6" fill="none" stroke="#7fe0d6" strokeWidth="2.2" />
+      <g transform="translate(78 82.6)"><path d="M-1.6 1.8 V3.4 M1.6 1.8 V3.4" stroke="#5b4a2c" strokeWidth=".5" /><rect x="-2" y="-.4" width="4" height="2.2" fill="#c9a56a" /><path d="M-2.8 -.4 L0 -2.8 L2.8 -.4Z" fill="#8a6a3a" /></g>
       <path d="M76 30 q2 -1 4 0 M84 62 q2 -1 4 0 M78 96 q2 -1 4 0 M88 24 q2 -1 4 0 M74 52 q2 -1 4 0 M92 100 q2 -1 4 0 M50 96 q2 -1 4 0 M48 68 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" opacity=".7" />
       {/* маршрут: от мыса на север */}
       <g fill="none" strokeLinecap="round">
@@ -660,6 +683,131 @@ function SeasideMap() {
         </g>
       ))}
       <rect width="100" height="140" fill="url(#svig)" />
+    </svg>
+  );
+}
+
+/**
+ * Открытое море: одна вода, маршрут идёт от выхода из порта на север, к тунцовой банке, платформе,
+ * полям водорослей, вулканическому острову и акульей отмели. Координаты как у mapX/mapY (x*100, y*140).
+ */
+function JungleMap() {
+  const W = "#8a7a4a", SHORE = "#c9b877";
+  const water = { fill: W, stroke: SHORE, strokeWidth: 1.3, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const trees: [number, number, number][] = [];
+  for (let i = 0; i < 150; i++) {
+    const x = (i * 37.7) % 104 - 2, y = (i * 61.3 + (i % 7) * 9) % 144 - 2;
+    trees.push([x, y, 0.9 + ((i * 13) % 5) / 10]);
+  }
+  const trunks: [number, number][] = [[24, 92], [28, 99], [33, 90], [38, 101], [41, 94], [22, 101], [30, 105], [36, 96], [43, 103], [26, 96]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="jland" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#3f8a4e" /><stop offset=".55" stopColor="#2f7446" /><stop offset="1" stopColor="#24603f" />
+        </linearGradient>
+        <radialGradient id="jvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#0c2418" stopOpacity=".6" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#jland)" />
+      {trees.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <circle cx="0" cy="0" r="2.6" fill={i % 3 ? "#2c6a3f" : "#357a45"} /><circle cx="-.8" cy="-.8" r="1.4" fill={i % 2 ? "#4c9a55" : "#5aa85a"} opacity=".8" />
+        </g>
+      ))}
+      {/* Мутная река: бурое русло снизу вверх */}
+      <path d="M40 143 Q42 128 50 120 Q56 112 48 104 Q40 98 44 90 Q50 80 58 72 Q62 66 60 60 H66 Q70 68 64 78 Q56 88 56 96 Q64 108 60 120 Q56 130 60 143Z" {...water} />
+      {/* Затопленные джунгли: разлив со стволами */}
+      <path d="M46 90 Q36 84 24 86 Q16 92 18 102 Q24 110 36 110 Q46 108 50 102Z" {...water} fill="#6f7f4a" stroke="#4c8a50" />
+      {trunks.map(([x, y], i) => <g key={i}><path d={`M${x} ${y} v-3.4`} stroke="#4a3a2a" strokeWidth=".7" strokeLinecap="round" /><circle cx={x} cy={y - 4} r="1.6" fill="#3f8a4e" /></g>)}
+      {/* лагуна и Храм ягуара */}
+      <path d="M62 82 Q66 80 70 82" fill="none" stroke={W} strokeWidth="2.4" />
+      <ellipse cx="74" cy="88" rx="10" ry="6" fill="#2fa58a" stroke="#bfe6c8" strokeWidth="1" />
+      <g transform="translate(75 77)">
+        <path d="M-6 3 H6 L4.6 0 H-4.6Z" fill="#b9ad8a" /><path d="M-4.6 0 H4.6 L3.2 -3 H-3.2Z" fill="#c9bd98" /><path d="M-3.2 -3 H3.2 L2 -6 H-2Z" fill="#d9cda6" />
+        <rect x="-1.4" y="-8.4" width="2.8" height="2.4" fill="#e8c24a" /><path d="M-.6 -6 V3" stroke="#7d7358" strokeWidth="1.1" />
+        <path d="M-5 2 q1 -2 2 0 M3 1 q1 -2 2 0" fill="none" stroke="#3f8a4e" strokeWidth=".9" />
+      </g>
+      {/* Светящаяся лагуна: ночной грот со светящейся водой и грибами */}
+      <ellipse cx="31" cy="66" rx="10" ry="7.4" fill="#12224a" opacity=".85" />
+      <ellipse cx="31" cy="67.4" rx="7.4" ry="4.4" fill="#27e0d0" opacity=".9" /><ellipse cx="31" cy="67.4" rx="4.2" ry="2.2" fill="#b8fff2" opacity=".8" />
+      {([[23.5, 62], [38.5, 62], [36, 72]] as [number, number][]).map(([x, y], i) => <g key={i}><path d={`M${x} ${y} v-2.6`} stroke="#cfe6ff" strokeWidth=".7" /><path d={`M${x - 2.2} ${y - 2.6} q2.2 -3 4.4 0Z`} fill={i === 2 ? "#ff6fc4" : "#6fb8ff"} /></g>)}
+      {/* Водопад Трёх Радуг: уступ и чаша */}
+      <path d="M52 52 Q62 48 74 52 L72 57 Q62 54 54 57Z" fill="#6f6a5a" />
+      <ellipse cx="63" cy="61" rx="9" ry="4.4" fill="#5fb0b8" stroke="#e8f6fb" strokeWidth=".8" />
+      {[57, 63, 69].map((x) => <path key={x} d={`M${x} 53 V59`} stroke="#eef9fc" strokeWidth="1.6" strokeLinecap="round" />)}
+      {["#e2574a", "#f2c230", "#4a9be2"].map((c, i) => <path key={c} d={`M${55 - i} 60 Q63 ${44 - i * 1.6} ${71 + i} 60`} fill="none" stroke={c} strokeWidth=".6" opacity=".8" />)}
+      {/* верхняя река к Чёрному озеру */}
+      <path d="M60 50 Q56 42 48 38" fill="none" stroke={SHORE} strokeWidth="4.2" strokeLinecap="round" /><path d="M60 50 Q56 42 48 38" fill="none" stroke={W} strokeWidth="3" strokeLinecap="round" />
+      <path d="M22 34 Q24 24 36 22 Q50 22 52 32 Q50 42 38 44 Q26 44 22 34Z" fill="#1f2a2a" stroke="#4c8a50" strokeWidth="1.2" />
+      <path d="M28 30 q3 -1.6 6 0 M38 36 q3 -1.6 6 0" fill="none" stroke="#5f7a78" strokeWidth=".5" />
+      {/* хижина на сваях у пристани */}
+      <g transform="translate(62 126)"><path d="M-2 2 V4 M2 2 V4" stroke="#5b4a2c" strokeWidth=".7" /><rect x="-2.6" y="-.4" width="5.2" height="2.6" fill="#c9a56a" /><path d="M-3.4 -.4 L0 -3.4 L3.4 -.4Z" fill="#8a6a3a" /></g>
+      {/* маршрут */}
+      <g fill="none" strokeLinecap="round">
+        {["M48 116 Q42 108 38 102", "M40 92 Q50 78 58 66", "M58 54 Q52 44 44 38"].map((d) => (
+          <g key={d}><path d={d} stroke="#0c2418" strokeWidth="2" opacity=".3" /><path d={d} stroke="#f6f3df" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#jvig)" />
+    </svg>
+  );
+}
+
+function DeepseaMap() {
+  const weeds: [number, number, number][] = [[58, 74, 1.2], [68, 72, 1], [72, 80, 1.3], [60, 83, 1], [78, 74, .9], [66, 88, 1.1], [54, 80, .8], [80, 84, 1]];
+  const fins: [number, number][] = [[52, 28], [68, 26], [64, 38], [72, 34], [54, 37]];
+  const waves: [number, number][] = [[12, 20], [84, 12], [20, 44], [86, 50], [10, 66], [88, 100], [14, 118], [80, 122], [44, 10], [46, 66], [76, 60], [18, 90], [60, 104], [30, 128]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="dsea" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#3f93b3" /><stop offset=".4" stopColor="#2b6f9c" /><stop offset="1" stopColor="#173f6e" />
+        </linearGradient>
+        <radialGradient id="dvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#081a30" stopOpacity=".6" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#dsea)" />
+      {/* течения */}
+      <g fill="none" stroke="#7fc4dd" strokeWidth="1" opacity=".18" strokeLinecap="round">
+        <path d="M-2 108 Q30 96 52 110 T102 98" /><path d="M-2 62 Q26 50 50 64 T102 52" /><path d="M-2 22 Q30 12 56 20 T102 10" />
+      </g>
+      {/* кромка берега и буй у выхода из порта */}
+      <path d="M-2 132 Q20 126 40 134 Q60 140 102 130 V142 H-2Z" fill="#a5c07a" stroke="#ead9a6" strokeWidth="1.4" />
+      <g transform="translate(60 124)"><path d="M-1.6 2 L0 -3 L1.6 2Z" fill="#d9483b" /><ellipse cx="0" cy="2.2" rx="2.4" ry=".8" fill="#0f3a55" opacity=".4" /></g>
+      {/* Тунцовая банка: светлая подводная гора и стая */}
+      <ellipse cx="33" cy="100" rx="13" ry="7.5" fill="#4fa7c4" opacity=".7" /><ellipse cx="33" cy="100" rx="8" ry="4.4" fill="#6fc0d6" opacity=".7" />
+      {[[22, 96], [26, 104], [42, 97], [44, 103], [38, 107]].map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1.4 4 0 q-2 1.4 -4 0 M${x} ${y} l-1.2 -1 v2Z`} fill="#dbeef5" opacity=".8" />)}
+      {/* Край океана: провал с водопадом и туманом */}
+      <g transform="translate(37 74)">
+        <ellipse cx="0" cy="0" rx="9.5" ry="4.6" fill="#dff3f5" opacity=".55" />
+        <ellipse cx="0" cy="0" rx="8" ry="3.7" fill="#2a3f8f" />
+        <ellipse cx="0" cy=".8" rx="6" ry="2.5" fill="#101a45" />
+        {[-6, -3.6, -1.2, 1.2, 3.6, 6].map((x) => <path key={x} d={`M${x} ${-3.2 + Math.abs(x) * .22} v2.2`} stroke="#bcd3f2" strokeWidth=".5" opacity=".7" />)}
+        <path d="M-1.4 -1 q-2.6 -4 .4 -7 q2.8 -3 .2 -6.4" fill="none" stroke="#e6ecfa" strokeWidth="2.2" strokeLinecap="round" opacity=".7" />
+      </g>
+      {/* Море водорослей */}
+      {weeds.map(([x, y, k], i) => <ellipse key={i} cx={x} cy={y} rx={4.2 * k} ry={1.9 * k} fill={i % 2 ? "#b9a43a" : "#8f9a3a"} opacity=".8" />)}
+      {/* Вулканический остров */}
+      <ellipse cx="36" cy="58" rx="12" ry="5" fill="#6fc0d6" opacity=".6" />
+      <ellipse cx="37" cy="57.4" rx="8.6" ry="3.4" fill="#3b3a3c" />
+      <path d="M30 57 L36 45 L39.4 45 L45 57Z" fill="#4a474a" /><path d="M37.6 45 L39.4 45 L45 57 H40Z" fill="#363436" />
+      <path d="M36 45 L37.6 47.4 L39.4 45Z" fill="#e2622f" />
+      <path d="M37.6 44 q-2 -3 .6 -5 q2.6 -2 .4 -4.6" fill="none" stroke="#cfd6dc" strokeWidth="1.4" strokeLinecap="round" opacity=".7" />
+      <path d="M31 56.6 q2 -1.4 4 0" fill="none" stroke="#6f9a5a" strokeWidth="1.2" strokeLinecap="round" />
+      {/* Акулья отмель */}
+      <ellipse cx="61" cy="32" rx="15" ry="8" fill="#5fb6cf" opacity=".65" /><ellipse cx="61" cy="32" rx="9" ry="4.4" fill="#bfe2d8" opacity=".75" />
+      {fins.map(([x, y], i) => <g key={i}><path d={`M${x - 1.6} ${y} Q${x} ${y - 4} ${x + 1} ${y - 4.4} Q${x + .6} ${y - 2} ${x + 1.8} ${y}Z`} fill="#2e3f52" /><path d={`M${x - 2.6} ${y + .3} h5.6`} stroke="#dff3f5" strokeWidth=".4" /></g>)}
+      {waves.map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1 4 0`} fill="none" stroke="#dff3f5" strokeWidth=".5" opacity=".6" />)}
+      {/* маршрут */}
+      <g fill="none" strokeLinecap="round">
+        {["M47 114 Q40 108 37 104", "M39 94 Q52 86 60 82", "M58 74 Q48 66 41 61", "M41 51 Q50 42 56 36"].map((d) => (
+          <g key={d}><path d={d} stroke="#081a30" strokeWidth="2" opacity=".3" /><path d={d} stroke="#f6f3df" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#dvig)" />
     </svg>
   );
 }

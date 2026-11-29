@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { drawFloat, type FloatStyle } from "../floatArt";
 
 export interface SceneView {
   /** idle: ничего в воде; float: поплавок; bite: поплавок ныряет; fight: рыба на леске */
@@ -20,7 +21,7 @@ export interface SceneView {
 /** Длительность анимации заброса и доля времени на замах назад */
 const CAST_MS = 750, CAST_BACK = 0.38;
 
-export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodTint, lineTint, rodSource }: {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodTint, lineTint, rodSource, floatStyle }: {
   view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
   /** Цвет простой линии вместо удилища, если rodSource не передан */
   rodTint?: string;
@@ -28,6 +29,8 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
   rodSource?: HTMLCanvasElement;
   /** Цвет лески */
   lineTint?: string;
+  /** Нарисованный поплавок (floatArt.ts); без него простой старый */
+  floatStyle?: FloatStyle;
   /** Где на картинке горизонт (доля высоты) и какую часть по ширине держать в кадре */
   bgHorizon?: number; bgFocusX?: number;
   /** Высота панели с кнопкой поверх сцены: ниже неё поплавок и рыба не рисуются */
@@ -139,6 +142,8 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
       // Ось удилища: кривая от рукояти (за правым нижним краем) к кончику
       const bx = W + 10, by = bottom + 40;
       const cx = W * (0.8 + pull * 0.08 + back * 0.12), cy = tipY + (bottom - tipY) * (0.25 - pull * 0.2);
+      // Откуда выходит леска; у простой линии вместо удилища это сам кончик
+      let lineX = tipX, lineY = tipY;
       if (rodImg) {
         // Картинка удилища лежит горизонтально рукоятью влево. Режем её на полоски и выкладываем вдоль кривой:
         // так нарисованное удилище гнётся вместе с осью. Ближняя часть крупнее дальней (перспектива).
@@ -163,6 +168,19 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           ctx.drawImage(rodImg, f0 * rodImg.width, 0, Math.max(1, (f1 - f0) * rodImg.width), rodImg.height, 0, -th / 2, seg + 0.8, th);
           ctx.restore();
         }
+        // Леска выходит из тюльпана: находим его на изогнутой оси по доле длины и сдвигаем поперёк оси
+        // так же, как сдвинут рисунок полоски (с учётом её толщины и отражения по вертикали)
+        const tf = Number(rodImg.dataset.tipX ?? rodImg.width) / rodImg.width;
+        const tdy = Number(rodImg.dataset.tipY ?? rodImg.height / 2) - rodImg.height / 2;
+        const target = tf * total;
+        let k = 0;
+        while (k < N - 1 && cum[k + 1]! < target) k++;
+        const fr = Math.min(1, Math.max(0, (target - cum[k]!) / Math.max(1e-6, cum[k + 1]! - cum[k]!)));
+        const ang = Math.atan2(py[k + 1]! - py[k]!, px[k + 1]! - px[k]!);
+        const thT = base * (2.3 - 1.2 * (cum[k]! / total));
+        const off = -tdy * (thT / rodImg.height); // scale(1,-1): вниз по холсту значит вверх по нормали
+        lineX = px[k]! + (px[k + 1]! - px[k]!) * fr - Math.sin(ang) * off;
+        lineY = py[k]! + (py[k + 1]! - py[k]!) * fr + Math.cos(ang) * off;
       } else {
         ctx.strokeStyle = rodTint ?? "#3b2a1c"; ctx.lineWidth = 5; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy, tipX, tipY); ctx.stroke();
@@ -170,6 +188,8 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
 
       if (v.mode !== "idle" || v.castAt) {
         let fx = W * 0.34, fy = horizon + (bottom - horizon) * 0.5;
+        // Насколько поплавок утоплен (пиксели): при поклёвке он ныряет, а вода остаётся на месте
+        let sink = 0;
         if (v.mode === "fight") {
           const k = Math.min(1, Math.max(0, v.far));
           fy = bottom - 14 - (bottom - 14 - horizon - 22) * k;
@@ -179,9 +199,10 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           const k = Math.min(1, Math.max(0, v.far));
           if (k > 0) { fy = bottom - 14 - (bottom - 14 - horizon - 22) * k; fx = W * 0.42; }
         } else if (v.mode === "bite") {
-          fy += 9 + Math.sin(time * 22) * 4;
+          if (floatStyle) { fy += Math.sin(time * 2) * 1.5; sink = 9 + Math.sin(time * 22) * 4; }
+          else fy += 9 + Math.sin(time * 22) * 4;
         } else {
-          fy += Math.sin(time * 2) * 2.5;
+          fy += Math.sin(time * 2) * (floatStyle ? 1.5 : 2.5);
         }
 
         // Пока идёт заброс, оснастка висит у кончика, потом летит по дуге к своей точке
@@ -190,14 +211,28 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
           const lx = fx, ly = fy;
           const u = ct < CAST_BACK ? 0 : (ct - CAST_BACK) / (1 - CAST_BACK);
           const e = 1 - (1 - u) * (1 - u);
-          fx = tipX - 3 + (lx - tipX + 3) * e;
-          fy = tipY + 24 * (1 - u) + (ly - tipY) * e - Math.sin(Math.PI * u) * H * 0.07;
+          fx = lineX - 3 + (lx - lineX + 3) * e;
+          fy = lineY + 24 * (1 - u) + (ly - lineY) * e - Math.sin(Math.PI * u) * H * 0.07;
+        }
+        // Нарисованный поплавок: сначала круги на воде и он сам, потом леска к его ушку
+        const fancy = floatStyle && v.mode !== "fight" && !v.bare;
+        let endX = fx, endY = fy;
+        if (fancy) {
+          const s = 1.45 * Math.min(1.35, Math.max(0.85, W / 390));
+          if (!landing) {
+            ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.4;
+            const r = v.mode === "bite" ? 10 + ((time * 40) % 26) : 11 + Math.sin(time * 2) * 1.5;
+            ctx.beginPath(); ctx.ellipse(fx, fy + 1, r, r * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          const tilt = landing ? -0.5 * (1 - Math.min(1, Math.max(0, (ct - CAST_BACK) / (1 - CAST_BACK)))) : v.mode === "bite" ? Math.sin(time * 17) * 0.08 : Math.sin(time * 1.3) * 0.03;
+          const at = drawFloat(ctx, floatStyle, fx, fy, s, sink / s, time, tilt, landing);
+          endX = at.x; endY = at.y;
         }
         // Леска: провисает, когда натяжение слабое
         const sag = landing ? 3 : v.mode === "fight" ? (1 - Math.min(1, v.tension)) * 50 : v.bare ? (v.mode === "bite" ? 4 : 16) : 36;
         ctx.strokeStyle = v.mode === "fight" && v.tension > 0.85 ? "#ffb3a6" : lineTint ?? "rgba(255,255,255,.85)";
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.quadraticCurveTo((tipX + fx) / 2, (tipY + fy) / 2 + sag, fx, fy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lineX, lineY); ctx.quadraticCurveTo((lineX + endX) / 2, (lineY + endY) / 2 + sag, endX, endY); ctx.stroke();
 
         if (v.mode === "fight") {
           // Круги и всплеск над рыбой
@@ -219,7 +254,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
             ctx.fillStyle = "rgba(255,255,255,.9)";
             for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(fx + Math.sin(time * 30 + i * 2) * 12, fy - 5 - ((time * 60 + i * 9) % 16), 2, 0, Math.PI * 2); ctx.fill(); }
           }
-        } else {
+        } else if (!fancy) {
           // Поплавок
           ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(fx, fy, 5, 9, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#e5432d"; ctx.beginPath(); ctx.ellipse(fx, fy - 5, 5, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
@@ -239,7 +274,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodTint, lineTint, rodSource]);
+  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodTint, lineTint, rodSource, floatStyle]);
 
   return <canvas ref={ref} className="scene" />;
 }

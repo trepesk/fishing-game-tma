@@ -23,12 +23,26 @@
 | `rapids_canyon.jpg` | Порожистый каньон |
 | `taiga_river.jpg` | Таёжная река |
 | `crater_lake.jpg` | Озеро в кратере |
+| `stone_abbey.jpg` | Каменная обитель |
 | `stone_cape.jpg` | Каменный мыс |
 | `fishing_pier.jpg` | Рыбацкий пирс |
 | `oyster_shoal.jpg` | Устричная отмель |
 | `lighthouse_reef.jpg` | Маячный риф |
 | `north_fjord.jpg` | Северный фьорд |
 | `sunken_boat.jpg` | Затонувший баркас |
+| `pearl_lagoon.jpg` | Жемчужная лагуна |
+| `open_sea.jpg` | Открытое море |
+| `tuna_bank.jpg` | Тунцовая банка |
+| `sargasso.jpg` | Море водорослей |
+| `volcano_isle.jpg` | Вулканический остров |
+| `shark_shoal.jpg` | Акулья отмель |
+| `ocean_edge.jpg` | Край океана (платная) |
+| `muddy_river.jpg` | Мутная река |
+| `flooded_jungle.jpg` | Затопленные джунгли |
+| `rainbow_falls.jpg` | Водопад Трёх Радуг |
+| `black_lake.jpg` | Чёрное озеро |
+| `jaguar_temple.jpg` | Храм ягуара (платная) |
+| `glow_lagoon.jpg` | Светящаяся лагуна (платная) |
 
 Формат: вертикальный 9:16, около 1080×1920, JPEG до 400 КБ. Горизонт на трети высоты от верха,
 нижние две трети занимает открытая вода: там игра рисует поплавок, леску и рыбу.

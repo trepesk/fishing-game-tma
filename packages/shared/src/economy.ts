@@ -219,3 +219,17 @@ export function levelFromXp(xp: number): number {
   while (lvl < MAX_LEVEL && xp >= xpForLevel(lvl + 1)) lvl++;
   return lvl;
 }
+
+/** Пропуски на платные локации: срок в часах и цена как доля от суточной */
+export const PEARL_PASSES = [
+  { id: "h4", hours: 4, mult: 0.4 },
+  { id: "day", hours: 24, mult: 1 },
+  { id: "week", hours: 168, mult: 5 }
+] as const;
+export type PearlPassId = (typeof PEARL_PASSES)[number]["id"];
+
+/** Цена пропуска на платную локацию в жемчужинах; dayFee — цена на сутки (pearlFee локации) */
+export function pearlPassPrice(dayFee: number, passId: PearlPassId): number {
+  const pass = PEARL_PASSES.find((x) => x.id === passId)!;
+  return Math.max(1, Math.round(dayFee * pass.mult));
+}

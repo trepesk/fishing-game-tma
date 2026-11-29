@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
+  PEARL_PASSES, pearlPassPrice,
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
   boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
@@ -58,6 +59,11 @@ export async function getState(db: Db, id: number) {
     [id]
   )).rows.map((r) => ({ id: r.id as number, fishId: r.fish_id as string, weightKg: r.weight_kg as number, locationId: r.location_id as string }));
   const permits = (await db.query("SELECT location_id FROM permits WHERE player_id = $1 AND day = CURRENT_DATE", [id])).rows.map((r) => r.location_id as string);
+  const passes: Record<string, string> = {};
+  for (const r of (await db.query("SELECT location_id, expires_at FROM pearl_passes WHERE player_id = $1 AND expires_at > now()", [id])).rows) {
+    passes[r.location_id as string] = (r.expires_at as Date).toISOString();
+    permits.push(r.location_id as string);
+  }
   const soldToday = await soldTodayBySpecies(db, id);
   const broken = await brokenOf(db, id);
   const rented = await rentedBoats(db, id);
@@ -68,7 +74,7 @@ export async function getState(db: Db, id: number) {
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
       loadout: p.loadout, locationId: p.location_id
     },
-    inventory, keepnet, permits, soldToday, broken, rentedBoats: rented
+    inventory, keepnet, permits, passes, soldToday, broken, rentedBoats: rented
   };
 }
 
@@ -101,18 +107,31 @@ export async function setLang(db: Db, id: number, lang: unknown): Promise<void> 
   await db.query("UPDATE players SET lang = $2 WHERE id = $1", [id, lang]);
 }
 
-export async function setLocation(db: Db, id: number, locationId: unknown): Promise<void> {
+async function hasPearlPass(db: Db, id: number, locationId: string): Promise<boolean> {
+  return !!(await db.query("SELECT 1 FROM pearl_passes WHERE player_id = $1 AND location_id = $2 AND expires_at > now()", [id, locationId])).rowCount;
+}
+
+export async function setLocation(db: Db, id: number, locationId: unknown, passId?: unknown): Promise<void> {
   const loc = typeof locationId === "string" ? LOCATION_BY_ID[locationId] : undefined;
   if (!loc) throw new GameError("bad_location");
   const p = await lockPlayer(db, id);
   if (levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
   if (loc.boat && (await playerBoatClass(db, id)) < loc.boat) throw new GameError("boat_required");
   if (loc.pearlFee) {
-    const has = await db.query("SELECT 1 FROM permits WHERE player_id = $1 AND location_id = $2 AND day = CURRENT_DATE", [id, loc.id]);
-    if (!has.rowCount) {
-      if (p.pearls < loc.pearlFee) throw new GameError("not_enough_pearls");
-      await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, loc.pearlFee]);
-      await db.query("INSERT INTO permits (player_id, location_id, day) VALUES ($1, $2, CURRENT_DATE)", [id, loc.id]);
+    const pass = PEARL_PASSES.find((x) => x.id === passId);
+    if (passId !== undefined && !pass) throw new GameError("bad_pass");
+    const has = await hasPearlPass(db, id, loc.id);
+    // Действующий пропуск можно продлить: новый срок прибавляется к остатку
+    if (!has && !pass) throw new GameError("pass_required");
+    if (pass) {
+      const price = pearlPassPrice(loc.pearlFee, pass.id);
+      if (p.pearls < price) throw new GameError("not_enough_pearls");
+      await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, price]);
+      await db.query(
+        `INSERT INTO pearl_passes (player_id, location_id, expires_at) VALUES ($1, $2, now() + make_interval(hours => $3))
+         ON CONFLICT (player_id, location_id) DO UPDATE SET expires_at = GREATEST(pearl_passes.expires_at, now()) + make_interval(hours => $3)`,
+        [id, loc.id, pass.hours]
+      );
     }
   } else if (loc.dailyFee > 0) {
     const has = await db.query("SELECT 1 FROM permits WHERE player_id = $1 AND location_id = $2 AND day = CURRENT_DATE", [id, loc.id]);
@@ -243,6 +262,7 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : p.location_id];
   if (!loc) throw new GameError("bad_location");
   if (!tour && levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
+  if (!tour && loc.pearlFee && !(await hasPearlPass(db, id, loc.id))) throw new GameError("pass_expired");
   // В турнире на место ловли всех привозит организатор, своя лодка не нужна
   if (!tour && loc.boat && (await playerBoatClass(db, id)) < loc.boat) throw new GameError("boat_required");
   const kit = tour?.rules.gear === "kit" ? tour.rules.kit! : null;

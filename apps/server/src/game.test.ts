@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -157,18 +157,34 @@ describe("api", () => {
     expect((await api("POST", "/api/cast")).status).toBe(200);
   });
 
-  it("a pearl location takes pearls for the day permit, once", async () => {
+  it("a pearl location sells passes for 4 hours, a day or a week", async () => {
     const fee = LOCATION_BY_ID.fish_farm!.pearlFee!;
     const me = (await api("GET", "/api/me")).json.player;
+    await pool.query("DELETE FROM pearl_passes WHERE player_id = $1", [UID]);
     await pool.query("UPDATE players SET xp = 50000, pearls = 0 WHERE id = $1", [UID]);
-    expect((await api("POST", "/api/location", { locationId: "fish_farm" })).json.error).toBe("not_enough_pearls");
-    await pool.query("UPDATE players SET pearls = $2 WHERE id = $1", [UID, fee + 3]);
-    const l1 = await api("POST", "/api/location", { locationId: "fish_farm" });
-    expect(l1.json.state.player.pearls).toBe(3);
+    expect((await api("POST", "/api/location", { locationId: "fish_farm" })).json.error).toBe("pass_required");
+    expect((await api("POST", "/api/location", { locationId: "fish_farm", pass: "year" })).json.error).toBe("bad_pass");
+    expect((await api("POST", "/api/location", { locationId: "fish_farm", pass: "h4" })).json.error).toBe("not_enough_pearls");
+    await pool.query("UPDATE players SET pearls = $2 WHERE id = $1", [UID, 1000]);
+    const l1 = await api("POST", "/api/location", { locationId: "fish_farm", pass: "h4" });
+    expect(l1.json.state.player.pearls).toBe(1000 - pearlPassPrice(fee, "h4"));
     expect(l1.json.state.player.coins).toBe((await api("GET", "/api/me")).json.player.coins);
+    const left = (iso: string) => (Date.parse(iso) - Date.now()) / 3600_000;
+    expect(left(l1.json.state.passes.fish_farm)).toBeGreaterThan(3.9);
+    expect(left(l1.json.state.passes.fish_farm)).toBeLessThan(4.1);
+    // С действующим пропуском вход бесплатный
     await api("POST", "/api/location", { locationId: "reed_pond" });
-    expect((await api("POST", "/api/location", { locationId: "fish_farm" })).json.state.player.pearls).toBe(3);
+    expect((await api("POST", "/api/location", { locationId: "fish_farm" })).json.state.player.pearls).toBe(1000 - pearlPassPrice(fee, "h4"));
+    // Покупка поверх действующего продлевает срок
+    const l2 = await api("POST", "/api/location", { locationId: "fish_farm", pass: "week" });
+    expect(l2.json.state.player.pearls).toBe(1000 - pearlPassPrice(fee, "h4") - pearlPassPrice(fee, "week"));
+    expect(left(l2.json.state.passes.fish_farm)).toBeGreaterThan(171.9);
+    expect(pearlPassPrice(fee, "day")).toBe(fee);
+    // Пропуск истёк: заброс не проходит
+    await pool.query("UPDATE pearl_passes SET expires_at = now() - interval '1 minute' WHERE player_id = $1", [UID]);
+    expect((await api("POST", "/api/cast")).json.error).toBe("pass_expired");
     await api("POST", "/api/location", { locationId: "reed_pond" });
+    await pool.query("DELETE FROM pearl_passes WHERE player_id = $1", [UID]);
     await pool.query("UPDATE players SET xp = $2, pearls = $3 WHERE id = $1", [UID, me.xp ?? 5000, me.pearls]);
   });
 

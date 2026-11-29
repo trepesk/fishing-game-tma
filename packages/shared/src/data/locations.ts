@@ -154,7 +154,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "fish_farm",
     free: true,
-    pearlFee: 10,
+    pearlFee: 15,
     name: { ru: "Зеркальные пруды", en: "Mirror Ponds" },
     description: {
       ru: "Платные пруды рыбхоза: ухоженные мостки и откормленный карп. Путёвка за жемчуг.",
@@ -333,7 +333,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "merchant_wharf",
     free: true,
-    pearlFee: 15,
+    pearlFee: 22,
     name: { ru: "Купеческая пристань", en: "Merchant's Wharf" },
     description: {
       ru: "Частная пристань с резным теремом и прикормленными ямами. Стерлядь, сазан и судак. Путёвка за жемчуг.",
@@ -477,7 +477,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "stone_abbey",
     free: true,
-    pearlFee: 20,
+    pearlFee: 30,
     name: { ru: "Каменная обитель", en: "Stone Hermitage" },
     description: {
       ru: "Древняя обитель, вырубленная в скале у высокого водопада. В чаше под ним стоит крупная форель, голец и хариус. Путёвка за жемчуг.",
@@ -488,7 +488,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 22,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.59,
     regionId: "highlands", mapX: 0.7, mapY: 0.4,
     spawns: [
       { fishId: "rainbow_trout", weight: 26 },
@@ -650,20 +650,20 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
-    id: "yacht_club",
+    id: "pearl_lagoon",
     free: true,
-    pearlFee: 25,
-    name: { ru: "Золотой якорь", en: "Golden Anchor" },
+    pearlFee: 38,
+    name: { ru: "Жемчужная лагуна", en: "Pearl Lagoon" },
     description: {
-      ru: "Закрытый яхт-клуб на частном островке: белая вилла, причалы и прикормленный риф. Дорадо, сибас и групер. Путёвка за жемчуг.",
-      en: "A members-only yacht club on a private islet: a white villa, piers and a baited reef. Gilthead, sea bass and grouper. The permit costs pearls."
+      ru: "Скрытая бухта за каменной аркой, где на сваях живут ловцы жемчуга. Дорадо, сибас и групер. Путёвка за жемчуг.",
+      en: "A hidden cove behind a stone arch where pearl divers live on stilts. Gilthead, sea bass and grouper. The permit costs pearls."
     },
     minLevel: 48,
     econLevel: 56,
     reserve: false,
     castDistance: 24,
     water: "sea",
-    bgHorizon: 0.5,
+    bgHorizon: 0.42,
     regionId: "seaside", mapX: 0.7, mapY: 0.6,
     spawns: [
       { fishId: "gilthead", weight: 26 },
@@ -673,6 +673,160 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "mullet", weight: 12 },
       { fishId: "grouper", weight: 10 },
       { fishId: "halibut", weight: 4 }
+    ]
+  },
+  {
+    id: "muddy_river",
+    name: { ru: "Мутная река", en: "Muddy River" },
+    description: {
+      ru: "Широкая бурая река под стеной джунглей. Пираньи хватают всё, что упало в воду.",
+      en: "A wide brown river under a wall of jungle. Piranhas grab anything that hits the water."
+    },
+    minLevel: 48,
+    econLevel: 48,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.358,
+    regionId: "jungle", mapX: 0.5, mapY: 0.86,
+    spawns: [
+      { fishId: "piranha", weight: 30 },
+      { fishId: "pacu", weight: 22 },
+      { fishId: "peacock_bass", weight: 16 },
+      { fishId: "arowana", weight: 12 },
+      { fishId: "tiger_catfish", weight: 10 },
+      { fishId: "black_piranha", weight: 6 },
+      { fishId: "electric_eel", weight: 4 }
+    ]
+  },
+  {
+    id: "flooded_jungle",
+    boat: 2,
+    name: { ru: "Затопленные джунгли", en: "Flooded Jungle" },
+    description: {
+      ru: "В сезон дождей река заходит в лес. Между стволами охотятся аравана и паяра, только с лодки.",
+      en: "In the rainy season the river floods the forest. Arowana and payara hunt between the trunks, boat only."
+    },
+    minLevel: 55,
+    econLevel: 55,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.577,
+    regionId: "jungle", mapX: 0.33, mapY: 0.69,
+    spawns: [
+      { fishId: "arowana", weight: 24 },
+      { fishId: "pacu", weight: 18 },
+      { fishId: "payara", weight: 16 },
+      { fishId: "peacock_bass", weight: 14 },
+      { fishId: "piranha", weight: 12 },
+      { fishId: "redtail", weight: 10 },
+      { fishId: "tiger_catfish", weight: 4 },
+      { fishId: "arapaima", weight: 2 }
+    ]
+  },
+  {
+    id: "rainbow_falls",
+    name: { ru: "Водопад Трёх Радуг", en: "Three Rainbows Falls" },
+    description: {
+      ru: "Три каскада падают в глубокую чашу, и в брызгах стоят радуги. Под струёй бьёт золотой дорадо.",
+      en: "Three cascades drop into a deep bowl with rainbows in the spray. Golden dorado strike under the falls."
+    },
+    minLevel: 62,
+    econLevel: 62,
+    reserve: false,
+    castDistance: 28,
+    water: "fresh",
+    bgHorizon: 0.40726159230096237,
+    regionId: "jungle", mapX: 0.6, mapY: 0.42,
+    spawns: [
+      { fishId: "golden_dorado", weight: 22 },
+      { fishId: "tiger_catfish", weight: 20 },
+      { fishId: "payara", weight: 16 },
+      { fishId: "motoro", weight: 16 },
+      { fishId: "peacock_bass", weight: 14 },
+      { fishId: "pacu", weight: 8 },
+      { fishId: "redtail", weight: 4 }
+    ]
+  },
+  {
+    id: "black_lake",
+    boat: 3,
+    name: { ru: "Чёрное озеро", en: "Black Lake" },
+    description: {
+      ru: "Тёмное, как чай, лесное озеро. В его глубине живут арапайма и огромная пираиба.",
+      en: "A forest lake dark as tea. Arapaima and the huge piraiba live in its depths."
+    },
+    minLevel: 66,
+    econLevel: 66,
+    reserve: false,
+    castDistance: 30,
+    water: "fresh",
+    bgHorizon: 0.52,
+    regionId: "jungle", mapX: 0.36, mapY: 0.24,
+    spawns: [
+      { fishId: "redtail", weight: 20 },
+      { fishId: "tiger_catfish", weight: 18 },
+      { fishId: "electric_eel", weight: 16 },
+      { fishId: "motoro", weight: 14 },
+      { fishId: "black_piranha", weight: 14 },
+      { fishId: "arowana", weight: 8 },
+      { fishId: "arapaima", weight: 6 },
+      { fishId: "piraiba", weight: 4 }
+    ]
+  },
+  {
+    id: "jaguar_temple",
+    free: true,
+    pearlFee: 42,
+    name: { ru: "Храм ягуара", en: "Jaguar Temple" },
+    description: {
+      ru: "Затерянный в джунглях древний храм над изумрудной лагуной. Рыбу здесь не тревожили веками. Путёвка за жемчуг.",
+      en: "An ancient temple lost in the jungle above an emerald lagoon. Its fish have been left alone for centuries. The permit costs pearls."
+    },
+    minLevel: 58,
+    econLevel: 70,
+    reserve: false,
+    castDistance: 28,
+    water: "fresh",
+    bgHorizon: 0.48214285714285715,
+    regionId: "jungle", mapX: 0.7, mapY: 0.62,
+    spawns: [
+      { fishId: "peacock_bass", weight: 22 },
+      { fishId: "arowana", weight: 18 },
+      { fishId: "golden_dorado", weight: 18 },
+      { fishId: "payara", weight: 14 },
+      { fishId: "pacu", weight: 10 },
+      { fishId: "redtail", weight: 8 },
+      { fishId: "motoro", weight: 6 },
+      { fishId: "arapaima", weight: 4 }
+    ]
+  },
+  {
+    id: "glow_lagoon",
+    free: true,
+    pearlFee: 48,
+    name: { ru: "Светящаяся лагуна", en: "Glowing Lagoon" },
+    description: {
+      ru: "Скрытый ночной грот, где вода сама светится бирюзой под гигантскими грибами. На свет выходит редкая рыба. Путёвка за жемчуг.",
+      en: "A hidden night grotto where the water glows turquoise under giant mushrooms. Rare fish rise to the light. The permit costs pearls."
+    },
+    minLevel: 64,
+    econLevel: 76,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.5301768990634755,
+    regionId: "jungle", mapX: 0.3, mapY: 0.47,
+    spawns: [
+      { fishId: "electric_eel", weight: 22 },
+      { fishId: "arowana", weight: 18 },
+      { fishId: "motoro", weight: 16 },
+      { fishId: "black_piranha", weight: 14 },
+      { fishId: "peacock_bass", weight: 12 },
+      { fishId: "golden_dorado", weight: 10 },
+      { fishId: "redtail", weight: 5 },
+      { fishId: "piraiba", weight: 3 }
     ]
   },
   {
@@ -688,15 +842,141 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 60,
     water: "sea",
-    bgHorizon: 0.4,
-    regionId: "deepsea", mapX: 0.5, mapY: 0.5,
+    bgHorizon: 0.36,
+    regionId: "deepsea", mapX: 0.5, mapY: 0.86,
     spawns: [
-      { fishId: "cod", weight: 24 },
+      { fishId: "mackerel", weight: 20 },
       { fishId: "bluefish", weight: 20 },
-      { fishId: "mackerel", weight: 16 },
+      { fishId: "bonito", weight: 18 },
+      { fishId: "cod", weight: 14 },
       { fishId: "tuna", weight: 12 },
+      { fishId: "blue_shark", weight: 6 },
       { fishId: "swordfish", weight: 5 },
       { fishId: "marlin", weight: 3 }
+    ]
+  },
+  {
+    id: "tuna_bank",
+    boat: 4,
+    name: { ru: "Тунцовая банка", en: "Tuna Bank" },
+    description: {
+      ru: "Подводная гора, над которой кипит вода от тунцовых стай.",
+      en: "A seamount where the water boils with tuna schools."
+    },
+    minLevel: 64,
+    econLevel: 72,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.38,
+    regionId: "deepsea", mapX: 0.33, mapY: 0.71,
+    spawns: [
+      { fishId: "bonito", weight: 26 },
+      { fishId: "albacore", weight: 24 },
+      { fishId: "yellowfin", weight: 22 },
+      { fishId: "mackerel", weight: 12 },
+      { fishId: "tuna", weight: 10 },
+      { fishId: "wahoo", weight: 6 }
+    ]
+  },
+  {
+    id: "sargasso",
+    boat: 4,
+    name: { ru: "Море водорослей", en: "Sea of Weeds" },
+    description: {
+      ru: "Плавучие поля золотых водорослей. Под ними прячутся махи-махи и огромная рыба-луна.",
+      en: "Floating fields of golden weed. Mahi-mahi and the huge sunfish hide beneath."
+    },
+    minLevel: 68,
+    econLevel: 76,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.43,
+    regionId: "deepsea", mapX: 0.64, mapY: 0.56,
+    spawns: [
+      { fishId: "flying_fish", weight: 24 },
+      { fishId: "mahi", weight: 26 },
+      { fishId: "bonito", weight: 16 },
+      { fishId: "wahoo", weight: 14 },
+      { fishId: "yellowfin", weight: 12 },
+      { fishId: "sunfish", weight: 4 },
+      { fishId: "blue_shark", weight: 4 }
+    ]
+  },
+  {
+    id: "volcano_isle",
+    boat: 4,
+    name: { ru: "Вулканический остров", en: "Volcano Isle" },
+    description: {
+      ru: "Чёрные скалы и дымящийся конус. У рифа охотятся каранксы и барракуды.",
+      en: "Black rocks and a smoking cone. Trevally and barracuda hunt along the reef."
+    },
+    minLevel: 72,
+    econLevel: 80,
+    reserve: false,
+    castDistance: 55,
+    water: "sea",
+    bgHorizon: 0.365,
+    regionId: "deepsea", mapX: 0.36, mapY: 0.4,
+    spawns: [
+      { fishId: "red_snapper", weight: 28 },
+      { fishId: "barracuda", weight: 24 },
+      { fishId: "trevally", weight: 18 },
+      { fishId: "mahi", weight: 12 },
+      { fishId: "wahoo", weight: 10 },
+      { fishId: "grouper", weight: 8 }
+    ]
+  },
+  {
+    id: "shark_shoal",
+    boat: 4,
+    name: { ru: "Акулья отмель", en: "Shark Shoal" },
+    description: {
+      ru: "Мелководье посреди океана, куда сходятся акулы со всей округи.",
+      en: "A shallow in the middle of the ocean where sharks gather from all around."
+    },
+    minLevel: 76,
+    econLevel: 84,
+    reserve: false,
+    castDistance: 55,
+    water: "sea",
+    bgHorizon: 0.43,
+    regionId: "deepsea", mapX: 0.6, mapY: 0.22,
+    spawns: [
+      { fishId: "blue_shark", weight: 26 },
+      { fishId: "barracuda", weight: 20 },
+      { fishId: "trevally", weight: 16 },
+      { fishId: "hammerhead", weight: 14 },
+      { fishId: "mako", weight: 12 },
+      { fishId: "yellowfin", weight: 8 },
+      { fishId: "tiger_shark", weight: 4 }
+    ]
+  },
+  {
+    id: "ocean_edge",
+    free: true,
+    pearlFee: 45,
+    name: { ru: "Край океана", en: "Ocean's Edge" },
+    description: {
+      ru: "Море здесь срывается в бездонный провал, и над ним стоит столб тумана. У самой кромки кружат тунец и ваху. Путёвка за жемчуг.",
+      en: "Here the sea pours into a bottomless chasm under a pillar of mist. Tuna and wahoo circle right at the rim. The permit costs pearls."
+    },
+    minLevel: 66,
+    econLevel: 78,
+    reserve: false,
+    castDistance: 40,
+    water: "sea",
+    bgHorizon: 0.39,
+    regionId: "deepsea", mapX: 0.3, mapY: 0.55,
+    spawns: [
+      { fishId: "yellowfin", weight: 24 },
+      { fishId: "mahi", weight: 20 },
+      { fishId: "bonito", weight: 18 },
+      { fishId: "wahoo", weight: 14 },
+      { fishId: "barracuda", weight: 12 },
+      { fishId: "albacore", weight: 8 },
+      { fishId: "swordfish", weight: 4 }
     ]
   }
 ];
@@ -712,7 +992,7 @@ export const REGIONS: Region[] = [
   { id: "bigriver", name: { ru: "Большая река", en: "Big River" }, worldX: 0.335, worldY: 0.51 },
   { id: "highlands", name: { ru: "Горный край", en: "Highlands" }, worldX: 0.235, worldY: 0.33, tint: "#8d8f86" },
   { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.455, worldY: 0.38, tint: "#4f97b6" },
-  { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, soon: [48, 66], tint: "#3f8a4e" },
+  { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, tint: "#3f8a4e" },
   { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, tint: "#2a5f8a" },
   { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, soon: [70, 88], tint: "#e0b45a" },
   { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, soon: [22, 90], tint: "#bfe0f2" },

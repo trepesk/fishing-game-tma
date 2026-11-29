@@ -7,6 +7,7 @@ import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
 import { renderRod } from "../rodArt";
+import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
@@ -200,6 +201,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const pressScreen = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
+    tapRipple(e);
     setTouched(true);
     if (fighting) setPressed(true);
     else { holding.current = true; haptic.tap(); }
@@ -219,7 +221,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   return (
     <div className={`fishing ${pressAnywhere ? "press" : ""}`} onPointerDown={pressAnywhere ? pressScreen : undefined} onContextMenu={pressAnywhere ? (e) => e.preventDefault() : undefined}>
       <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.art ?? loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
-        rodSource={rodSource} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
+        rodSource={rodSource} floatStyle={rodGear?.slot === "rod" && rodGear.premium ? FLOAT_BY_ID.pearl : FLOAT_BY_ID.classic} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
       {tour ? (
         <div className="tourbar">
@@ -239,7 +241,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
       {pickLoc && idle && !tour && (
         <WorldMap state={state} lang={lang} t={t} onClose={() => setPickLoc(false)}
-          onGo={async (id) => { setPickLoc(false); await run(() => api.location(id)); }} />
+          onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
       )}
 
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
@@ -269,4 +271,19 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       </div>
     </div>
   );
+}
+
+/** Короткие еле заметные круги в точке касания: отклик на нажатие, пока тянем рыбу. DOM напрямую, без перерисовки React. */
+function tapRipple(e: React.PointerEvent) {
+  const host = e.currentTarget as HTMLElement;
+  const r = host.getBoundingClientRect();
+  for (const delay of [0, 90]) {
+    const el = document.createElement("span");
+    el.className = "tap-ripple";
+    el.style.left = `${e.clientX - r.left}px`;
+    el.style.top = `${e.clientY - r.top}px`;
+    el.style.animationDelay = `${delay}ms`;
+    el.addEventListener("animationend", () => el.remove());
+    host.appendChild(el);
+  }
 }
