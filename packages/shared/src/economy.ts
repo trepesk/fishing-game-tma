@@ -46,6 +46,10 @@ export const ECON = {
   breakPower: 2.4,
   breakBase: { reel: 0.002, rod: 0.001 },
   breakCap: { reel: 0.5, rod: 0.25 },
+  /** Сломанное удилище не пропадает: чинится за эту долю цены */
+  repairShare: 0.5,
+  /** Прокат лодки на день: доля её цены */
+  rentShare: 0.08,
   /** Первая снасть новой ветки считается так, будто прошлая куплена на столько уровней раньше */
   branchLead: 5,
   /** Наживка: доля от того, что на неё поймаешь; расчётное число забросов в час */
@@ -143,6 +147,15 @@ export function isConsumable(g: Gear): boolean {
 /** Может сломаться насовсем: катушки и удилища за монеты. Стартовые и жемчужные не ломаются. */
 export function isBreakable(g: Gear): boolean {
   return (g.slot === "reel" || g.slot === "rod") && !g.premium && !isStarter(g);
+}
+
+/** Сломанное удилище за монеты чинится, а не пропадает. Катушка ломается насовсем. */
+export function isRepairable(g: Gear): boolean {
+  return g.slot === "rod" && isBreakable(g);
+}
+
+export function repairPrice(g: Gear): number {
+  return roundPrice(g.price * ECON.repairShare);
 }
 
 /** Сколько штук даёт одна покупка */

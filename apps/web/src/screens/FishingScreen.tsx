@@ -217,7 +217,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
   return (
     <div className={`fishing ${pressAnywhere ? "press" : ""}`} onPointerDown={pressAnywhere ? pressScreen : undefined} onContextMenu={pressAnywhere ? (e) => e.preventDefault() : undefined}>
-      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
+      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.art ?? loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
         rodSource={rodSource} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
       {tour ? (
@@ -250,7 +250,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         ) : result ? (
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
             <b>{t(result.key)}</b>
-            {result.lost?.length ? <span>{t("lostGear")}: {result.lost.map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
+            {result.lost?.some((id) => !state.broken.includes(id)) ? <span>{t("lostGear")}: {result.lost.filter((id) => !state.broken.includes(id)).map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
+            {result.lost?.some((id) => state.broken.includes(id)) ? <span>{t("brokenGear")}</span> : null}
             {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}
           </div>
         ) : (

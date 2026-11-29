@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -275,5 +275,43 @@ describe("breakage", () => {
     expect(gearRisk(sea, weak)).toBe("danger");
     expect(gearRisk(LOCATION_BY_ID.reed_pond!, resolveLoadout(STARTER_LOADOUT))).toBe("safe");
     expect(referenceLoadouts(sea).length).toBeGreaterThan(0);
+  });
+});
+
+describe("boats and repair", () => {
+  it("six boat classes, each several times dearer than the last and dearer than any rod of its level", () => {
+    expect(BOATS.map((b) => b.cls)).toEqual([1, 2, 3, 4, 5, 6]);
+    for (let i = 1; i < BOATS.length; i++) {
+      expect(BOATS[i]!.price / BOATS[i - 1]!.price).toBeGreaterThan(3);
+      expect(BOATS[i]!.price / grossBetween(BOATS[i - 1]!.minLevel, BOATS[i]!.minLevel)).toBeCloseTo(ECON.share.boat, 1);
+    }
+    for (const b of BOATS) {
+      const rods = RODS.filter((r) => !r.premium && r.minLevel <= b.minLevel);
+      expect(b.price, b.id).toBeGreaterThan(Math.max(...rods.map((r) => r.price)));
+      expect(rentPrice(b) / b.price).toBeCloseTo(ECON.rentShare, 1);
+    }
+  });
+  it("a bigger boat replaces the smaller ones; every boat location has a boat that opens it", () => {
+    expect(boatClass([])).toBe(0);
+    expect(boatClass(["rod_hazel", "boat_inflatable"])).toBe(1);
+    expect(boatClass(["boat_inflatable", "boat_sea"])).toBe(4);
+    for (const loc of LOCATIONS.filter((l) => l.boat)) {
+      const b = boatForClass(loc.boat!)!;
+      expect(b, loc.id).toBeTruthy();
+      // Лодку можно купить не позже, чем открывается локация
+      expect(b.minLevel, loc.id).toBeLessThanOrEqual(loc.minLevel);
+    }
+    expect(LOCATION_BY_ID.reed_pond!.boat).toBeUndefined();
+    expect(LOCATION_BY_ID.open_sea!.boat).toBe(4);
+    // Дальняя точка берёт картинки основной локации
+    expect(LOCATION_BY_ID[LOCATION_BY_ID.mill_deep!.art!]).toBeTruthy();
+  });
+  it("only coin rods are repaired, for half the price", () => {
+    const rod = GEAR_BY_ID.rod_master!;
+    expect(isRepairable(rod)).toBe(true);
+    expect(repairPrice(rod)).toBe(rod.price / 2);
+    expect(isRepairable(GEAR_BY_ID.reel_spin!)).toBe(false);
+    expect(isRepairable(GEAR_BY_ID.rod_hazel!)).toBe(false);
+    expect(isRepairable(GEAR_BY_ID.rod_heron!)).toBe(false);
   });
 });

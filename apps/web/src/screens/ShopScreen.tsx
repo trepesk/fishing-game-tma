@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ECON, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, type Gear, type Lang, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { ECON, GEAR, GEAR_BY_ID, SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
+import { BoatShop } from "./BoatShop";
 
 type T = (k: MsgKey) => string;
 
@@ -38,10 +39,13 @@ function facts(g: Gear, t: T): [string, string][] {
 }
 
 /** Магазин-витрина: сверху крупно выбранная снасть с кнопкой, ниже вся линейка. Покупка всегда с подтверждением. */
-export function ShopScreen({ state, t, run }: ScreenProps) {
+export function ShopScreen(props: ScreenProps) {
+  const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [slot, setSlot] = useState<Slot>("rod");
+  const [tab, setTab] = useState<Slot | "boat">("rod");
+  const slot: Slot = tab === "boat" ? "rod" : tab;
+  const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const [selId, setSelId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Gear | null>(null);
@@ -58,6 +62,13 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
     const wallet = g.premium ? pearls : coins;
     // Леску и крючки докупают: пока надеты, кнопка предлагает купить ещё запас
     const more = isConsumable(g) && loadout[g.slot] === g.id;
+    // Сломанное удилище чинится за полцены
+    if (state.broken.includes(g.id)) {
+      const fix = repairPrice(g);
+      return coins < fix
+        ? <span className="shop-cta locked">{t("notEnough")} {money(fix - coins, lang)}</span>
+        : <button className="shop-cta" onClick={() => run(() => api.repair(g.id))}>{t("repairFor")} {money(fix, lang)}</button>;
+    }
     if (!isBait && !more && loadout[g.slot] === g.id) return <span className="shop-cta done">{t("equipped")}</span>;
     if (!isBait && !more && have) return <button className="shop-cta ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>;
     if (level < g.minLevel) return <span className="shop-cta locked">{t("needLevel")} {g.minLevel}</span>;
@@ -67,6 +78,7 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
   };
   const stepNote = (g: Gear) => {
     if (g.slot === "bait") return qty(g) > 0 ? `${priceText(g)} · ${t("owned").toLowerCase()} ${qty(g)}` : level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
+    if (state.broken.includes(g.id)) return t("broken");
     if (isConsumable(g) && qty(g) > 0) return `${loadout[g.slot] === g.id ? t("equipped") : t("bought")} · ${qty(g)}`;
     if (loadout[g.slot] === g.id) return t("equipped");
     if (qty(g) > 0) return t("bought");
@@ -75,9 +87,10 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
 
   return (
     <div className="shop">
-      <div className="shop-tabs five">
-        {SLOTS.map((s) => <button key={s} className={slot === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+      <div className="shop-tabs five six">
+        {([...SLOTS, "boat"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
+      {tab === "boat" ? <BoatShop {...props} /> : <>
       {grouped && (
         <div className="shop-tabs sub">
           {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}
@@ -106,6 +119,7 @@ export function ShopScreen({ state, t, run }: ScreenProps) {
         ))}
       </div>
       <p className="tip">{t("premiumSoon")}</p>
+      </>}
 
       {confirm && (() => {
         const wallet = confirm.premium ? pearls : coins;

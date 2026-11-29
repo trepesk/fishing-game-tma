@@ -1,8 +1,8 @@
 import { randomInt } from "node:crypto";
 import {
-  FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
+  BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, packSize, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -59,6 +59,8 @@ export async function getState(db: Db, id: number) {
   )).rows.map((r) => ({ id: r.id as number, fishId: r.fish_id as string, weightKg: r.weight_kg as number, locationId: r.location_id as string }));
   const permits = (await db.query("SELECT location_id FROM permits WHERE player_id = $1 AND day = CURRENT_DATE", [id])).rows.map((r) => r.location_id as string);
   const soldToday = await soldTodayBySpecies(db, id);
+  const broken = await brokenOf(db, id);
+  const rented = await rentedBoats(db, id);
   const level = levelFromXp(p.xp);
   return {
     player: {
@@ -66,7 +68,7 @@ export async function getState(db: Db, id: number) {
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
       loadout: p.loadout, locationId: p.location_id
     },
-    inventory, keepnet, permits, soldToday
+    inventory, keepnet, permits, soldToday, broken, rentedBoats: rented
   };
 }
 
@@ -76,6 +78,22 @@ async function soldTodayBySpecies(db: Db, id: number): Promise<Record<string, nu
     [id]
   );
   return Object.fromEntries(res.rows.map((r) => [r.fish_id as string, r.n as number]));
+}
+
+/** Сломанные удилища: лежат у игрока и ждут починки */
+async function brokenOf(db: Db, id: number): Promise<string[]> {
+  const res = await db.query("SELECT gear_id FROM inventory WHERE player_id = $1 AND broken AND qty = 0", [id]);
+  return res.rows.map((r) => r.gear_id as string);
+}
+
+async function rentedBoats(db: Db, id: number): Promise<string[]> {
+  const res = await db.query("SELECT boat_id FROM boat_rentals WHERE player_id = $1 AND day = CURRENT_DATE", [id]);
+  return res.rows.map((r) => r.boat_id as string);
+}
+
+/** Класс лучшей лодки игрока: своей или взятой сегодня напрокат */
+async function playerBoatClass(db: Db, id: number): Promise<number> {
+  return boatClass([...Object.keys(await inventoryOf(db, id)), ...(await rentedBoats(db, id))]);
 }
 
 export async function setLang(db: Db, id: number, lang: unknown): Promise<void> {
@@ -88,6 +106,7 @@ export async function setLocation(db: Db, id: number, locationId: unknown): Prom
   if (!loc) throw new GameError("bad_location");
   const p = await lockPlayer(db, id);
   if (levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
+  if (loc.boat && (await playerBoatClass(db, id)) < loc.boat) throw new GameError("boat_required");
   if (loc.dailyFee > 0) {
     const has = await db.query("SELECT 1 FROM permits WHERE player_id = $1 AND location_id = $2 AND day = CURRENT_DATE", [id, loc.id]);
     if (!has.rowCount) {
@@ -117,7 +136,44 @@ export async function equip(db: Db, id: number, gearId: unknown): Promise<void> 
   await db.query("UPDATE players SET loadout = $2 WHERE id = $1", [id, JSON.stringify(loadout)]);
 }
 
+/** Покупка лодки: за монеты, один раз */
+async function buyBoat(db: Db, id: number, boatId: string): Promise<void> {
+  const b = BOAT_BY_ID[boatId]!;
+  const p = await lockPlayer(db, id);
+  if (levelFromXp(p.xp) < b.minLevel) throw new GameError("level_too_low");
+  if ((await inventoryOf(db, id))[b.id]) throw new GameError("already_owned");
+  if (p.coins < b.price) throw new GameError("not_enough_coins");
+  await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, b.price]);
+  await db.query("INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, 1) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = 1", [id, b.id]);
+}
+
+/** Прокат лодки до конца дня: способ попробовать локацию до покупки */
+export async function rentBoat(db: Db, id: number, boatId: unknown): Promise<void> {
+  const b = typeof boatId === "string" ? BOAT_BY_ID[boatId] : undefined;
+  if (!b) throw new GameError("bad_boat");
+  const p = await lockPlayer(db, id);
+  if (levelFromXp(p.xp) < b.minLevel) throw new GameError("level_too_low");
+  if ((await inventoryOf(db, id))[b.id] || (await rentedBoats(db, id)).includes(b.id)) throw new GameError("already_owned");
+  const price = rentPrice(b);
+  if (p.coins < price) throw new GameError("not_enough_coins");
+  await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, price]);
+  await db.query("INSERT INTO boat_rentals (player_id, boat_id, day) VALUES ($1, $2, CURRENT_DATE)", [id, b.id]);
+}
+
+/** Починка сломанного удилища за часть цены */
+export async function repair(db: Db, id: number, gearId: unknown): Promise<void> {
+  const g = typeof gearId === "string" ? GEAR_BY_ID[gearId] : undefined;
+  if (!g || !isRepairable(g)) throw new GameError("bad_gear");
+  const p = await lockPlayer(db, id);
+  if (!(await brokenOf(db, id)).includes(g.id)) throw new GameError("not_broken");
+  const price = repairPrice(g);
+  if (p.coins < price) throw new GameError("not_enough_coins");
+  await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, price]);
+  await db.query("UPDATE inventory SET qty = 1, broken = false WHERE player_id = $1 AND gear_id = $2", [id, g.id]);
+}
+
 export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
+  if (typeof gearId === "string" && BOAT_BY_ID[gearId]) return buyBoat(db, id, gearId);
   const g = typeof gearId === "string" ? GEAR_BY_ID[gearId] : undefined;
   if (!g) throw new GameError("bad_gear");
   const p = await lockPlayer(db, id);
@@ -136,7 +192,7 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   const qty = packSize(g);
   await db.query(
     `INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3)
-     ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = inventory.qty + EXCLUDED.qty`,
+     ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = inventory.qty + EXCLUDED.qty, broken = false`,
     [id, g.id, qty]
   );
 }
@@ -175,6 +231,8 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : p.location_id];
   if (!loc) throw new GameError("bad_location");
   if (!tour && levelFromXp(p.xp) < loc.minLevel) throw new GameError("level_too_low");
+  // В турнире на место ловли всех привозит организатор, своя лодка не нужна
+  if (!tour && loc.boat && (await playerBoatClass(db, id)) < loc.boat) throw new GameError("boat_required");
   const kit = tour?.rules.gear === "kit" ? tour.rules.kit! : null;
   const loadout = kit ?? p.loadout;
   const gear = resolveLoadout(loadout);
@@ -262,7 +320,8 @@ async function applyLosses(db: Db, id: number, loadout: Loadout, gear: ReturnTyp
   if (outcome === "rod_broke" && isBreakable(gear.rod)) lose.push(gear.rod);
   if (!lose.length) return [];
   for (const g of lose) {
-    await db.query("UPDATE inventory SET qty = GREATEST(qty - 1, 0) WHERE player_id = $1 AND gear_id = $2", [id, g.id]);
+    // Сломанное удилище остаётся у игрока с отметкой: его можно починить
+    await db.query("UPDATE inventory SET qty = GREATEST(qty - 1, 0), broken = $3 WHERE player_id = $1 AND gear_id = $2", [id, g.id, isRepairable(g) && outcome === "rod_broke"]);
   }
   // Что из надетого закончилось, меняем на лучшее из оставшегося
   const inv = await inventoryOf(db, id);

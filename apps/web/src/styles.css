@@ -225,3 +225,8 @@ section > .row:first-of-type { border-top: 0; }
 .hint.risk { justify-self: center; margin: 0 auto 10px; padding: 7px 14px; max-width: 86%; border-radius: 14px; font-size: 13px; text-shadow: none;
   background: rgba(20, 24, 30, .46); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 210, 90, .55); color: #ffe2a0; }
 .hint.risk.danger { border-color: rgba(255, 110, 100, .7); color: #ffc2bb; }
+
+/* Магазин: шесть вкладок с лодками, длинные значения в карточке переносятся */
+.shop-tabs.six { gap: 2px; padding: 3px; }
+.shop-tabs.six button { font-size: 11px; padding: 9px 0; letter-spacing: -.2px; }
+.shop-hero dd.wrap { text-align: right; max-width: 62%; font-weight: 500; }

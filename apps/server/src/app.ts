@@ -60,6 +60,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.post("/api/location", withState((db, id, b) => game.setLocation(db, id, b.locationId)));
   app.post("/api/equip", withState((db, id, b) => game.equip(db, id, b.gearId)));
   app.post("/api/shop/buy", withState((db, id, b) => game.buy(db, id, b.gearId)));
+  app.post("/api/shop/repair", withState((db, id, b) => game.repair(db, id, b.gearId)));
+  app.post("/api/boats/rent", withState((db, id, b) => game.rentBoat(db, id, b.boatId)));
   app.post("/api/sell", withState((db, id, b) => game.sell(db, id, b.catchIds)));
   app.post("/api/cast", withState((db, id, b) => game.cast(db, id, b.tournamentId)));
   app.post("/api/hook", withState((db, id, b) => game.hook(db, id, b.castId)));

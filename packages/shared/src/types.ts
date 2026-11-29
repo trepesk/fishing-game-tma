@@ -44,8 +44,25 @@ export interface Location {
   mapY: number;
   /** Дистанция заброса, м */
   castDistance: number;
+  /** Нужна лодка не ниже этого класса (см. data/boats.ts). Без поля ловят с берега. */
+  boat?: number;
+  /** Чьи картинки использовать: дальняя точка того же водоёма берёт фон основной локации */
+  art?: string;
   /** Вода: пресная или море. В море ловят только морским удилищем, в пресной воде поплавочным и спиннингом. */
   water: Water;
+}
+
+export interface Boat {
+  id: string;
+  name: Text;
+  /** Класс лодки: 1 надувная .. 6 экспедиционная яхта. Старший заменяет младшие. */
+  cls: number;
+  minLevel: number;
+  /** Цена в монетах */
+  price: number;
+  /** Куда пускает, одной строкой */
+  note: Text;
+  tint: [string, string];
 }
 
 export interface Region {

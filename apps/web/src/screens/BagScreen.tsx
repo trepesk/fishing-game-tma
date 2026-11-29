@@ -1,4 +1,4 @@
-import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, type MsgKey } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -16,6 +16,15 @@ export function BagScreen({ state, t, run }: ScreenProps) {
         return (
           <section key={slot}>
             <h3>{t(`slot_${slot}` as MsgKey)}</h3>
+            {GEAR.filter((g) => g.slot === slot && state.broken.includes(g.id)).map((g) => (
+              <div className="row misfit" key={g.id}>
+                <GearArt gear={g} />
+                <span className="grow"><b>{g.name[lang]}</b><small>{t("broken")}</small></span>
+                <span className="acts">
+                  <button className="mini" disabled={state.player.coins < repairPrice(g)} onClick={() => run(() => api.repair(g.id))}>{t("repairFor")} {repairPrice(g)}</button>
+                </span>
+              </div>
+            ))}
             {owned.length === 0 && <div className="row"><span className="lock">{t("emptySlot")}</span></div>}
             {owned.map((g) => {
               const equipped = loadout[slot] === g.id;

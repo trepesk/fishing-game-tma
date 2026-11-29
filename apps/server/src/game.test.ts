@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { ECON, Fight, GEAR_BY_ID, LOCATION_BY_ID, START_COINS, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, fightParams, resolveLoadout, rollCast, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -274,6 +274,7 @@ describe("break-offs and breakage", () => {
     const loadout: Loadout = { rod: "sea_wolf", reel: "reel_spin", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" };
     for (const id of Object.values(loadout)) await set(id, id === "hook_sea" ? 2 : 1);
     await set("reel_rapids", 1);
+    await set("boat_sea", 1);
     await wear(loadout, "open_sea");
     const loc = LOCATION_BY_ID.open_sea!, gear = resolveLoadout(loadout);
     let seed = 1;
@@ -297,6 +298,80 @@ describe("break-offs and breakage", () => {
     // В руках лучшая из оставшихся катушек
     expect(f.json.state.player.loadout.reel).toBe("reel_rapids");
     expect(f.json.state.player.loadout.rod).toBe("sea_wolf");
+  });
+});
+
+describe("boats and rod repair", () => {
+  const set = (gearId: string, qty: number) => pool.query(
+    "INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = $3, broken = false", [UID, gearId, qty]);
+  const coins = async () => (await api("GET", "/api/me")).json.player.coins as number;
+
+  it("a boat location needs a boat: rent for a day or buy", async () => {
+    await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
+    await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id LIKE 'boat_%'", [UID]);
+    await pool.query("DELETE FROM boat_rentals WHERE player_id = $1", [UID]);
+    await pool.query("UPDATE players SET xp = 100000000, coins = 10000000, location_id = 'reed_pond' WHERE id = $1", [UID]);
+    expect((await api("POST", "/api/location", { locationId: "mill_deep" })).json.error).toBe("boat_required");
+    expect((await api("POST", "/api/location", { locationId: "open_sea" })).json.error).toBe("boat_required");
+
+    const before = await coins();
+    const r = await api("POST", "/api/boats/rent", { boatId: "boat_inflatable" });
+    expect(r.json.state.rentedBoats).toEqual(["boat_inflatable"]);
+    expect(r.json.state.player.coins).toBe(before - rentPrice(BOAT_BY_ID.boat_inflatable!));
+    expect((await api("POST", "/api/boats/rent", { boatId: "boat_inflatable" })).json.error).toBe("already_owned");
+    expect((await api("POST", "/api/location", { locationId: "mill_deep" })).status).toBe(200);
+    // Надувная лодка в море не пускает
+    expect((await api("POST", "/api/location", { locationId: "open_sea" })).json.error).toBe("boat_required");
+
+    const b = await api("POST", "/api/shop/buy", { gearId: "boat_sea" });
+    expect(b.json.state.inventory.boat_sea).toBe(1);
+    expect((await api("POST", "/api/shop/buy", { gearId: "boat_sea" })).json.error).toBe("already_owned");
+    expect((await api("POST", "/api/location", { locationId: "open_sea" })).status).toBe(200);
+    // Старшая лодка заменяет младшие, а вчерашний прокат уже не действует
+    await pool.query("UPDATE boat_rentals SET day = CURRENT_DATE - 1 WHERE player_id = $1", [UID]);
+    expect((await api("POST", "/api/location", { locationId: "mill_deep" })).status).toBe(200);
+    await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id = 'boat_sea'", [UID]);
+    expect((await api("POST", "/api/cast")).json.error).toBe("boat_required");
+    expect((await api("POST", "/api/boats/rent", { boatId: "nope" })).json.error).toBe("bad_boat");
+  });
+
+  it("a broken rod stays with the player and is repaired for half the price", async () => {
+    await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
+    await set("boat_sea", 1);
+    // Слабое удилище и сильная катушка: ломаться будет удилище
+    const loadout: Loadout = { rod: "sea_pier", reel: "reel_narwhal", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" };
+    for (const id of Object.values(loadout)) await set(id, 3);
+    await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id LIKE 'sea_%'", [UID]);
+    await set("sea_pier", 1);
+    await set("sea_breeze", 1);
+    await pool.query("UPDATE players SET loadout = $2, location_id = 'open_sea' WHERE id = $1", [UID, JSON.stringify(loadout)]);
+    const loc = LOCATION_BY_ID.open_sea!, gear = resolveLoadout(loadout);
+    let seed = 1;
+    for (;; seed++) {
+      const roll = rollCast(seed, loc, gear);
+      if (!roll.noBite && fightParams(roll, loc, gear).breakAt?.what === "rod") break;
+    }
+    const c = await api("POST", "/api/cast");
+    const castId = c.json.result.castId;
+    await pool.query("UPDATE casts SET seed = $2, status = 'waiting' WHERE id = $1", [castId, seed]);
+    await ageCast(castId, rollCast(seed, loc, gear).biteDelayMs + 400);
+    await api("POST", "/api/hook", { castId });
+    const f = await api("POST", "/api/fight/finish", { castId, toggles: [] });
+    expect(f.json.result.outcome).toBe("rod_broke");
+    expect(f.json.state.broken).toEqual(["sea_pier"]);
+    expect(f.json.state.inventory.sea_pier).toBeUndefined();
+    // В руках другое морское удилище из рюкзака
+    expect(f.json.state.player.loadout.rod).toBe("sea_breeze");
+    expect((await api("POST", "/api/equip", { gearId: "sea_pier" })).json.error).toBe("not_owned");
+
+    expect((await api("POST", "/api/shop/repair", { gearId: "sea_breeze" })).json.error).toBe("not_broken");
+    expect((await api("POST", "/api/shop/repair", { gearId: "reel_spin" })).json.error).toBe("bad_gear");
+    const before = await coins();
+    const r = await api("POST", "/api/shop/repair", { gearId: "sea_pier" });
+    expect(r.json.state.player.coins).toBe(before - repairPrice(GEAR_BY_ID.sea_pier!));
+    expect(r.json.state.broken).toEqual([]);
+    expect(r.json.state.inventory.sea_pier).toBe(1);
+    expect((await api("POST", "/api/shop/repair", { gearId: "sea_pier" })).json.error).toBe("not_broken");
   });
 });
 

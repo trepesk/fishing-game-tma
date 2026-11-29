@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, type Lang, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, boatClass, boatForClass, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 
 interface Props {
@@ -21,6 +21,8 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
   const region = REGIONS[regionIdx]!;
   const spots = LOCATIONS.filter((l) => l.regionId === region.id);
   const sel = selId ? LOCATION_BY_ID[selId] : undefined;
+  // Лодка игрока: своя или взятая сегодня напрокат
+  const myBoat = boatClass([...Object.keys(state.inventory).filter((id) => state.inventory[id]! > 0), ...state.rentedBoats]);
   const turn = (d: number) => { setSelId(null); setRegionIdx((i) => (i + d + REGIONS.length) % REGIONS.length); };
 
   return (
@@ -43,7 +45,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
               <button key={l.id} className={`spot ${locked ? "locked" : ""} ${here ? "here" : ""} ${selId === l.id ? "sel" : ""}`}
                 style={{ left: `${l.mapX * 100}%`, top: `${l.mapY * 100}%` }}
                 onClick={(e) => { e.stopPropagation(); setSelId(l.id); }}>
-                <LocImg id={l.id} className="spotimg" />
+                <LocImg id={l.art ?? l.id} className="spotimg" />
                 <span>{l.name[lang]}{locked ? ` · ${l.minLevel}` : ""}</span>
               </button>
             );
@@ -57,7 +59,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
         const here = sel.id === current.id;
         return (
           <article className="spotcard" key={sel.id}>
-            <LocImg key={sel.id} id={sel.id} className="locimg" posY={Math.round((sel.bgHorizon ?? 0.4) * 100)}>
+            <LocImg key={sel.id} id={sel.art ?? sel.id} className="locimg" posY={Math.round((sel.bgHorizon ?? 0.4) * 100)}>
               {sel.reserve && <em>{t("reserve")}</em>}
             </LocImg>
             <div className="locbody">
@@ -73,6 +75,8 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                 <span className="tagon">{t("youAreHere")}</span>
               ) : locked ? (
                 <span className="lock">{t("needLevel")} {sel.minLevel}</span>
+              ) : sel.boat && myBoat < sel.boat ? (
+                <span className="lock">{t("needBoat")}: {boatForClass(sel.boat)?.name[lang]}</span>
               ) : (
                 <button className="mini" onClick={() => onGo(sel.id)}>
                   {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}

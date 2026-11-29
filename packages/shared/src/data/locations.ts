@@ -77,6 +77,33 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "mill_deep",
+    art: "mill_pool",
+    boat: 1,
+    name: { ru: "Мельничный омут: яма", en: "Mill Pool: The Deep" },
+    description: {
+      ru: "С лодки над самой ямой, куда с берега не добросить. Карп, судак и сом.",
+      en: "From a boat right over the hole no shore cast can reach. Carp, zander and catfish."
+    },
+    minLevel: 12,
+    econLevel: 24,
+    reserve: false,
+    castDistance: 20,
+    water: "fresh",
+    bgHorizon: 0.62,
+    regionId: "lakeland", mapX: 0.7, mapY: 0.38,
+    bgFocusX: 0.42,
+    spawns: [
+      { fishId: "carp", weight: 30 },
+      { fishId: "bream", weight: 22 },
+      { fishId: "zander", weight: 16 },
+      { fishId: "pike", weight: 12 },
+      { fishId: "tench", weight: 10 },
+      { fishId: "eel", weight: 4 },
+      { fishId: "catfish", weight: 4 }
+    ]
+  },
+  {
     id: "stone_cape",
     name: { ru: "Каменный мыс", en: "Stone Cape" },
     description: {
@@ -109,6 +136,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       en: "A boat trip beyond the horizon. Tuna, swordfish and marlin."
     },
     minLevel: 60,
+    boat: 4,
     econLevel: 68,
     reserve: false,
     castDistance: 60,
