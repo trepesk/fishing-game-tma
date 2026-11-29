@@ -737,7 +737,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 28,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.40726159230096237,
     regionId: "jungle", mapX: 0.6, mapY: 0.42,
     spawns: [
       { fishId: "golden_dorado", weight: 22 },
