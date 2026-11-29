@@ -1,21 +1,32 @@
-import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type MsgKey } from "@bite/shared";
+import { useState } from "react";
+import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type MsgKey, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { bitesList, gearStats } from "./ShopScreen";
 
-/** Рюкзак: всё, что есть у игрока, по слотам. Здесь выбирается, чем ловить. */
+/** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
 export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
+  const [tab, setTab] = useState<Slot>("rod");
+  const has = (slot: Slot) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0);
   return (
-    <div className="list">
-      {SLOTS.map((slot) => {
-        const owned = GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0);
+    <div className="list bag">
+      <div className="shop-tabs bag-tabs">
+        {SLOTS.map((s) => (
+          <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
+            {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
+          </button>
+        ))}
+      </div>
+      {[tab].map((slot) => {
+        // Сверху то, что в руках, потом подходящее к удилищу, неподходящая наживка в конце
+        const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
+        const owned = has(slot).sort((a, b) => fits(a) - fits(b));
         return (
           <section key={slot}>
-            <h3>{t(`slot_${slot}` as MsgKey)}</h3>
             {GEAR.filter((g) => g.slot === slot && state.broken.includes(g.id)).map((g) => (
               <div className="row misfit" key={g.id}>
                 <GearArt gear={g} />
