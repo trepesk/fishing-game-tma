@@ -76,6 +76,13 @@ button:disabled { opacity: .5; cursor: default; }
 .worldmap { animation: mapin .25s ease-out; position: absolute; inset: 0; z-index: 5; background: var(--bg); }
 .maphead { position: absolute; top: var(--top-h); left: 10px; right: 10px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 16px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
 .maphead h2 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; }
+.mapview.world { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.mapview.world::-webkit-scrollbar { display: none; }
+.worldcanvas { position: relative; height: 100%; aspect-ratio: 3 / 2; }
+.spot.region:disabled { opacity: 1; cursor: default; }
+.spot.region .spotimg.blank { filter: none; background-image: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 60%); }
+.spot.region.soon .spotimg { width: 56px; height: 56px; border-style: dashed; }
+.spot.region.soon small { color: var(--mute); }
 .mapback { padding: 6px 12px; margin-left: -10px; border-radius: 999px; background: rgba(255, 255, 255, .12); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .maphead h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mapcanvas.zoomin { animation: mapzoom .3s ease-out; }

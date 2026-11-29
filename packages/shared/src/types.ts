@@ -73,6 +73,10 @@ export interface Region {
   /** Место региона на общей карте мира, доли ширины и высоты */
   worldX: number;
   worldY: number;
+  /** Регион ещё не открыт: локаций нет, на карте мира стоит метка «Скоро» с уровнями */
+  soon?: [number, number];
+  /** Цвет метки региона без картинки */
+  tint?: string;
 }
 
 interface GearBase {

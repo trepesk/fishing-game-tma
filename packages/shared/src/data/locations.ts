@@ -386,8 +386,16 @@ export const LOCATIONS: Location[] = RAW.map(({ free, ...l }) => ({ ...l, dailyF
 export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
 
 /** Регионы карты мира. Новый регион: добавить сюда и указать его regionId у локаций. Картинка карты: apps/web/public/maps/<id>.jpg */
+/** Регионы на карте мира (ширина карты вдвое больше высоты экрана). С soon: в планах, локаций пока нет. */
 export const REGIONS: Region[] = [
-  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" }, worldX: 0.36, worldY: 0.74 },
-  { id: "bigriver", name: { ru: "Большая река", en: "Big River" }, worldX: 0.62, worldY: 0.52 },
-  { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.4, worldY: 0.29 }
+  { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" }, worldX: 0.2, worldY: 0.68 },
+  { id: "bigriver", name: { ru: "Большая река", en: "Big River" }, worldX: 0.335, worldY: 0.51 },
+  { id: "highlands", name: { ru: "Горный край", en: "Highlands" }, worldX: 0.235, worldY: 0.33, soon: [28, 44], tint: "#8d8f86" },
+  { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.455, worldY: 0.38, tint: "#4f97b6" },
+  { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, soon: [48, 66], tint: "#3f8a4e" },
+  { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, soon: [60, 76], tint: "#2a5f8a" },
+  { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, soon: [70, 88], tint: "#e0b45a" },
+  { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, soon: [22, 90], tint: "#bfe0f2" },
+  { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, soon: [45, 86], tint: "#7a8a52" },
+  { id: "worldsend", name: { ru: "Край света", en: "World's End" }, worldX: 0.915, worldY: 0.7, soon: [90, 100], tint: "#5a4a6a" }
 ];

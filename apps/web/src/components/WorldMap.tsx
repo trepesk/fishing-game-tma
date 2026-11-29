@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, boatClass, boatForClass, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 
@@ -24,6 +24,13 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
   // Лодка игрока: своя или взятая сегодня напрокат
   const myBoat = boatClass([...Object.keys(state.inventory).filter((id) => state.inventory[id]! > 0), ...state.rentedBoats]);
   const open = (id: string | null) => { setSelId(null); setRegionId(id); };
+  // Карта мира шире экрана: при открытии ставим текущий регион по центру
+  const worldRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const view = worldRef.current;
+    const pin = view?.querySelector<HTMLElement>(`[data-region="${current.regionId}"]`);
+    if (view && pin) view.scrollLeft = pin.offsetLeft - view.clientWidth / 2;
+  }, [regionId, current.regionId]);
 
   return (
     <div className="worldmap">
@@ -34,24 +41,24 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       </div>
 
       {!region && (
-        <div className="mapview">
-          <div className="mapcanvas">
+        <div className="mapview world" ref={worldRef}>
+          <div className="worldcanvas">
             <GlobalMap />
             <img className="mapart" src="/maps/world.jpg" alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {REGIONS.map((r) => {
               const locs = LOCATIONS.filter((l) => l.regionId === r.id);
-              const from = Math.min(...locs.map((l) => l.minLevel));
-              const to = Math.max(...locs.map((l) => l.minLevel));
-              const locked = state.player.level < from;
+              const from = r.soon ? r.soon[0] : Math.min(...locs.map((l) => l.minLevel));
+              const to = r.soon ? r.soon[1] : Math.max(...locs.map((l) => l.minLevel));
+              const locked = !!r.soon || state.player.level < from;
               const here = r.id === current.regionId;
-              const face = here ? current : locs[0]!;
+              const face = here ? current : locs.find((l) => !l.boat) ?? locs[0];
               return (
-                <button key={r.id} className={`spot region ${locked ? "locked" : ""} ${here ? "here" : ""}`}
+                <button key={r.id} data-region={r.id} disabled={!!r.soon} className={`spot region ${locked ? "locked" : ""} ${here ? "here" : ""} ${r.soon ? "soon" : ""}`}
                   style={{ left: `${r.worldX * 100}%`, top: `${r.worldY * 100}%` }} onClick={() => open(r.id)}>
                   {here && <i className="herepin">{t("youAreHere")}</i>}
-                  <LocImg id={face.art ?? face.id} className="spotimg" />
+                  {face ? <LocImg id={face.art ?? face.id} className="spotimg" tint={r.tint} /> : <div className="spotimg blank" style={{ background: r.tint }} />}
                   <span>{r.name[lang]}</span>
-                  <small>{t("levelShort")} {from}–{to} · {locs.length} {t("spotsShort")}</small>
+                  <small>{r.soon ? `${t("comingSoon")} · ` : ""}{t("levelShort")} {from}–{to}{r.soon ? "" : ` · ${locs.length} ${t("spotsShort")}`}</small>
                 </button>
               );
             })}
@@ -124,10 +131,10 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
 }
 
 /** Картинка локации: сразу размытая миниатюра, полная плавно проявляется, когда загрузится */
-function LocImg({ id, className, posY = 60, children }: { id: string; className: string; posY?: number; children?: React.ReactNode }) {
+function LocImg({ id, className, posY = 60, tint, children }: { id: string; className: string; posY?: number; tint?: string; children?: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   return (
-    <div className={`fadeimg ${className} ${ready ? "ready" : ""}`} style={{ backgroundImage: `url(/locations/${id}.thumb.jpg)`, backgroundPositionY: `${posY}%` }}>
+    <div className={`fadeimg ${className} ${ready ? "ready" : ""}`} style={{ backgroundImage: `url(/locations/${id}.thumb.jpg)`, backgroundPositionY: `${posY}%`, backgroundColor: tint }}>
       <img src={`/locations/${id}.jpg`} alt="" draggable={false} style={{ objectPosition: `center ${posY}%` }}
         ref={(el) => { if (el?.complete && el.naturalWidth > 0) setReady(true); }} onLoad={() => setReady(true)} />
       {!ready && <span className="spin" />}
@@ -362,60 +369,130 @@ function BigRiverMap() {
   );
 }
 
-/** Общая карта мира: суша с озёрами на юге, большая река через середину и море на севере */
+/**
+ * Общая карта мира, вдвое шире своей высоты: большой материк на западе (зона, горы, озёра, река, побережье),
+ * ледяной остров на севере, материк джунглей на юго-востоке, тропический архипелаг и вулкан на краю света.
+ * Координаты совпадают с worldX/worldY регионов (x*280, y*140).
+ */
 function GlobalMap() {
-  const trees: [number, number][] = [
-    [14, 96], [20, 88], [12, 110], [22, 118], [46, 122], [56, 112], [70, 104], [80, 92], [84, 76], [78, 60], [24, 62], [16, 72],
-    [30, 54], [74, 118], [62, 126], [36, 128], [86, 108], [20, 50], [70, 48]
-  ];
+  const SAND = "#ecdcab";
+  const land = (d: string, fill: string, shelf = true) => (
+    <>
+      {shelf && <path d={d} fill="#7fc0cf" opacity=".35" stroke="#7fc0cf" strokeWidth="6" strokeLinejoin="round" />}
+      <path d={d} fill={fill} stroke={SAND} strokeWidth="1.6" strokeLinejoin="round" paintOrder="stroke" />
+    </>
+  );
+  const tree = (x: number, y: number, c = "#5f8a4e", c2 = "#79a35e", i = 0) => (
+    <g key={`${x}-${y}-${i}`}><ellipse cx={x} cy={y + 1.5} rx="1.8" ry=".6" fill="#000" opacity=".14" /><circle cx={x} cy={y} r="1.6" fill={c} /><circle cx={x - 0.5} cy={y - 0.5} r=".9" fill={c2} /></g>
+  );
+  const peak = (x: number, y: number, k: number, rock = "#8d8f86", shade = "#74776f", cap = "#f2f4f2", i = 0) => (
+    <g key={`${x}-${y}-${i}`} transform={`translate(${x} ${y}) scale(${k})`}>
+      <path d="M-6 4 L0 -6 L6 4Z" fill={rock} /><path d="M0 -6 L6 4 H1Z" fill={shade} /><path d="M-1.6 -3.3 L0 -6 L1.7 -3.2 L0 -2.2Z" fill={cap} />
+    </g>
+  );
+  const palm = (x: number, y: number, i = 0) => (
+    <g key={`${x}-${y}-${i}`} transform={`translate(${x} ${y})`}>
+      <path d="M0 2 Q.6 0 0 -2" stroke="#7a5a36" strokeWidth=".6" fill="none" /><path d="M0 -2 q-2.4 -1.4 -3.4 .4 M0 -2 q2.4 -1.4 3.4 .4 M0 -2 q-1 -2.6 -2.8 -2.2 M0 -2 q1 -2.6 2.8 -2.2" stroke="#3f8a4e" strokeWidth=".8" fill="none" strokeLinecap="round" />
+    </g>
+  );
+  const forest: [number, number][] = [[30, 100], [36, 108], [44, 112], [70, 100], [78, 94], [84, 104], [64, 112], [52, 118], [92, 86], [98, 74], [24, 90], [40, 78], [74, 82], [104, 62], [88, 66]];
+  const jungle: [number, number][] = [[176, 96], [184, 92], [190, 100], [202, 94], [208, 102], [182, 108], [196, 110], [212, 110], [172, 104], [200, 86], [188, 116], [206, 118]];
+  const waves: [number, number][] = [[130, 22], [150, 108], [118, 108], [236, 86], [250, 40], [146, 60], [226, 122], [20, 22], [268, 62], [134, 126], [96, 126], [240, 20]];
   return (
-    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="mapbase" viewBox="0 0 280 140" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <linearGradient id="gsea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2f6f95" /><stop offset="1" stopColor="#4f97b6" />
+        <linearGradient id="gsea" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#2a6890" /><stop offset=".55" stopColor="#3f86ab" /><stop offset="1" stopColor="#2f7396" />
         </linearGradient>
         <linearGradient id="gland" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#c7c58c" /><stop offset=".5" stopColor="#aebb7c" /><stop offset="1" stopColor="#8fa86c" />
+          <stop offset="0" stopColor="#c2c389" /><stop offset=".5" stopColor="#aebb7c" /><stop offset="1" stopColor="#93ab72" />
         </linearGradient>
-        <radialGradient id="gvig" cx=".5" cy=".5" r=".75">
-          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#1b2c34" stopOpacity=".55" />
+        <linearGradient id="gjung" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5f9a57" /><stop offset="1" stopColor="#3f7d4c" />
+        </linearGradient>
+        <radialGradient id="gdeep" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#1d4f78" /><stop offset="1" stopColor="#1d4f78" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="gglow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#d7e86a" stopOpacity=".55" /><stop offset="1" stopColor="#d7e86a" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width="100" height="140" fill="url(#gsea)" />
-      {[[12, 16], [70, 12], [84, 26], [20, 30]].map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1.4 4 0 t4 0`} fill="none" stroke="#bfe3ef" strokeWidth=".5" opacity=".6" />)}
-      {/* суша: отмель, пляж и берег */}
-      <path d="M-4 52 Q10 40 24 44 Q34 34 48 40 Q58 46 66 38 Q80 30 104 40 V144 H-4Z" fill="#7fb9c9" opacity=".55" />
-      <path d="M-4 55 Q10 44 24 48 Q34 39 48 44 Q58 50 66 43 Q80 35 104 44 V144 H-4Z" fill="#ecdcab" />
-      <path d="M-4 58 Q10 48 24 52 Q34 43 48 48 Q58 54 66 47 Q80 39 104 48 V144 H-4Z" fill="url(#gland)" />
-      {/* леса и поля */}
-      <path d="M-4 80 Q14 70 26 82 Q30 100 14 112 Q4 116 -4 112Z" fill="#6f8f5c" opacity=".7" />
-      <path d="M68 96 Q86 88 104 96 V128 Q84 132 70 120Z" fill="#6f8f5c" opacity=".6" />
-      <path d="M40 116 Q58 110 72 120 Q70 136 50 138 Q38 132 40 116Z" fill="#d6cf8e" opacity=".5" />
-      {/* горы на востоке: место будущих регионов */}
-      {[[84, 62, 1.2], [91, 66, 1], [78, 67, .9]].map(([x, y, k], i) => (
-        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
-          <path d="M-6 4 L0 -6 L6 4Z" fill="#8d8f86" /><path d="M0 -6 L6 4 H1Z" fill="#74776f" /><path d="M-1.6 -3.3 L0 -6 L1.7 -3.2 L0 -2.2Z" fill="#f2f4f2" />
-        </g>
-      ))}
-      {/* большая река: из озёр на юге к морю на севере, в устье дельта */}
+      <rect width="280" height="140" fill="url(#gsea)" />
+      <ellipse cx="156" cy="88" rx="26" ry="20" fill="url(#gdeep)" />
+      <ellipse cx="246" cy="60" rx="30" ry="22" fill="url(#gdeep)" opacity=".6" />
+      {waves.map(([x, y], i) => <path key={i} d={`M${x} ${y} q2 -1.4 4 0 t4 0`} fill="none" stroke="#bfe3ef" strokeWidth=".5" opacity=".55" />)}
+
+      {/* большой западный материк */}
+      {land("M8 52 Q14 36 34 32 Q52 22 74 30 Q92 26 106 38 Q124 40 132 52 Q136 66 124 74 Q118 86 104 92 Q98 110 80 118 Q60 128 40 122 Q22 120 14 104 Q4 92 8 76 Q4 62 8 52Z", "url(#gland)")}
+      <path d="M22 86 Q40 80 52 92 Q56 108 40 116 Q24 116 18 104Z" fill="#6f8f5c" opacity=".55" />
+      <path d="M78 84 Q96 78 106 86 Q102 102 86 110 Q76 104 78 84Z" fill="#6f8f5c" opacity=".5" />
+      {/* Запретная зона: выжженная земля, трубы и свечение */}
+      <path d="M9 56 Q18 46 32 50 Q40 60 36 72 Q26 80 12 76 Q6 66 9 56Z" fill="#8a8b62" opacity=".9" />
+      <ellipse cx="24" cy="64" rx="12" ry="9" fill="url(#gglow)" />
+      <path d="M17 70 v-7 h2.4 v7 M21.5 70 v-9 h2.4 v9 M27 70 l1 -6 h3 l1 6Z" fill="#5c5f58" />
+      <path d="M18.2 62 q-1.6 -2 0 -3.6 M22.7 60 q-1.6 -2 0 -3.6" fill="none" stroke="#c9ceb8" strokeWidth=".6" opacity=".7" />
+      <path d="M11 55 Q22 49 34 53" fill="none" stroke="#3b3d36" strokeWidth=".5" strokeDasharray=".8 .8" />
+      {/* Горный край */}
+      {[[52, 42, 1.5], [62, 38, 1.9], [73, 43, 1.5], [82, 40, 1.2], [45, 47, 1.1], [68, 49, 1.1]].map(([x, y, k], i) => peak(x!, y!, k!, "#8d8f86", "#74776f", "#f2f4f2", i))}
+      <path d="M62 50 Q66 56 72 58" fill="none" stroke="#5a9db8" strokeWidth="1.1" strokeLinecap="round" />
+      {/* озёра и большая река до моря */}
       <g fill="none" strokeLinecap="round">
-        <path d="M40 100 Q52 92 58 82 Q66 70 62 60 Q59 52 61 40" stroke="#ecdcab" strokeWidth="5.4" />
-        <path d="M40 100 Q52 92 58 82 Q66 70 62 60 Q59 52 61 40" stroke="#4f97b6" strokeWidth="3.8" />
+        <path d="M60 92 Q74 86 84 76 Q94 68 100 60 Q108 52 124 52" stroke={SAND} strokeWidth="4.6" />
+        <path d="M60 92 Q74 86 84 76 Q94 68 100 60 Q108 52 124 52" stroke="#4f97b6" strokeWidth="3" />
+        <path d="M72 58 Q84 62 92 68" stroke="#4f97b6" strokeWidth="1.4" />
       </g>
-      {/* озёра */}
-      <path d="M26 98 Q32 92 40 95 Q46 100 42 107 Q34 112 28 108 Q23 103 26 98Z" fill="#5a9db8" stroke="#ecdcab" strokeWidth="1" />
-      <ellipse cx="24" cy="116" rx="6" ry="3.6" fill="#5a9db8" stroke="#ecdcab" strokeWidth=".9" />
-      <ellipse cx="46" cy="114" rx="4.4" ry="2.8" fill="#5a9db8" stroke="#ecdcab" strokeWidth=".9" />
-      {/* мыс и маяк на побережье */}
-      <path d="M30 47 Q36 36 44 38 Q42 44 46 46 Q38 50 30 47Z" fill="#b9b4a8" stroke="#ecdcab" strokeWidth=".8" />
-      <path d="M43 38 v-6 M41.8 32 h2.4" stroke="#f6f1e4" strokeWidth="1.2" strokeLinecap="round" /><circle cx="43" cy="31" r=".9" fill="#f0b429" />
-      {/* дорога между регионами */}
-      <path d="M36 104 Q50 96 60 76 Q66 58 44 42" fill="none" stroke="#5b4a2c" strokeWidth="1.5" strokeLinecap="round" opacity=".22" />
-      <path d="M36 104 Q50 96 60 76 Q66 58 44 42" fill="none" stroke="#f6ecc9" strokeWidth="1" strokeLinecap="round" strokeDasharray="2.2 1.8" />
-      {trees.map(([x, y], i) => (
-        <g key={i}><ellipse cx={x} cy={y + 1.6} rx="2" ry=".7" fill="#000" opacity=".14" /><circle cx={x} cy={y} r="1.8" fill="#5f8a4e" /><circle cx={x - 0.5} cy={y - 0.5} r="1" fill="#79a35e" /></g>
+      <path d="M46 92 Q52 86 60 89 Q66 94 62 100 Q54 105 48 101 Q43 97 46 92Z" fill="#5a9db8" stroke={SAND} strokeWidth=".9" />
+      <ellipse cx="44" cy="108" rx="5" ry="3" fill="#5a9db8" stroke={SAND} strokeWidth=".8" />
+      <ellipse cx="66" cy="106" rx="3.8" ry="2.4" fill="#5a9db8" stroke={SAND} strokeWidth=".8" />
+      {/* побережье: мыс с маяком */}
+      <path d="M124 46 Q132 40 138 46 Q134 50 136 54 Q128 56 124 52Z" fill="#b9b4a8" stroke={SAND} strokeWidth=".8" />
+      <path d="M134 45 v-6 M132.8 39 h2.4" stroke="#f6f1e4" strokeWidth="1.2" strokeLinecap="round" /><circle cx="134" cy="38" r=".9" fill="#f0b429" />
+      {forest.map(([x, y], i) => tree(x, y, "#5f8a4e", "#79a35e", i))}
+      {/* тропа между открытыми регионами */}
+      <path d="M56 95 Q76 90 94 71 Q104 60 127 53" fill="none" stroke="#5b4a2c" strokeWidth="1.5" strokeLinecap="round" opacity=".22" />
+      <path d="M56 95 Q76 90 94 71 Q104 60 127 53" fill="none" stroke="#f6ecc9" strokeWidth="1" strokeLinecap="round" strokeDasharray="2.2 1.8" />
+
+      {/* Зимняя сказка: ледяной остров с северным сиянием */}
+      <path d="M140 18 Q162 4 192 14" fill="none" stroke="#7af0c8" strokeWidth="2.4" opacity=".35" strokeLinecap="round" />
+      <path d="M146 12 Q168 0 198 10" fill="none" stroke="#b79cff" strokeWidth="1.6" opacity=".3" strokeLinecap="round" />
+      {land("M142 36 Q150 24 166 26 Q182 22 192 32 Q198 42 188 50 Q174 56 160 52 Q144 50 142 36Z", "#e9f3f8")}
+      <path d="M150 38 Q162 32 176 36 Q184 42 176 46 Q162 48 152 44Z" fill="#cfe6f2" />
+      {[[156, 34, 1], [180, 34, 1.1], [170, 30, .8]].map(([x, y, k], i) => peak(x!, y!, k!, "#b9d3e2", "#9fc0d4", "#ffffff", i))}
+      {[[150, 46], [186, 44], [164, 49]].map(([x, y], i) => (
+        <g key={i} transform={`translate(${x} ${y})`}><path d="M0 -3.4 L2 1.6 H-2Z" fill="#6f9a8a" /><path d="M0 -3.4 L.9 -1.2 H-.9Z" fill="#fff" /></g>
       ))}
-      <rect width="100" height="140" fill="url(#gvig)" />
+      <path d="M134 30 l3 -2 2 2.4 -3 1.6Z M198 54 l2.6 -1.4 1.4 2 -2.6 1Z M204 26 l2 -1.6 2 1.6 -2 1.6Z" fill="#e9f3f8" opacity=".9" />
+
+      {/* материк джунглей с рекой */}
+      {land("M166 92 Q176 82 194 84 Q210 80 220 92 Q226 106 216 118 Q202 128 184 124 Q168 122 164 108 Q162 98 166 92Z", "url(#gjung)")}
+      <path d="M214 96 Q200 98 194 104 Q186 110 176 108 Q170 108 165 104" fill="none" stroke="#6fb7b0" strokeWidth="2" strokeLinecap="round" />
+      {jungle.map(([x, y], i) => tree(x, y, "#2f6f44", "#4f9a5c", i))}
+      {[[178, 88], [206, 90], [214, 112], [172, 116]].map(([x, y], i) => palm(x!, y!, i))}
+
+      {/* Тропики: архипелаг с лагуной */}
+      <ellipse cx="228" cy="60" rx="22" ry="15" fill="#6fd0d6" opacity=".28" />
+      {land("M214 60 Q218 52 228 54 Q236 56 234 64 Q228 70 220 68 Q213 66 214 60Z", "#e9d9a4", false)}
+      <ellipse cx="225" cy="61" rx="5" ry="3.4" fill="#7fb36a" />
+      {land("M240 50 Q246 46 250 52 Q248 58 242 56Z", "#e9d9a4", false)}
+      {land("M238 70 Q244 68 246 73 Q242 77 238 74Z", "#e9d9a4", false)}
+      {land("M206 46 Q210 43 213 47 Q210 50 206 49Z", "#e9d9a4", false)}
+      {[[222, 59], [228, 62], [245, 52], [242, 72], [209, 46]].map(([x, y], i) => palm(x!, y!, i))}
+
+      {/* Край света: вулкан среди тумана и скал */}
+      <ellipse cx="256" cy="98" rx="24" ry="16" fill="#1a2c44" opacity=".45" />
+      {land("M244 100 Q248 90 258 90 Q268 90 270 100 Q268 108 256 109 Q246 108 244 100Z", "#5d5866", false)}
+      <path d="M249 102 L256 88 L263 102Z" fill="#48434f" /><path d="M254.4 91 L256 88 L257.6 91 L256 92.2Z" fill="#ff7a3a" />
+      <path d="M256 87 q-2 -3 0 -5 q2 -2 0 -4" fill="none" stroke="#cfd3dc" strokeWidth="1" opacity=".5" strokeLinecap="round" />
+      <path d="M236 110 l1.6 -3 1.6 3Z M272 86 l1.4 -2.6 1.4 2.6Z M240 86 l1.2 -2.2 1.2 2.2Z" fill="#48434f" />
+
+      {/* морские пути к будущим регионам */}
+      <g fill="none" stroke="#e8f6fb" strokeWidth=".7" strokeDasharray=".4 2" strokeLinecap="round" opacity=".7">
+        <path d="M134 56 Q146 70 154 84" /><path d="M160 90 Q170 96 178 98" /><path d="M162 82 Q190 66 214 62" /><path d="M136 46 Q146 44 152 42" /><path d="M236 68 Q246 80 252 92" />
+      </g>
+      {/* компас */}
+      <g transform="translate(118 114)" opacity=".8">
+        <circle r="6" fill="none" stroke="#e8f6fb" strokeWidth=".5" /><path d="M0 -7.6 L1.5 0 L0 7.6 L-1.5 0Z" fill="#e8f6fb" /><path d="M0 -7.6 L1.5 0 H-1.5Z" fill="#ff5a4d" /><path d="M-7.6 0 L0 -1.2 L7.6 0 L0 1.2Z" fill="#e8f6fb" opacity=".6" />
+      </g>
     </svg>
   );
 }
