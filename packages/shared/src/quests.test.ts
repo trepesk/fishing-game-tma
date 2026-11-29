@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOAT_BY_ID, FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, QUESTS, QUEST_ECON, QUEST_FEATURES, REGIONS, grossBetween, itemCoinValue,
+  BOAT_BY_ID, BUILDING_BY_ID, FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, QUESTS, QUEST_ECON, QUEST_FEATURES, REGIONS, grossBetween, itemCoinValue,
   questEnabled, questFeature, questIncrement, questProgress, questTarget, questVisible, speciesPool, type Quest
 } from "./index";
 
@@ -91,8 +91,14 @@ describe("quest data", () => {
 
   it("quests of future systems are hidden until the system exists", () => {
     const gated = QUESTS.filter((q) => { const f = questFeature(q.goal); return f && !QUEST_FEATURES.has(f); });
-    expect(gated.length).toBeGreaterThan(0);
     for (const q of gated) expect(questVisible(q, 100)).toBe(false);
+    // Задания на постройки ссылаются на настоящие постройки и открываются не раньше их
+    for (const q of QUESTS) {
+      if (q.goal.kind !== "build" || !q.goal.building) continue;
+      const b = BUILDING_BY_ID[q.goal.building];
+      expect(b, q.id).toBeDefined();
+      expect(q.level, q.id).toBeGreaterThanOrEqual(b!.minLevel);
+    }
     // Мастерская и заказы уже в игре: их задания видны
     expect(questVisible(QUESTS.find((q) => q.id === "orders_first")!, 100)).toBe(true);
   });

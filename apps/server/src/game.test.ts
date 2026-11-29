@@ -733,3 +733,94 @@ describe("karma", () => {
     expect(c.json.state.player.karma).toBeCloseTo(60 - KARMA.burnPerCast, 1);
   });
 });
+
+describe("buildings", () => {
+  const P = UID + 77;
+  let tok = "";
+  const me = async () => (await api("GET", "/api/me", undefined, tok)).json;
+  /** Забросы и рыба за вчера, будто игрок отработал смену */
+  async function workYesterday(casts: number, fish = 0) {
+    for (let i = 0; i < casts; i++) {
+      const c = (await pool.query(
+        "INSERT INTO casts (player_id, location_id, loadout, seed, status, created_at) VALUES ($1, 'reed_pond', $2, 1, 'landed', now() - interval '1 day') RETURNING id",
+        [P, JSON.stringify(STARTER_LOADOUT)]
+      )).rows[0].id;
+      if (i < fish) {
+        await pool.query(
+          "INSERT INTO catches (player_id, cast_id, fish_id, weight_kg, location_id, caught_at, sold_at, sold_price) VALUES ($1, $2, 'crucian', 1, 'reed_pond', now() - interval '1 day', now(), 0)",
+          [P, c]
+        );
+      }
+    }
+  }
+  /** Сдвинуть расчёт фонда назад, чтобы следующий запрос посчитал вчерашний день */
+  const rewind = (balance: number, inflow: number) => pool.query(
+    "UPDATE econ_fund SET balance = $1, inflow = $2, last_day = CURRENT_DATE - 2, last_k = 1 WHERE id = 1; ", [balance, inflow]
+  ).then(() => pool.query("DELETE FROM fund_days WHERE day >= CURRENT_DATE - 1"))
+    // Постройки, поставленные сегодня, за вчера не платят: считаем, что они стоят с позавчера
+    .then(() => pool.query("UPDATE buildings SET built_at = now() - interval '2 days' WHERE player_id = $1", [P]));
+
+  beforeAll(async () => {
+    await pool.query("DELETE FROM buildings");
+    await pool.query("UPDATE econ_fund SET balance = 90000, inflow = 3000, last_day = CURRENT_DATE - 1, last_k = 1 WHERE id = 1");
+    tok = (await api("POST", "/api/auth", { devUserId: P, devLang: "ru" }, "")).json.token as string;
+    await pool.query("UPDATE players SET pearls = 1000, coins = 1000000, xp = $2 WHERE id = $1", [P, xpForLevel(10)]);
+  });
+
+  it("builds within level, limit and wallet", async () => {
+    const a = await api("POST", "/api/build", { buildingId: "b_bait_stall" }, tok);
+    expect(a.status).toBe(200);
+    expect(a.json.state.player.pearls).toBe(800);
+    expect(a.json.state.buildings.list).toHaveLength(1);
+    expect((await api("POST", "/api/build", { buildingId: "b_bait_stall" }, tok)).status).toBe(200);
+    expect((await api("POST", "/api/build", { buildingId: "b_bait_stall" }, tok)).json.error).toBe("building_limit");
+    expect((await api("POST", "/api/build", { buildingId: "b_tackle_shop" }, tok)).json.error).toBe("level_too_low");
+    expect((await api("POST", "/api/build", { buildingId: "nope" }, tok)).json.error).toBe("bad_building");
+  });
+
+  it("pays only for days with a finished shift, and collects whole pearls", async () => {
+    await rewind(90000, 3000);
+    await workYesterday(10);
+    let s = await me();
+    // 10 забросов из 20: смена не отработана
+    expect(s.buildings.list.every((b: { pending: number }) => b.pending === 0)).toBe(true);
+
+    await workYesterday(10);
+    await rewind(90000, 3000);
+    s = await me();
+    expect(s.buildings.k).toBe(1);
+    expect(s.buildings.list.map((b: { pending: number }) => b.pending)).toEqual([3.3, 3.3]);
+    const pearls = s.player.pearls;
+    const c = await api("POST", "/api/build/collect", {}, tok);
+    expect(c.json.result.pearls).toBe(6);
+    expect(c.json.state.player.pearls).toBe(pearls + 6);
+    expect(c.json.state.buildings.list.map((b: { pending: number }) => b.pending)).toEqual([0.3, 0.3]);
+  });
+
+  it("an empty fund pays everyone the same share and closes issuance", async () => {
+    await rewind(0, 3.3);
+    const s = await me();
+    // В фонде только дневное поступление 3.3 на обещанные 6.6: K = 0.5
+    expect(s.buildings.k).toBe(0.5);
+    expect(s.buildings.list.map((b: { pending: number }) => b.pending)).toEqual([1.9, 1.9]);
+    expect(s.buildings.open.pearls).toBe(false);
+    expect((await api("POST", "/api/build", { buildingId: "b_smokehouse" }, tok)).json.error).toBe("issue_closed");
+  });
+
+  it("upgrades with pearls, materials and player level", async () => {
+    await pool.query("UPDATE econ_fund SET balance = 90000, inflow = 3000, last_day = CURRENT_DATE - 1, last_k = 1 WHERE id = 1");
+    const row = (await me()).buildings.list[0].id as number;
+    expect((await api("POST", "/api/build/upgrade", { id: row }, tok)).json.error).toBe("not_enough_materials");
+    for (const m of ["mat_bloodworm", "mat_reed"]) {
+      await pool.query("INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, 3) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = 3", [P, m]);
+    }
+    const u = await api("POST", "/api/build/upgrade", { id: row }, tok);
+    expect(u.status).toBe(200);
+    expect(u.json.state.buildings.list[0].level).toBe(2);
+    expect(u.json.state.inventory.mat_reed ?? 0).toBe(0);
+  });
+
+  it("admin can set the fund", async () => {
+    expect((await api("POST", "/api/admin/fund", { inflow: 5000 }, tok)).status).toBe(403);
+  });
+});

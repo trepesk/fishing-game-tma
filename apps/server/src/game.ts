@@ -12,6 +12,7 @@ import {
 } from "@bite/shared";
 import type { Db } from "./db";
 import type { TgUser } from "./auth";
+import { buildingsState } from "./buildings";
 import { bumpQuests, questsState } from "./quests";
 
 export class GameError extends Error {
@@ -70,7 +71,7 @@ export async function lockPlayer(db: Db, id: number): Promise<PlayerRow> {
   return res.rows[0] as PlayerRow;
 }
 
-async function inventoryOf(db: Db, id: number): Promise<Record<string, number>> {
+export async function inventoryOf(db: Db, id: number): Promise<Record<string, number>> {
   const res = await db.query("SELECT gear_id, qty FROM inventory WHERE player_id = $1 AND qty > 0", [id]);
   return Object.fromEntries(res.rows.map((r) => [r.gear_id as string, r.qty as number]));
 }
@@ -97,6 +98,7 @@ export async function getState(db: Db, id: number) {
   const level = levelFromXp(p.xp);
   const quests = await questsState(db, id, level, p.location_id, trophies);
   const orders = await ordersOf(db, id, level);
+  const buildings = await buildingsState(db, id);
   return {
     player: {
       id: p.id, firstName: p.first_name, lang: p.lang, coins: p.coins, pearls: p.pearls,
@@ -105,7 +107,7 @@ export async function getState(db: Db, id: number) {
       tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level),
       karma: Math.round(currentKarma(p) * 10) / 10, karmaMax: KARMA.max
     },
-    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders, quests
+    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders, quests, buildings
   };
 }
 
