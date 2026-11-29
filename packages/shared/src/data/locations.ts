@@ -737,7 +737,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 28,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.40726159230096237,
     regionId: "jungle", mapX: 0.6, mapY: 0.42,
     spawns: [
       { fishId: "golden_dorado", weight: 22 },
@@ -762,7 +762,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 30,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.52,
     regionId: "jungle", mapX: 0.36, mapY: 0.24,
     spawns: [
       { fishId: "redtail", weight: 20 },
@@ -789,7 +789,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 28,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.48214285714285715,
     regionId: "jungle", mapX: 0.7, mapY: 0.62,
     spawns: [
       { fishId: "peacock_bass", weight: 22 },
@@ -800,6 +800,33 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "redtail", weight: 8 },
       { fishId: "motoro", weight: 6 },
       { fishId: "arapaima", weight: 4 }
+    ]
+  },
+  {
+    id: "glow_lagoon",
+    free: true,
+    pearlFee: 32,
+    name: { ru: "Светящаяся лагуна", en: "Glowing Lagoon" },
+    description: {
+      ru: "Скрытый ночной грот, где вода сама светится бирюзой под гигантскими грибами. На свет выходит редкая рыба. Путёвка за жемчуг.",
+      en: "A hidden night grotto where the water glows turquoise under giant mushrooms. Rare fish rise to the light. The permit costs pearls."
+    },
+    minLevel: 64,
+    econLevel: 76,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.5301768990634755,
+    regionId: "jungle", mapX: 0.3, mapY: 0.47,
+    spawns: [
+      { fishId: "electric_eel", weight: 22 },
+      { fishId: "arowana", weight: 18 },
+      { fishId: "motoro", weight: 16 },
+      { fishId: "black_piranha", weight: 14 },
+      { fishId: "peacock_bass", weight: 12 },
+      { fishId: "golden_dorado", weight: 10 },
+      { fishId: "redtail", weight: 5 },
+      { fishId: "piraiba", weight: 3 }
     ]
   },
   {

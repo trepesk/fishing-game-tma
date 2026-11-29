@@ -707,6 +707,10 @@ function JungleMap() {
         <rect x="-1.4" y="-8.4" width="2.8" height="2.4" fill="#e8c24a" /><path d="M-.6 -6 V3" stroke="#7d7358" strokeWidth="1.1" />
         <path d="M-5 2 q1 -2 2 0 M3 1 q1 -2 2 0" fill="none" stroke="#3f8a4e" strokeWidth=".9" />
       </g>
+      {/* Светящаяся лагуна: ночной грот со светящейся водой и грибами */}
+      <ellipse cx="31" cy="66" rx="10" ry="7.4" fill="#12224a" opacity=".85" />
+      <ellipse cx="31" cy="67.4" rx="7.4" ry="4.4" fill="#27e0d0" opacity=".9" /><ellipse cx="31" cy="67.4" rx="4.2" ry="2.2" fill="#b8fff2" opacity=".8" />
+      {([[23.5, 62], [38.5, 62], [36, 72]] as [number, number][]).map(([x, y], i) => <g key={i}><path d={`M${x} ${y} v-2.6`} stroke="#cfe6ff" strokeWidth=".7" /><path d={`M${x - 2.2} ${y - 2.6} q2.2 -3 4.4 0Z`} fill={i === 2 ? "#ff6fc4" : "#6fb8ff"} /></g>)}
       {/* Водопад Трёх Радуг: уступ и чаша */}
       <path d="M52 52 Q62 48 74 52 L72 57 Q62 54 54 57Z" fill="#6f6a5a" />
       <ellipse cx="63" cy="61" rx="9" ry="4.4" fill="#5fb0b8" stroke="#e8f6fb" strokeWidth=".8" />
