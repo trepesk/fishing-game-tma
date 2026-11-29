@@ -10,6 +10,8 @@ import { BiteVignette, StrikeZone } from "../components/StrikeZone";
 import { renderRod } from "../rodArt";
 import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
+import { useLocationBg } from "../loader";
+import { LocationLoading } from "../components/Loading";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
 interface Result { key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
@@ -220,10 +222,13 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     try { return problem ? "safe" : gearRisk(loc, resolveLoadout(inHands)); } catch { return "safe"; }
   }, [loc, inHands, problem]);
   const rodSource = useMemo(() => (rodGear?.slot === "rod" ? renderRod(rodGear.look, true) : undefined), [rodGear]);
+  // Фон локации грузим с процентами: пока он не готов, поверх размытой миниатюры карточка загрузки
+  const bg = useLocationBg(loc.art ?? loc.id);
+  const bgLoading = !bg.src && !bg.failed;
 
   return (
     <div className={`fishing ${pressAnywhere ? "press" : ""}`} onPointerDown={pressAnywhere ? pressScreen : undefined} onContextMenu={pressAnywhere ? (e) => e.preventDefault() : undefined}>
-      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.art ?? loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150}
+      <Scene view={view} palette={LOCATIONS.indexOf(loc)} locationId={loc.art ?? loc.id} bgHorizon={loc.bgHorizon} bgFocusX={loc.bgFocusX} bottomInset={150} bgSrc={bg.failed ? undefined : bg.src}
         rodSource={rodSource} floatStyle={rodGear?.slot === "rod" && rodGear.premium ? FLOAT_BY_ID.pearl : FLOAT_BY_ID.classic} lineTint={GEAR_BY_ID[inHands.line]?.tint?.[0]} />
 
       {tour ? (
@@ -247,6 +252,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
       )}
 
+      {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} />}
       {phase === "bite" && <BiteVignette />}
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
@@ -266,7 +272,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         )}
 
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
-        {idle && <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>}
+        {idle && (bgLoading
+          ? <button className="big" disabled>{t("loadingShort")}</button>
+          : <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>)}
         {phase === "casting" && <button className="big" disabled>…</button>}
         {/* Удочка в воде: вместо кнопки зона-подсказка. Подсекают тапом в любом месте экрана, достать можно маленькой кнопкой. */}
         {(phase === "waiting" || phase === "bite" || phase === "hooking") && (

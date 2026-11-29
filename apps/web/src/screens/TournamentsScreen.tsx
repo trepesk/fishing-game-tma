@@ -5,6 +5,7 @@ import {
 } from "@bite/shared";
 import { api, type TournamentInfo, type TournamentList } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
+import { TournamentsSkeleton } from "../components/Loading";
 
 /** «1 ч 05 мин» или «04:32» */
 export function formatLeft(ms: number, lang: Lang): string {
@@ -42,7 +43,7 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
     return () => { clearInterval(poll); clearInterval(tick); };
   }, [load]);
 
-  if (!data) return <div className="empty">…</div>;
+  if (!data) return <TournamentsSkeleton />;
   const cur = (c: TournamentCurrency) => t(c).toLowerCase();
 
   return (

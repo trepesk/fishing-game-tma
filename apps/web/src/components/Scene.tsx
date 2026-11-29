@@ -21,8 +21,10 @@ export interface SceneView {
 /** Длительность анимации заброса и доля времени на замах назад */
 const CAST_MS = 750, CAST_BACK = 0.38;
 
-export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodTint, lineTint, rodSource, floatStyle }: {
+export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0.5, bottomInset = 0, rodTint, lineTint, rodSource, floatStyle, bgSrc }: {
   view: React.MutableRefObject<SceneView>; palette: number; locationId: string;
+  /** Уже загруженный фон (blob-ссылка). null: фон ещё грузится, показываем миниатюру. undefined: Scene грузит фон сама */
+  bgSrc?: string | null;
   /** Цвет простой линии вместо удилища, если rodSource не передан */
   rodTint?: string;
   /** Готовый рисунок удилища (нарисованный кодом): горизонтально, рукоять слева, ось по центру */
@@ -55,7 +57,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     const img = new Image();
     img.onload = () => { full = img; fullAt = performance.now(); };
     img.onerror = () => { missing++; };
-    img.src = `/locations/${locationId}.jpg`;
+    if (bgSrc !== null) img.src = bgSrc ?? `/locations/${locationId}.jpg`;
     const FADE_MS = 450;
     const rodImg = rodSource ?? null;
     const skies = [["#f6c98a", "#bfe0e6"], ["#9fd3e8", "#e3f3f2"], ["#27456b", "#c98a6b"]];
@@ -90,13 +92,6 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         ctx.imageSmoothingQuality = "high";
         if (thumb && fade < 1) drawBg(thumb, 1);
         if (full) drawBg(full, thumb ? fade : 1);
-        if (!full) {
-          // Индикатор загрузки: тонкое вращающееся кольцо
-          const cx = W / 2, cy = H * 0.42, a0 = time * 5;
-          ctx.lineWidth = 2.5; ctx.lineCap = "round";
-          ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, 15, a0, a0 + 1.6); ctx.stroke();
-        }
       } else if (missing < 2) {
         ctx.fillStyle = "#0e161e"; ctx.fillRect(0, 0, W, H);
       } else {
@@ -274,7 +269,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodTint, lineTint, rodSource, floatStyle]);
+  }, [view, palette, locationId, bgHorizon, bgFocusX, bottomInset, rodTint, lineTint, rodSource, floatStyle, bgSrc]);
 
   return <canvas ref={ref} className="scene" />;
 }

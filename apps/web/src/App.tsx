@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { t as tr, type MsgKey } from "@bite/shared";
+import { LOCATION_BY_ID, t as tr, type MsgKey } from "@bite/shared";
 import { api, ApiError, type GameState, type TournamentInfo } from "./api";
 import { TournamentsScreen } from "./screens/TournamentsScreen";
 import { FishingScreen } from "./screens/FishingScreen";
@@ -8,6 +8,8 @@ import { ShopScreen } from "./screens/ShopScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { BagScreen } from "./screens/BagScreen";
 import { Icon } from "./components/Icon";
+import { Splash } from "./components/Loading";
+import { loadImage } from "./loader";
 
 
 type Tab = "fish" | "keepnet" | "bag" | "shop" | "cup" | "profile";
@@ -37,8 +39,27 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [tour, setTour] = useState<ActiveTournament | null>(null);
 
+  // Экран запуска: вход (до 40%), затем фон текущей локации (до 100%), чтобы рыбалка открылась сразу с картинкой
+  const [boot, setBoot] = useState<{ progress: number; step: MsgKey; done: boolean }>({ progress: 3, step: "loadConnect", done: false });
+  const [tip] = useState(() => `tip${1 + Math.floor(Math.random() * 5)}` as MsgKey);
   useEffect(() => {
-    api.auth().then(setState).catch((e) => setError(e instanceof ApiError ? e.code : "network"));
+    let alive = true;
+    // Пока ждём сервер, полоска медленно ползёт к 35%
+    const creep = setInterval(() => setBoot((b) => (b.step === "loadConnect" && b.progress < 35 ? { ...b, progress: b.progress + 2 } : b)), 120);
+    api.auth().then((s) => {
+      if (!alive) return;
+      clearInterval(creep);
+      setState(s);
+      const loc = LOCATION_BY_ID[s.player.locationId];
+      setBoot({ progress: 40, step: "loadLocation", done: false });
+      const finish = () => { if (alive) setBoot((b) => ({ ...b, progress: 100, done: true })); };
+      // Медленная сеть не держит игрока на заставке дольше 6 с: дальше фон догрузится на экране рыбалки
+      const cap = setTimeout(finish, 6000);
+      if (!loc) { finish(); return; }
+      void loadImage(`/locations/${loc.art ?? loc.id}.jpg`, (p) => { if (alive) setBoot((b) => ({ ...b, progress: Math.max(b.progress, 40 + Math.round(p * 0.6)) })); })
+        .then(() => { clearTimeout(cap); finish(); });
+    }).catch((e) => { clearInterval(creep); setError(e instanceof ApiError ? e.code : "network"); });
+    return () => { alive = false; clearInterval(creep); };
   }, []);
 
   useEffect(() => {
@@ -47,7 +68,7 @@ export function App() {
     return () => clearTimeout(id);
   }, [error, state]);
 
-  const lang = state?.player.lang ?? "en";
+  const lang = state?.player.lang ?? (navigator.language.toLowerCase().startsWith("ru") ? "ru" : "en");
   const t = useCallback((k: MsgKey) => tr(lang, k), [lang]);
 
   const run = useCallback<ScreenProps["run"]>(async (fn) => {
@@ -61,7 +82,9 @@ export function App() {
     }
   }, []);
 
-  if (!state) return <div className="splash">{error ? `Error: ${error}` : "Bite Spot…"}</div>;
+  if (!state || !boot.done) {
+    return <Splash title={t("appName")} progress={boot.progress} step={error && !state ? `${t("error")}: ${error}` : t(boot.step)} tipLabel={t("tipLabel")} tip={t(tip)} />;
+  }
 
   const props: ScreenProps = { state, setState, t, run };
   const p = state.player;

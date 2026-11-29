@@ -152,14 +152,19 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
   );
 }
 
-/** Картинка локации: сразу размытая миниатюра, полная плавно проявляется, когда загрузится */
+/**
+ * Картинка локации: сразу размытая миниатюра с бегущим бликом, картинка проявляется с лёгким приближением.
+ * Кружкам на карте хватает маленького квадрата .spot.jpg (около 8 КБ) вместо полного фона.
+ */
 function LocImg({ id, className, posY = 60, tint, children }: { id: string; className: string; posY?: number; tint?: string; children?: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const spot = className === "spotimg";
   return (
-    <div className={`fadeimg ${className} ${ready ? "ready" : ""}`} style={{ backgroundImage: `url(/locations/${id}.thumb.jpg)`, backgroundPositionY: `${posY}%`, backgroundColor: tint }}>
-      <img src={`/locations/${id}.jpg`} alt="" draggable={false} style={{ objectPosition: `center ${posY}%` }}
-        ref={(el) => { if (el?.complete && el.naturalWidth > 0) setReady(true); }} onLoad={() => setReady(true)} />
-      {!ready && <span className="spin" />}
+    <div className={`fadeimg shimmer ${className} ${ready ? "ready" : ""}`} style={{ backgroundImage: `url(/locations/${id}.thumb.jpg)`, backgroundPositionY: `${posY}%`, backgroundColor: tint }}>
+      <img src={`/locations/${id}${spot ? ".spot" : ""}.jpg`} alt="" draggable={false} style={spot ? undefined : { objectPosition: `center ${posY}%` }}
+        ref={(el) => { if (el?.complete && el.naturalWidth > 0) setReady(true); }} onLoad={() => setReady(true)}
+        // Новая локация без квадрата для карты: берём полный фон
+        onError={(e) => { if (spot && !e.currentTarget.src.endsWith(`/${id}.jpg`)) e.currentTarget.src = `/locations/${id}.jpg`; }} />
       {children}
     </div>
   );
