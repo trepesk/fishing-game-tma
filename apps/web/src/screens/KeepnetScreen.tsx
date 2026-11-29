@@ -1,6 +1,7 @@
 import { FISH_BY_ID, sellPrice } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
+import { FishArt } from "../components/FishArt";
 
 export function KeepnetScreen({ state, t, run }: ScreenProps) {
   const lang = state.player.lang;
@@ -21,7 +22,8 @@ export function KeepnetScreen({ state, t, run }: ScreenProps) {
       <button className="big" onClick={() => run(() => api.sell("all"))}>{t("sellAll")} · {total}</button>
       {priced.map((c) => (
         <div className="row" key={c.id}>
-          <span><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
+          <FishArt id={c.fishId} width={64} />
+          <span style={{ flex: 1 }}><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
           <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
         </div>
       ))}
