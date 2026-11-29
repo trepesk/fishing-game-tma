@@ -3,7 +3,7 @@ import { GEAR_BY_ID } from "./data/gear";
 import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
 import { vigorEffect } from "./tonus";
-import { SLOTS, type Bait, type Hook, type Landing, type Line, type Loadout, type Water, type Location, type Reel, type Rod, type Slot } from "./types";
+import { SLOTS, type Bait, type Chum, type Hook, type Landing, type Line, type Loadout, type Water, type Location, type Reel, type Rod, type Slot } from "./types";
 
 /**
  * Подходит ли снасть: приманка должна быть для этого вида удилища, а удилище для этой воды.
@@ -25,6 +25,7 @@ export interface ResolvedGear {
   hook: Hook;
   bait: Bait;
   landing?: Landing;
+  chum?: Chum;
 }
 
 /**
@@ -51,7 +52,8 @@ export function resolveLoadout(l: Loadout): ResolvedGear {
     line: get<Line>(l.line, "line"),
     hook: GEAR_BY_ID[l.bait]?.slot === "bait" && (GEAR_BY_ID[l.bait] as Bait).lure ? LURE_HOOK : get<Hook>(l.hook, "hook"),
     bait: get<Bait>(l.bait, "bait"),
-    landing: l.landing && GEAR_BY_ID[l.landing]?.slot === "landing" ? (GEAR_BY_ID[l.landing] as Landing) : undefined
+    landing: l.landing && GEAR_BY_ID[l.landing]?.slot === "landing" ? (GEAR_BY_ID[l.landing] as Landing) : undefined,
+    chum: l.chum && GEAR_BY_ID[l.chum]?.slot === "chum" ? (GEAR_BY_ID[l.chum] as Chum) : undefined
   };
 }
 
@@ -170,23 +172,76 @@ export interface CastRoll {
   fightSeed: number;
 }
 
+/** Обычная и необычная рыба изредка берёт и на нелюбимую наживку: во столько раз реже своей обычной частоты.
+ *  Редкая, эпическая и легендарная клюют только на свою наживку. */
+export const BYCATCH = 0.06;
+/**
+ * Потолок шанса по редкости: какую долю поклёвок может занять одна рыба. Индекс = редкость (1..5).
+ * Обычную и необычную не ограничиваем. Иначе редкую рыбу на «её» наживку ловили бы каждым забросом.
+ */
+export const RARITY_CAP = [1, 1, 1, 0.4, 0.2, 0.08];
+
+export interface SpawnChance { fishId: string; p: number }
+
+/** С прикормкой на всю рыбу берёт и та, которой наживка не по вкусу: с таким множителем вместо нуля */
+export const CHUM_ANY_BAIT = 0.5;
+
+/** Работает ли прикормка на эту рыбу */
+export function chumHits(chum: Chum | undefined, fishId: string): boolean {
+  return !!chum && (!chum.targets || chum.targets.includes(fishId));
+}
+
+/** Во сколько раз крупнее берёт рыба: старшее из трофейной наживки и прикормки, если та работает на эту рыбу */
+export function sizeBoost(gear: ResolvedGear, fishId: string): number {
+  return Math.max(gear.bait.trophy ?? 1, chumHits(gear.chum, fishId) ? gear.chum!.trophy : 1);
+}
+
+/**
+ * Шансы поклёвки каждой рыбы локации на этой снасти. В сумме 1, либо меньше: тогда остаток это пустые забросы
+ * (так бывает, когда клюёт только редкая рыба и вся она упёрлась в потолок). Пусто, если клевать некому.
+ * Наживка главный рычаг, но не единственный: нелюбимая наживка даёт редкий прилов, а доля редкой,
+ * эпической и легендарной рыбы ограничена потолком. Трофейная наживка поднимает потолок.
+ */
+export function spawnChances(loc: Location, gear: ResolvedGear): SpawnChance[] {
+  const chum = gear.chum;
+  // Прикормка на всю рыбу собирает к месту всех, даже если наживка никому не по вкусу
+  const anyBait = !!chum && !chum.targets;
+  // Наживка, которую здесь не ест никто, не ловит ничего: прилов бывает только рядом с настоящей поклёвкой
+  if (!anyBait && !loc.spawns.some((s) => (gear.bait.attracts[s.fishId] ?? 0) > 0)) return [];
+  const rows = loc.spawns.map((s) => {
+    const f = FISH_BY_ID[s.fishId];
+    if (!f) return { fishId: s.fishId, w: 0, cap: 1, common: false };
+    // Прилов это мелочь: рыба, способная сломать удилище или катушку, на чужую наживку не берёт
+    const small = f.rarity <= 2 && f.maxKg <= Math.min(gear.rod.maxKg, gear.reel.maxKg);
+    const hit = chumHits(chum, s.fishId);
+    // Своя прикормка поднимает частоту: прицельная всей своей рыбе, общая только редкой и выше
+    const chumMul = hit && (chum!.targets || f.rarity >= 3) ? chum!.boost : 1;
+    const baitMul = (gear.bait.attracts[s.fishId] ?? (anyBait ? CHUM_ANY_BAIT : small ? BYCATCH : 0)) * chumMul;
+    // Заметная леска отпугивает осторожную редкую рыбу
+    const shy = 1 - gear.line.visibility * 0.12 * (f.rarity - 1);
+    // Крючок слишком мал для этой рыбы
+    const hookFit = f.minKg > gear.hook.maxKg ? 0.1 : 1;
+    const cap = Math.min(1, (RARITY_CAP[Math.min(5, Math.max(1, f.rarity))] ?? 1) * Math.max(gear.bait.trophy ?? 1, hit ? chum!.capMul : 1));
+    return { fishId: s.fishId, w: s.weight * baitMul * Math.max(0.2, shy) * hookFit, cap, common: f.rarity <= 2 };
+  }).filter((x) => x.w > 0);
+  if (!rows.length) return [];
+  // Кто выше потолка, получает ровно потолок. Его излишек уходит обычной и необычной рыбе по их весам,
+  // а не другим редким: иначе срезанная доля судака доставалась бы осетру. Некому отдать: это пустые забросы.
+  const total = rows.reduce((a, x) => a + x.w, 0);
+  const raw = rows.map((x) => ({ ...x, p: x.w / total }));
+  const excess = raw.reduce((a, x) => a + Math.max(0, x.p - x.cap), 0);
+  const fillers = raw.filter((x) => x.common);
+  const fillW = fillers.reduce((a, x) => a + x.w, 0);
+  return raw.map((x) => ({ fishId: x.fishId, p: Math.min(x.p, x.cap) + (x.common && fillW > 0 ? (excess * x.w) / fillW : 0) }));
+}
+
 /** Сервер решает, кто клюнет, какого веса и когда. */
 export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power = 1): CastRoll {
   const r = rng(seed);
-  const spawn = pickWeighted(
-    loc.spawns,
-    (s) => {
-      const f = FISH_BY_ID[s.fishId];
-      if (!f) return 0;
-      const baitMul = gear.bait.attracts[s.fishId] ?? 0;
-      // Заметная леска отпугивает осторожную редкую рыбу
-      const shy = 1 - gear.line.visibility * 0.12 * (f.rarity - 1);
-      // Крючок слишком мал для этой рыбы
-      const hookFit = f.minKg > gear.hook.maxKg ? 0.1 : 1;
-      return s.weight * baitMul * Math.max(0.2, shy) * hookFit;
-    },
-    r()
-  );
+  const chances = spawnChances(loc, gear);
+  // Сумма шансов может быть меньше 1: тогда остаток это заброс без поклёвки
+  let pick = r();
+  const spawn = chances.find((c) => (pick -= c.p) < 0);
   const spin = gear.rod.kind === "spin";
   const rw = r(), rd = r(), rs = r(), re = r(), rc = r();
   if (isRetrieve(gear)) {
@@ -199,14 +254,14 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power 
     const goodFull = (castM / (((z.lo + z.hi) / 2) * gear.reel.reelSpeed * RETRIEVE.mps)) * 1000;
     if (!spawn || re < castEmptyChance(pw)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
     const fish = FISH_BY_ID[spawn.fishId]!;
-    const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / (gear.bait.trophy ?? 1));
+    const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / sizeBoost(gear, fish.id));
     return { noBite: false, fishId: fish.id, weightKg: Math.round(w * 1000) / 1000, biteDelayMs: Math.round(600 + rd * goodFull * 0.85), fightSeed: Math.floor(rs * 2 ** 31), castM };
   }
   // Спиннинг: проводка идёт несколько секунд, рыба берёт где-то на ней. Остальные ждут поклёвку дольше.
   const waitMs = spin ? spinRetrieveMs(loc) : Math.round(14000 * (1 + gear.line.visibility * 0.3));
   if (!spawn || (spin && re < SPIN_EMPTY_CHANCE)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: waitMs, fightSeed: 0 };
   const fish = FISH_BY_ID[spawn.fishId]!;
-  const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / (gear.bait.trophy ?? 1));
+  const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / sizeBoost(gear, fish.id));
   const weightKg = Math.round(w * 1000) / 1000;
   const biteDelayMs = spin ? Math.round(1500 + rd * (waitMs - 2500)) : Math.round((2500 + rd * 9000) * (1 + gear.line.visibility * 0.3));
   const fightSeed = Math.floor(rs * 2 ** 31);
@@ -264,9 +319,9 @@ export function rollBreak(roll: CastRoll, gear: ResolvedGear): FightParams["brea
 /** Оценка снасти для локации: доля поклёвок, на которых что-то сломается. 0 = выдержит любую рыбу. */
 export function breakRisk(loc: Location, gear: ResolvedGear): number {
   let total = 0, risk = 0;
-  for (const s of loc.spawns) {
+  for (const s of spawnChances(loc, gear)) {
     const f = FISH_BY_ID[s.fishId];
-    const w = f ? s.weight * (gear.bait.attracts[s.fishId] ?? 0) : 0;
+    const w = s.p;
     if (!f || w <= 0) continue;
     total += w;
     // Вес рыбы распределён как в rollCast: мелкая встречается чаще

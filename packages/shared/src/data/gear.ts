@@ -1,4 +1,5 @@
-import type { Bait, Gear, Landing, Loadout } from "../types";
+import type { Bait, Chum, Gear, Landing, Loadout } from "../types";
+import { LOCATIONS } from "./locations";
 import { AUTO, priceGear } from "../economy";
 import { FISH } from "./fish";
 import { LINES } from "./lines";
@@ -232,7 +233,37 @@ const LANDING: Landing[] = [
   land("harp_trident", "Трезубец", "Trident", "harpoon", 50, 8, 10, 5000, [2500, "top"])
 ];
 
-export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS, ...priceGear(LANDING)];
+/**
+ * Прикормки за монеты: по одной на регион, работают час на редкую, эпическую и легендарную рыбу этого региона.
+ * Список рыбы собирается из локаций региона, поэтому новая рыба попадает в прикормку сама.
+ */
+const REGION_CHUMS: [string, string, string][] = [
+  ["lakeland", "Прикормка «Озёрная»", "Lake Groundbait"],
+  ["bigriver", "Прикормка «Речная»", "River Groundbait"],
+  ["highlands", "Прикормка «Горная»", "Highland Groundbait"],
+  ["seaside", "Прикормка «Прибрежная»", "Coastal Chum"],
+  ["jungle", "Прикормка «Джунгли»", "Jungle Groundbait"],
+  ["deepsea", "Прикормка «Океанская»", "Ocean Chum"],
+  ["tropics", "Прикормка «Тропическая»", "Tropical Chum"],
+  ["winter", "Прикормка «Зимняя»", "Winter Groundbait"],
+  ["zone", "Прикормка «Аномальная»", "Anomaly Groundbait"],
+  ["worldsend", "Прикормка «Край света»", "World's End Chum"]
+];
+const CHUMS: Chum[] = REGION_CHUMS.map(([regionId, ru, en]) => {
+  const locs = LOCATIONS.filter((l) => l.regionId === regionId);
+  const targets = [...new Set(locs.flatMap((l) => l.spawns.map((s) => s.fishId)))].filter((id) => (FISH.find((f) => f.id === id)?.rarity ?? 0) >= 3);
+  return {
+    id: `chum_${regionId}`, slot: "chum" as const, name: { ru, en }, price: AUTO, premium: false,
+    minLevel: Math.min(...locs.map((l) => l.minLevel)), hours: 1, regionId, targets, boost: 2.5, capMul: 1.5, trophy: 1.25
+  };
+}).filter((c) => c.targets!.length > 0);
+/** Прикормки за жемчуг: 4 часа, клюёт вся рыба локации, редкая чаще, вся крупнее */
+const PEARL_CHUMS: Chum[] = [
+  { id: "chum_pearl", slot: "chum", name: { ru: "Жемчужная прикормка", en: "Pearl Groundbait" }, price: 60, premium: true, role: "boost", minLevel: 5, hours: 4, boost: 2, capMul: 1.5, trophy: 1.5 },
+  { id: "chum_royal", slot: "chum", name: { ru: "Королевская прикормка", en: "Royal Groundbait" }, price: 150, premium: true, role: "top", minLevel: 30, hours: 4, boost: 3, capMul: 2, trophy: 2 }
+];
+
+export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS, ...priceGear(LANDING), ...priceGear(CHUMS), ...PEARL_CHUMS];
 
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 
