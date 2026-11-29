@@ -49,7 +49,7 @@ function facts(g: Gear, t: T): [string, string][] {
     case "reel": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`], [t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`], [t("f_fitsRods"), t(`fits_${g.kind}` as MsgKey)]];
     case "line": return [[t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], [t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
     case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
-    case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string]] : [])];
+    case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string], [t("f_ownHook"), t("ownHookNote")] as [string, string]] : [])];
   }
 }
 
