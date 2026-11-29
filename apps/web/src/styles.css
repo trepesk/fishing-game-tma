@@ -379,3 +379,5 @@ section > .row:first-of-type { border-top: 0; }
 .shop-confirm dd { text-align: right; max-width: 65%; }
 .g-read { display: grid; justify-items: end; line-height: 1.1; }
 .g-read small { font-size: 10px; font-weight: 600; opacity: .75; }
+.locbtn { flex-wrap: wrap; max-width: calc(100% - 80px); text-align: left; }
+.chumchip { flex-basis: 100%; font-style: normal; font-size: 11px; font-weight: 600; color: #ffe08a; padding-left: 22px; margin-top: -3px; }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles, Retrieve, retrieveParams, simulateRetrieve, playRetrieveLikeHuman,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, landingReach, spawnChances, RARITY_CAP, referenceLoadouts as refLoadouts, LANDING_MAX_M, MIN_FIGHT_M, type FightParams, type Landing
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, landingReach, spawnChances, RARITY_CAP, referenceLoadouts as refLoadouts, LANDING_MAX_M, MIN_FIGHT_M, type FightParams, type Landing, type Chum
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -432,5 +432,38 @@ describe("rarity caps", () => {
     const plain = Math.max(...spawnChances(pond, resolveLoadout({ ...STARTER_LOADOUT, bait: "bait_pea" })).filter((c) => FISH_BY_ID[c.fishId]!.rarity === 3).map((c) => c.p), 0);
     expect(plain).toBeLessThanOrEqual(0.4 + 1e-9);
     for (const c of spawnChances(pond, gold)) if (FISH_BY_ID[c.fishId]!.rarity === 3) expect(c.p).toBeLessThanOrEqual(0.6 + 1e-9);
+  });
+});
+
+describe("groundbait", () => {
+  const delta = LOCATION_BY_ID.reed_delta!;
+  const base = resolveLoadout({ rod: "rod_hazel", reel: "reel_simple", line: "line_02", hook: "hook_cat", bait: "bait_corn" });
+  const p = (g: typeof base, id: string) => spawnChances(delta, g).find((c) => c.fishId === id)?.p ?? 0;
+  it("a regional groundbait lifts its own rare fish and never beats the raised cap", () => {
+    const chum = GEAR_BY_ID.chum_bigriver as Chum;
+    const withChum = { ...base, chum };
+    const epic = delta.spawns.map((s) => FISH_BY_ID[s.fishId]!).find((f) => f.rarity >= 3 && (base.bait.attracts[f.id] ?? 0) > 0)!;
+    expect(chum.targets).toContain(epic.id);
+    expect(p(withChum, epic.id)).toBeGreaterThanOrEqual(p(base, epic.id));
+    for (const c of spawnChances(delta, withChum)) expect(c.p).toBeLessThanOrEqual(Math.min(1, RARITY_CAP[FISH_BY_ID[c.fishId]!.rarity]! * chum.capMul) + 1e-9);
+    // Рыба не из списка наживки не появляется от прицельной прикормки
+    for (const c of spawnChances(delta, withChum)) if (FISH_BY_ID[c.fishId]!.rarity >= 3) expect(base.bait.attracts[c.fishId]).toBeGreaterThan(0);
+  });
+  it("a pearl groundbait makes every fish of the location bite and come bigger", () => {
+    const chum = GEAR_BY_ID.chum_royal as Chum;
+    const withChum = { ...base, chum };
+    expect(spawnChances(delta, withChum).filter((c) => c.p > 0).length).toBe(delta.spawns.length);
+    let plain = 0, fed = 0, n = 0;
+    for (let s = 1; s <= 4000; s++) {
+      const a = rollCast(s, pond, gear), b = rollCast(s, pond, { ...gear, chum });
+      if (!a.noBite && !b.noBite && a.fishId === b.fishId) { plain += a.weightKg; fed += b.weightKg; n++; }
+    }
+    expect(n).toBeGreaterThan(50);
+    expect(fed).toBeGreaterThan(plain * 1.2);
+  });
+  it("every regional groundbait has fish and a price", () => {
+    const chums = GEAR.filter((g) => g.slot === "chum") as Chum[];
+    expect(chums.length).toBe(12);
+    for (const c of chums) { expect(c.price).toBeGreaterThan(0); if (!c.premium) expect(c.targets!.length).toBeGreaterThan(0); }
   });
 });

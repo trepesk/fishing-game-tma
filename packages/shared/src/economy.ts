@@ -43,6 +43,8 @@ export const ECON = {
   breakMinutes: { line: 1.2, hook: 0.8 },
   /** Подсак, багор, гарпун: вечная вещь, стоит столько часов дохода на своём уровне */
   landingHours: 0.8,
+  /** Прикормка за монеты: час её действия стоит такую долю часового дохода на её уровне */
+  chumHours: 0.25,
   /**
    * Поломка катушки и удилища. Перегруз = вес рыбы / предел снасти. До предела не ломается никогда,
    * дальше шанс за одно вываживание = base * перегруз^power, но не больше cap.
@@ -144,6 +146,10 @@ export function priceGear<T extends Gear>(items: T[]): T[] {
       price.set(g.id, roundPrice((income / 60) * ECON.breakMinutes[g.slot] * ECON.spool));
       continue;
     }
+    if (g.slot === "chum") {
+      price.set(g.id, roundPrice(ECON.chumHours * g.hours * income));
+      continue;
+    }
     if (g.slot === "landing") {
       price.set(g.id, roundPrice(ECON.landingHours * income));
       continue;
@@ -182,6 +188,11 @@ export function repairPrice(g: Gear): number {
 /** Сколько штук даёт одна покупка */
 export function packSize(g: Gear): number {
   return g.slot === "bait" ? g.pack : isConsumable(g) ? ECON.spool : 1;
+}
+
+/** Докупается сколько угодно: наживка, прикормка, леска и крючки за монеты */
+export function isStackable(g: Gear): boolean {
+  return g.slot === "bait" || g.slot === "chum" || isConsumable(g);
 }
 
 /** Шанс поломки за одно вываживание */

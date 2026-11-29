@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { GEAR, GEAR_BY_ID, GEAR_SLOTS, isConsumable, repairPrice, type Gear, type MsgKey, type GearSlot, type RodKind } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, ITEM_SLOTS, LOCATION_BY_ID, isConsumable, repairPrice, type Gear, type MsgKey, type ItemSlot, type RodKind } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
-import { bitesList, gearStats } from "./ShopScreen";
+import { bitesList, chumFish, chumWhere, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
 import { passGroups } from "@bite/shared";
 
@@ -13,19 +13,19 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<GearSlot | "pass">("rod");
+  const [tab, setTab] = useState<ItemSlot | "pass">("rod");
   const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
   // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
   const [kind, setKind] = useState<RodKind>(rodKind);
   const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
   const grouped = tab === "rod" || tab === "reel" || tab === "bait";
-  const has = (slot: GearSlot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
+  const has = (slot: ItemSlot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
   return (
     <div className="list bag">
       {ask && <ConfirmBuy ask={ask} wallet={state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       <div className="shop-tabs bag-tabs">
-        {GEAR_SLOTS.map((s) => (
+        {ITEM_SLOTS.map((s) => (
           <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
             {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
           </button>
@@ -55,6 +55,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
                 </span>
               </div>
             ))}
+            {slot === "chum" && <p className="tip">{state.chum && Date.parse(state.chum.until) > Date.now() ? `${t("chumActive")}: ${GEAR_BY_ID[state.chum.id]?.name[lang]}, ${LOCATION_BY_ID[state.chum.locationId]?.name[lang]}, ${chumLeft(state.chum.until, t)}. ${t("chumReplace")}` : t("chumHere")}</p>}
             {owned.length === 0 && <div className="row"><span className="lock">{t("emptySlot")}</span></div>}
             {owned.map((g) => {
               const equipped = loadout[slot] === g.id;
@@ -65,10 +66,16 @@ export function BagScreen({ state, t, run }: ScreenProps) {
                   <GearArt gear={g} />
                   <span className="grow">
                     <b>{g.name[lang]}</b>
-                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, state.player.lang, state.trophies).slice(0, 3).join(", ")}${bitesList(g, state.player.lang, state.trophies).length > 3 ? "…" : ""}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
+                    <small>{g.slot === "chum" ? `${state.inventory[g.id]} ${t("pcs")} · ${g.hours} ${t("hoursShort")} · ${chumFish(g, lang, state.trophies)}` : slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, state.player.lang, state.trophies).slice(0, 3).join(", ")}${bitesList(g, state.player.lang, state.trophies).length > 3 ? "…" : ""}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
                   </span>
                   <span className="acts">
-                    {misfit
+                    {g.slot === "chum"
+                      ? (state.chum?.id === g.id && state.chum.locationId === state.player.locationId
+                        ? <span className="tagon">{chumLeft(state.chum.until, t)}</span>
+                        : g.targets && !LOCATION_BY_ID[state.player.locationId]?.spawns.some((s) => g.targets!.includes(s.fishId))
+                        ? <span className="lock">{chumWhere(g, lang)}</span>
+                        : <button className="mini" onClick={() => run(() => api.useChum(g.id))}>{t("chumUse")}</button>)
+                      : misfit
                       ? <span className="lock">{t("wrongRodKind")}</span>
                       : equipped
                       ? <span className="tagon">{t("equipped")}</span>
@@ -82,4 +89,10 @@ export function BagScreen({ state, t, run }: ScreenProps) {
       })}
     </div>
   );
+}
+
+/** Сколько осталось действовать прикормке: «2 ч 15 мин» или «40 мин» */
+export function chumLeft(until: string, t: (k: MsgKey) => string): string {
+  const min = Math.max(1, Math.ceil((Date.parse(until) - Date.now()) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} ${t("hoursShort")} ${min % 60} ${t("minShort")}` : `${min} ${t("minShort")}`;
 }

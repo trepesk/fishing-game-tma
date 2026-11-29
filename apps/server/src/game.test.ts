@@ -488,6 +488,39 @@ describe("boats and rod repair", () => {
   });
 });
 
+describe("groundbait", () => {
+  it("is bought in any quantity, thrown at the current location and travels with the cast", async () => {
+    const tok = (await api("POST", "/api/auth", { devUserId: UID + 77, devLang: "ru" }, "")).json.token as string;
+    await pool.query("UPDATE players SET coins = 1000000, xp = $2 WHERE id = $1", [UID + 77, xpForLevel(40)]);
+    for (let i = 0; i < 2; i++) expect((await api("POST", "/api/shop/buy", { gearId: "chum_lakeland" }, tok)).status).toBe(200);
+    expect((await api("POST", "/api/shop/buy", { gearId: "chum_highlands" }, tok)).status).toBe(200);
+    // Прикормку не надевают
+    expect((await api("POST", "/api/equip", { gearId: "chum_lakeland" }, tok)).status).toBe(400);
+    // Чужая прикормка в этой локации бесполезна и не тратится
+    const bad = await api("POST", "/api/chum", { gearId: "chum_highlands" }, tok);
+    expect(bad.status).toBe(400);
+    expect(bad.json.error).toBe("chum_useless");
+    const used = await api("POST", "/api/chum", { gearId: "chum_lakeland" }, tok);
+    expect(used.status).toBe(200);
+    expect(used.json.state.inventory.chum_lakeland).toBe(1);
+    expect(used.json.state.chum.id).toBe("chum_lakeland");
+    expect(used.json.state.chum.locationId).toBe(used.json.state.player.locationId);
+    const left = (Date.parse(used.json.state.chum.until) - Date.now()) / 3600000;
+    expect(left).toBeGreaterThan(0.95);
+    expect(left).toBeLessThan(1.05);
+    const cast = await api("POST", "/api/cast", {}, tok);
+    expect(cast.status).toBe(200);
+    const row = (await pool.query("SELECT loadout FROM casts WHERE id = $1", [cast.json.result.castId])).rows[0];
+    expect(row.loadout.chum).toBe("chum_lakeland");
+    // Срок вышел: заброс идёт без прикормки
+    await pool.query("UPDATE chums SET expires_at = now() - interval '1 minute' WHERE player_id = $1", [UID + 77]);
+    const cast2 = await api("POST", "/api/cast", {}, tok);
+    const row2 = (await pool.query("SELECT loadout FROM casts WHERE id = $1", [cast2.json.result.castId])).rows[0];
+    expect(row2.loadout.chum).toBeUndefined();
+    expect((await api("GET", "/api/me", undefined, tok)).json.chum).toBeNull();
+  });
+});
+
 function GEAR_KIND(baitId: string): string {
   const g = GEAR_BY_ID[baitId]!;
   return g.slot === "bait" ? g.tackle : "";

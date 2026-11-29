@@ -17,6 +17,8 @@ export interface GameState {
   soldToday: Record<string, number>;
   /** Трофеи: рекорд по каждому пойманному виду, на что и где он уже попадался */
   trophies: Record<string, Trophy>;
+  /** Прикормка, которая действует сейчас: что, где и до какого времени */
+  chum: { id: string; locationId: string; until: string } | null;
   /** Сломанные удилища, которые можно починить */
   broken: string[];
   /** Лодки, взятые напрокат на сегодня */
@@ -70,6 +72,7 @@ export const api = {
   repair: (gearId: string) => call<R<null>>("/shop/repair", { gearId }),
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
+  useChum: (gearId: string) => call<R<null>>("/chum", { gearId }),
   release: (catchId: number) => call<R<{ released: number }>>("/release", { catchId }),
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),

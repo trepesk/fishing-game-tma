@@ -6,6 +6,9 @@ export const SLOTS: Slot[] = ["rod", "reel", "line", "hook", "bait"];
 /** Все полки снаряжения: к обязательным слотам добавляется необязательный подхват (подсак, багор, гарпун) */
 export type GearSlot = Slot | "landing";
 export const GEAR_SLOTS: GearSlot[] = [...SLOTS, "landing"];
+/** Все полки магазина и рюкзака: снаряжение плюс прикормка, которую не надевают, а бросают */
+export type ItemSlot = GearSlot | "chum";
+export const ITEM_SLOTS: ItemSlot[] = [...GEAR_SLOTS, "chum"];
 
 export interface Fish {
   id: string;
@@ -318,7 +321,15 @@ export type LandingKind = "net" | "gaff" | "harpoon";
  */
 export interface Landing extends GearBase { slot: "landing"; kind: LandingKind; reachM: number; minKg: number; maxKg: number; seaOnly?: boolean }
 
-export type Gear = Rod | Reel | Line | Hook | Bait | Landing;
+/**
+ * Прикормка: расходник, бросают в локации, действует hours часов только на ней.
+ * targets: рыба, на которую она работает; без списка работает на всю рыбу локации (прикормка за жемчуг).
+ * Своей рыбе поднимает частоту (boost) и потолок шанса (capMul), и рыба берёт крупнее (trophy, как у наживки).
+ * С прикормкой на всю рыбу клюёт и та, которой наживка не по вкусу.
+ */
+export interface Chum extends GearBase { slot: "chum"; hours: number; targets?: string[]; regionId?: string; boost: number; capMul: number; trophy: number }
+
+export type Gear = Rod | Reel | Line | Hook | Bait | Landing | Chum;
 
 export interface Loadout {
   rod: string;
@@ -328,4 +339,6 @@ export interface Loadout {
   bait: string;
   /** Подхват: подсак, багор или гарпун. Может не быть. */
   landing?: string;
+  /** Прикормка, которая действовала в момент заброса. Ставит только сервер, в снаряжении игрока её нет. */
+  chum?: string;
 }

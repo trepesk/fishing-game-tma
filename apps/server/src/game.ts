@@ -3,7 +3,7 @@ import {
   PEARL_PASSES, groupPassPrice, passGroup,
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
-  activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isStackable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -68,6 +68,7 @@ export async function getState(db: Db, id: number) {
   const trophies = await trophiesOf(db, id);
   const broken = await brokenOf(db, id);
   const rented = await rentedBoats(db, id);
+  const chum = await activeChum(db, id);
   const level = levelFromXp(p.xp);
   return {
     player: {
@@ -75,8 +76,34 @@ export async function getState(db: Db, id: number) {
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
       loadout: p.loadout, locationId: p.location_id
     },
-    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented
+    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum
   };
+}
+
+/** Прикормка, которая действует у игрока прямо сейчас */
+async function activeChum(db: Db, id: number): Promise<{ id: string; locationId: string; until: string } | null> {
+  const r = (await db.query("SELECT gear_id, location_id, expires_at FROM chums WHERE player_id = $1 AND expires_at > now()", [id])).rows[0];
+  return r && GEAR_BY_ID[r.gear_id as string]?.slot === "chum" ? { id: r.gear_id as string, locationId: r.location_id as string, until: (r.expires_at as Date).toISOString() } : null;
+}
+
+/** Бросить прикормку в локации, где игрок сейчас. Тратит одну штуку, заменяет прежнюю. */
+export async function useChum(db: Db, id: number, gearId: unknown): Promise<void> {
+  const g = typeof gearId === "string" ? GEAR_BY_ID[gearId] : undefined;
+  if (!g || g.slot !== "chum") throw new GameError("bad_gear");
+  const p = await lockPlayer(db, id);
+  const loc = LOCATION_BY_ID[p.location_id];
+  if (!loc) throw new GameError("bad_location");
+  const inv = await inventoryOf(db, id);
+  if (!inv[g.id]) throw new GameError("not_owned");
+  // В заповеднике жемчужное не работает; прицельная прикормка нужна там, где живёт её рыба
+  if (loc.reserve && g.premium) throw new GameError("premium_not_allowed");
+  if (g.targets && !loc.spawns.some((s) => g.targets!.includes(s.fishId))) throw new GameError("chum_useless");
+  await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2", [id, g.id]);
+  await db.query(
+    `INSERT INTO chums (player_id, gear_id, location_id, expires_at) VALUES ($1, $2, $3, now() + make_interval(hours => $4))
+     ON CONFLICT (player_id) DO UPDATE SET gear_id = EXCLUDED.gear_id, location_id = EXCLUDED.location_id, expires_at = EXCLUDED.expires_at`,
+    [id, g.id, loc.id, g.hours]
+  );
 }
 
 /** Трофеи: по каждому пойманному виду рекордный вес, где он взят, сколько поймано, на какие наживки и в каких местах рыба уже попадалась */
@@ -184,7 +211,8 @@ export async function setLocation(db: Db, id: number, locationId: unknown, passI
 
 export async function equip(db: Db, id: number, gearId: unknown): Promise<void> {
   const g = typeof gearId === "string" ? GEAR_BY_ID[gearId] : undefined;
-  if (!g) throw new GameError("bad_gear");
+  // Прикормку не надевают, её бросают (useChum)
+  if (!g || g.slot === "chum") throw new GameError("bad_gear");
   const p = await lockPlayer(db, id);
   const inv = await inventoryOf(db, id);
   if (!inv[g.id]) throw new GameError("not_owned");
@@ -249,7 +277,7 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   if (levelFromXp(p.xp) < g.minLevel) throw new GameError("level_too_low");
   const inv = await inventoryOf(db, id);
   // Наживку, леску и крючки докупают сколько угодно, остальное берут один раз
-  const stackable = g.slot === "bait" || isConsumable(g);
+  const stackable = isStackable(g);
   if (!stackable && inv[g.id]) throw new GameError("already_owned");
   if (g.premium) {
     if (p.pearls < g.price) throw new GameError("not_enough_pearls");
@@ -310,6 +338,10 @@ export async function cast(db: Db, id: number, tournamentId?: unknown, power?: u
   // Подхват необязателен: в турнире он не участвует (условия у всех равные), в заповеднике жемчужный не работает
   const landing = loadout.landing ? GEAR_BY_ID[loadout.landing] : undefined;
   if (!landing || landing.slot !== "landing" || tour || !inv[landing.id] || (loc.reserve && landing.premium)) delete loadout.landing;
+  // Прикормка: действует, если брошена в этой локации и срок не вышел. В турнире не участвует.
+  delete loadout.chum;
+  const chum = tour ? null : await activeChum(db, id);
+  if (chum && chum.locationId === loc.id) loadout.chum = chum.id;
   const gear = resolveLoadout(loadout);
   const problem = tackleProblem(gear.rod, gear.bait, loc, gear.reel);
   if (problem) throw new GameError(problem);

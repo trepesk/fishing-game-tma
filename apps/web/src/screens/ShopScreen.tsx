@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, GEAR_SLOTS, isConsumable, packSize, repairPrice, type Gear, type Lang, type GearSlot, type Landing, type LineType, type MsgKey, type RodKind } from "@bite/shared";
+import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, ITEM_SLOTS, LOCATIONS, REGIONS, isStackable, isConsumable, packSize, repairPrice, type Gear, type Lang, type Chum, type ItemSlot, type Landing, type LineType, type MsgKey, type RodKind } from "@bite/shared";
 import { api, type Trophy } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -17,7 +17,20 @@ function stats(g: Gear, t: T): string {
     case "hook": return `${g.minKg}–${g.maxKg} ${t("kg")}`;
     case "bait": return `${g.pack} ${t("pcs")} · ${t(`for_${g.tackle}` as MsgKey)}${g.lure ? ` · ${t("lureNote")}` : ""}`;
     case "landing": return `${g.reachM} ${t("m")} · ${landWeight(g, t)}${g.seaOnly ? ` · ${t("landSeaOnly")}` : ""}`;
+    case "chum": return `${g.hours} ${t("hoursShort")} · ${t(g.targets ? "chumEffectCoin" : "chumEffectPearl")}`;
   }
+}
+/** На какую рыбу прикормка: игрок видит только уже пойманную, остальная числом */
+export function chumFish(g: Chum, lang: Lang, known: Record<string, Trophy>): string {
+  const m = MESSAGES[lang];
+  if (!g.targets) return m.chumAllFish;
+  const names = g.targets.filter((id) => known[id]).map((id) => FISH_BY_ID[id]?.name[lang]).filter((n): n is string => !!n);
+  const hidden = g.targets.length - names.length;
+  return [names.join(", "), hidden > 0 ? `${names.length ? m.chumMore : m.bitesUnknown + ":"} ${hidden}` : ""].filter(Boolean).join(" ");
+}
+/** Где прикормка работает: регион или любая локация */
+export function chumWhere(g: Chum, lang: Lang): string {
+  return g.regionId ? REGIONS.find((r) => r.id === g.regionId)?.name[lang] ?? "" : MESSAGES[lang].chumAnyPlace;
 }
 /** Вес рыбы, которую берёт подхват: «до 8 кг» или «15–220 кг» */
 export function landWeight(g: Landing, t: T): string {
@@ -58,6 +71,7 @@ function facts(g: Gear, t: T): [string, string][] {
     case "line": return [[t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], [t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
     case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
     case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string], [t("f_ownHook"), t("ownHookNote")] as [string, string]] : [])];
+    case "chum": return [[t("f_chumHours"), `${g.hours} ${t("hoursShort")}`], [t("f_chumEffect"), t(g.targets ? "chumEffectCoin" : "chumEffectPearl")]];
     case "landing": return [[t("f_reach"), `${g.reachM} ${t("m")}`], [t("f_landWeight"), landWeight(g, t)], [t("f_landWhere"), t(g.seaOnly ? "landSeaOnly" : "landAnywhere")]];
   }
 }
@@ -67,8 +81,8 @@ export function ShopScreen(props: ScreenProps) {
   const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [tab, setTab] = useState<GearSlot | "boat" | "pass">("rod");
-  const slot: GearSlot = tab === "boat" || tab === "pass" ? "rod" : tab;
+  const [tab, setTab] = useState<ItemSlot | "boat" | "pass">("rod");
+  const slot: ItemSlot = tab === "boat" || tab === "pass" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const inHandsLine = GEAR_BY_ID[loadout.line];
@@ -89,7 +103,7 @@ export function ShopScreen(props: ScreenProps) {
   const qty = (g: Gear) => state.inventory[g.id] ?? 0;
 
   const cta = (g: Gear) => {
-    const have = qty(g) > 0, isBait = g.slot === "bait";
+    const have = qty(g) > 0, isBait = g.slot === "bait" || g.slot === "chum";
     const wallet = g.premium ? pearls : coins;
     // Леску и крючки докупают: пока надеты, кнопка предлагает купить ещё запас
     const more = isConsumable(g) && loadout[g.slot] === g.id;
@@ -108,7 +122,7 @@ export function ShopScreen(props: ScreenProps) {
     return <button className="shop-cta" onClick={() => setConfirm(g)}>{g.price === 0 ? `${t("buy")} · ${t("free")}` : `${t("buyFor")} ${money(g.price, lang)}`}</button>;
   };
   const stepNote = (g: Gear) => {
-    if (g.slot === "bait") return qty(g) > 0 ? `${priceText(g)} · ${t("owned").toLowerCase()} ${qty(g)}` : level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
+    if (g.slot === "bait" || g.slot === "chum") return qty(g) > 0 ? `${priceText(g)} · ${t("owned").toLowerCase()} ${qty(g)}` : level < g.minLevel ? `${t("level")} ${g.minLevel}` : priceText(g);
     if (state.broken.includes(g.id)) return t("broken");
     if (isConsumable(g) && qty(g) > 0) return `${loadout[g.slot] === g.id ? t("equipped") : t("bought")} · ${qty(g)}`;
     if (loadout[g.slot] === g.id) return t("equipped");
@@ -127,7 +141,7 @@ export function ShopScreen(props: ScreenProps) {
   return (
     <div className="shop">
       <div className="shop-tabs five six">
-        {([...GEAR_SLOTS, "boat", "pass"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+        {([...ITEM_SLOTS, "boat", "pass"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
       {tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : <>
       {grouped && (
@@ -148,8 +162,10 @@ export function ShopScreen(props: ScreenProps) {
         <dl>
           {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           {sel.slot === "bait" && <div className="bites"><dt>{t("f_bites")}</dt><dd>{bitesList(sel, lang, state.trophies).join(", ")}</dd></div>}
+          {sel.slot === "chum" && <div className="bites"><dt>{t("f_chumFish")}</dt><dd>{chumFish(sel, lang, state.trophies)}</dd></div>}
+          {sel.slot === "chum" && <div><dt>{t("f_chumWhere")}</dt><dd>{chumWhere(sel, lang)}</dd></div>}
           <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
-          {(sel.slot === "bait" || isConsumable(sel)) && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
+          {isStackable(sel) && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
           <div><dt>{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>
         </dl>
         {cta(sel)}
@@ -163,6 +179,7 @@ export function ShopScreen(props: ScreenProps) {
       )}
       <div className="shop-ladder">{coinItems.map(step)}</div>
       {slot === "line" && <p className="tip">{t("lineStrongNote")}</p>}
+      {slot === "chum" && <p className="tip">{t("chumHere")} {t("chumReplace")}</p>}
       <p className="tip">{t("premiumSoon")}</p>
       </>}
 

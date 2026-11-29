@@ -3,6 +3,7 @@ import { Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_ST
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
+import { chumLeft } from "./BagScreen";
 import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
@@ -283,6 +284,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   };
 
   const loc = LOCATION_BY_ID[tour ? tour.rules.locationId : state.player.locationId]!;
+  // Прикормка действует только в своей локации и не в турнире
+  const chumOn = !tour && !!state.chum && state.chum.locationId === loc.id && Date.parse(state.chum.until) > Date.now();
   const kit = tour?.rules.gear === "kit";
   // Что в руках: в турнире с выданным комплектом это снасть турнира
   const inHands = kit ? tour!.rules.kit! : state.player.loadout;
@@ -339,6 +342,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         <button className="locbtn" onClick={() => setPickLoc((v) => !v)}>
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""}
+          {chumOn && <em className="chumchip">{GEAR_BY_ID[state.chum!.id]?.name[lang]} · {chumLeft(state.chum!.until, t)}</em>}
         </button>
       )}
 

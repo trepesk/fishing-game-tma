@@ -66,7 +66,7 @@ export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
 }
 
 const DEFAULT_TINT: Record<Gear["slot"], [string, string]> = {
-  rod: ["#8a6a3f", "#c9a36a"], reel: ["#8c8f94", "#5a3d22"], line: ["#dfe9ee", "#9fb3bd"], hook: ["#c9ced6", "#8a9099"], bait: ["#e7b0a0", "#b5715f"], landing: ["#9aa7b4", "#8a6a3f"]
+  rod: ["#8a6a3f", "#c9a36a"], reel: ["#8c8f94", "#5a3d22"], line: ["#dfe9ee", "#9fb3bd"], hook: ["#c9ced6", "#8a9099"], bait: ["#e7b0a0", "#b5715f"], landing: ["#9aa7b4", "#8a6a3f"], chum: ["#b98a55", "#7a5a34"]
 };
 
 function draw(g: Gear) {
@@ -74,6 +74,15 @@ function draw(g: Gear) {
   switch (g.slot) {
     case "rod":
       return null;
+    case "chum":
+      return (
+        <g>
+          <path d="M12 18 Q9 40 16 43 H32 Q39 40 36 18 Z" fill={c} stroke="#0006" strokeWidth=".8" />
+          <path d="M15 18 Q24 12 33 18 Q24 22 15 18Z" fill={a} />
+          <path d="M19 12 Q24 16 29 12" fill="none" stroke={a} strokeWidth="2.2" strokeLinecap="round" />
+          {[[19, 28], [27, 26], [23, 34], [30, 35], [17, 37]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" fill={g.premium ? "#e9e4ff" : "#f3dfb8"} />)}
+        </g>
+      );
     case "landing":
       if (g.kind === "net") return (
         <g>
