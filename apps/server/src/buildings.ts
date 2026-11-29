@@ -1,3 +1,4 @@
+import { bumpQuests } from "./quests";
 import {
   BUILD, BUILDINGS, BUILDING_BY_ID, LOCATION_BY_ID, biteRate, buildingIncome, buildingLevelReq, canIssue, levelFromXp, shiftDone, upgradeCost,
   type Building, type DayActivity
@@ -140,6 +141,7 @@ export async function build(db: Db, id: number, buildingId: unknown) {
   if (!(await mayIssue(db, b, b.income))) throw new GameError("issue_closed");
   await pay(db, id, b.currency, b.price, b.currency === "pearls" ? p.pearls : p.coins);
   const row = (await db.query("INSERT INTO buildings (player_id, building_id) VALUES ($1, $2) RETURNING id", [id, b.id])).rows[0];
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "build", building: b.id }]);
   return { id: row.id as number };
 }
 

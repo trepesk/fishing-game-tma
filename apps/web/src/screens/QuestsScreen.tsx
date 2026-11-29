@@ -178,3 +178,30 @@ export function QuestsScreen({ state, t, run, onGo }: ScreenProps & { onGo: (goa
     </div>
   );
 }
+
+/** Сколько видимых заданий выполнено и ждут награды, и сколько ещё в работе */
+export function questCounts(state: ScreenProps["state"]): { ready: number; active: number } {
+  const claimed = new Set(state.quests.claimed);
+  const open = QUESTS.filter((q) => questVisible(q, state.player.level) && !claimed.has(q.id));
+  const ready = open.filter((q) => (state.quests.progress[q.id] ?? 0) >= questTarget(q.goal)).length;
+  return { ready, active: open.length - ready };
+}
+
+/** Кнопка заданий в колонке слева на экране рыбалки, под турнирами */
+export function QuestChip({ state, t, onClick }: { state: ScreenProps["state"]; t: (k: MsgKey) => string; onClick: () => void }) {
+  const { ready, active } = questCounts(state);
+  return (
+    <button className={`tchip quest-chip${ready ? " ready" : ""}`} onClick={onClick}>
+      <span className="tchip-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 5h6m-6 4h3m1.5 3 1.5 1.5 3-3.5" />
+        </svg>
+        {ready > 0 && <b className="badge">{ready}</b>}
+      </span>
+      <span className="tchip-txt">
+        <b>{t("questsTitle")}</b>
+        <small>{ready > 0 ? <span className="q-readytxt">{t("q_rewardsReady")}: {ready}</span> : <span>{t("q_active")}: {active}</span>}</small>
+      </span>
+    </button>
+  );
+}
