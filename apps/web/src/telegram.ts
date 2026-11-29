@@ -7,6 +7,11 @@ interface TgWebApp {
   ready(): void;
   expand(): void;
   disableVerticalSwipes?(): void;
+  colorScheme?: "light" | "dark";
+  onEvent?(event: "themeChanged", cb: () => void): void;
+  setHeaderColor?(color: string): void;
+  setBackgroundColor?(color: string): void;
+  setBottomBarColor?(color: string): void;
   HapticFeedback?: {
     impactOccurred(style: "light" | "medium" | "heavy"): void;
     notificationOccurred(type: "success" | "warning" | "error"): void;

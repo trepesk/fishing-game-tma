@@ -68,13 +68,13 @@ export function App() {
   const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired" };
 
   return (
-    <div className="app">
+    <div className="app" data-tab={tab}>
       <header className="top">
         <span className="pill">{t("level")} {p.level}</span>
         <span className="xpbar" aria-label={t("xp")}>
           <i style={{ width: `${Math.min(100, ((p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart)) * 100)}%` }} />
         </span>
-        <span className="pill coin">{p.coins}</span>
+        <span className="pill coin">{p.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>
         <span className="pill pearl">{p.pearls}</span>
       </header>
 

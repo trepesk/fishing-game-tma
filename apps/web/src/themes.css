@@ -1,0 +1,150 @@
+/*
+ * Оформление меню (магазин, рюкзак, садок, профиль, турниры): светлая и тёмная тема.
+ * Тема выбирается в профиле (как в Telegram, светлая, тёмная), на <html> стоит data-ui="light" или "dark".
+ * Каркас общий, темы отличаются только переменными. Экран рыбалки и карта остаются в своём «стеклянном» виде:
+ * основные цвета (--ink, --mute, --line) подменяются только внутри экранов меню.
+ */
+
+/* ---------- Общий каркас: всё на переменных ---------- */
+[data-ui] .app:not([data-tab="fish"]) .screen { background: var(--menu-bg); color: var(--ink); }
+/* Верхняя и нижняя панели всегда стеклянные. На рыбалке это прежнее тёмное стекло над пейзажем,
+   в меню стекло окрашено под тему, и карточки видны сквозь него при прокрутке. */
+[data-ui] .app:not([data-tab="fish"]) :is(.top, .tabs) { background: var(--bar-bg); border: 1px solid var(--bar-line); box-shadow: var(--bar-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); }
+[data-ui] .app:not([data-tab="fish"]) .top { color: var(--bar-ink); }
+[data-ui] .app:not([data-tab="fish"]) .pill { background: var(--pill-bg); color: var(--bar-ink); }
+[data-ui] .app:not([data-tab="fish"]) .xpbar { background: var(--xp-track); }
+[data-ui] .app:not([data-tab="fish"]) .xpbar i { background: var(--xp-fill); }
+[data-ui] .xpbar { height: 6px; border-radius: 3px; }
+[data-ui] .xpbar i { border-radius: 3px; }
+[data-ui] .tabs { border-radius: var(--r-dock); padding: 4px; gap: 2px; }
+[data-ui] .tabs button { border-radius: calc(var(--r-dock) - 4px); min-height: 52px; transition: background .15s, color .15s; }
+[data-ui] .app:not([data-tab="fish"]) .tabs button { color: var(--tab-ink); }
+[data-ui] .app:not([data-tab="fish"]) .tabs button.on { color: var(--tab-on-ink); background: var(--tab-on-bg); box-shadow: var(--tab-on-shadow); }
+
+/* Карточки */
+[data-ui] .list { gap: 14px; }
+[data-ui] .list section, [data-ui] .list > .row, [data-ui] .shop-hero, [data-ui] .shop-step {
+  background: var(--card); border: var(--card-bw) solid var(--card-line); box-shadow: var(--card-shadow); color: var(--ink);
+}
+[data-ui] .list section, [data-ui] .list > .row { border-radius: var(--r-card); padding: 8px 16px; }
+[data-ui] .list > .row { padding: 12px 12px 12px 16px; }
+[data-ui] .shop-hero { border-radius: var(--r-card); padding: 18px 16px 16px; }
+[data-ui] .shop-step { border-radius: var(--r-tile); padding: 10px; gap: 5px; }
+[data-ui] .shop-step span, [data-ui] .shop-hero h3, [data-ui] .shop-confirm h3 { color: var(--ink); }
+[data-ui] .shop-step.sel { border-color: var(--sel-line); box-shadow: var(--sel-shadow); background: var(--card-sel, var(--card)); }
+[data-ui] .shop-step.locked { opacity: .55; }
+[data-ui] .list section > h3 { font-size: var(--h-size); color: var(--h-ink); text-transform: var(--h-case); letter-spacing: var(--h-track); font-weight: var(--h-weight); margin: 10px 0 4px; }
+[data-ui] .row { border-top-color: var(--sep); }
+[data-ui] .row b { font-weight: var(--w-name); }
+[data-ui] .row small, [data-ui] .shop-step small, [data-ui] .shop-hero dt, [data-ui] .lock, [data-ui] .tip, [data-ui] .empty { color: var(--mute); }
+[data-ui] .shop-hero dd { color: var(--ink); }
+[data-ui] .shop-hero dl { gap: 9px; }
+[data-ui] .shop-hero dl > div:not(.bites) { padding-bottom: 9px; border-bottom: 1px solid var(--sep); }
+[data-ui] .shop-price { color: var(--price); }
+[data-ui] .gearart { background: var(--tile-bg); border: 1px solid var(--tile-line); border-radius: var(--r-art); }
+[data-ui] .gearart.wide { background: var(--tile-wide); }
+
+/* Кнопки */
+[data-ui] .mini, [data-ui] .shop-cta, [data-ui] .list .big {
+  background: var(--cta-bg); color: var(--cta-ink); box-shadow: var(--cta-shadow); border: 0; border-radius: var(--r-btn); font-weight: var(--w-btn); text-shadow: var(--cta-text-shadow, none);
+}
+[data-ui] .shop-cta { min-height: 52px; line-height: 52px; font-size: 16px; }
+[data-ui] .list .big { min-height: 56px; letter-spacing: .04em; text-transform: none; font-size: 16px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-ui] .mini.ghost, [data-ui] .shop-cta.ghost { background: var(--ghost-bg); color: var(--ghost-ink); box-shadow: var(--ghost-shadow); text-shadow: none; }
+[data-ui] .shop-cta.done, [data-ui] .shop-cta.locked { background: var(--off-bg); color: var(--mute); box-shadow: none; text-shadow: none; }
+[data-ui] .mini:active:not(:disabled), [data-ui] .shop-cta:active, [data-ui] .list .big:active:not(:disabled) { transform: translateY(var(--press-y, 1px)); filter: brightness(.96); }
+[data-ui] .tagon { color: var(--tag-ink); background: var(--tag-bg); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+
+/* Переключатели */
+[data-ui] .shop-tabs, [data-ui] .seg { background: var(--seg-bg); border-radius: var(--r-seg); padding: 4px; box-shadow: var(--seg-shadow, none); }
+[data-ui] .shop-tabs button, [data-ui] .seg button { color: var(--seg-ink); background: none; border-radius: calc(var(--r-seg) - 4px); font-weight: 600; }
+[data-ui] .shop-tabs button.on, [data-ui] .seg button.on { background: var(--seg-on-bg); color: var(--seg-on-ink); box-shadow: var(--seg-on-shadow); }
+[data-ui] .shop-tabs.sub { background: none; padding: 0; box-shadow: none; gap: 8px; }
+[data-ui] .shop-tabs.sub button { background: var(--chip-bg); color: var(--chip-ink); border-radius: 999px; padding: 8px 4px; box-shadow: var(--chip-shadow, none); }
+[data-ui] .shop-tabs.sub button.on { background: var(--chip-on-bg); color: var(--chip-on-ink); box-shadow: var(--chip-on-shadow, none); }
+
+/* Окно покупки */
+[data-ui] .shop-confirm { background: var(--modal-bg); border: var(--card-bw) solid var(--card-line); box-shadow: 0 20px 60px rgba(0, 0, 0, .35); color: var(--ink); }
+[data-ui] .shop-confirm dt { color: var(--mute); }
+
+
+/* Цвета текста и линий темы действуют только в меню, рыбалка и карта их не видят */
+[data-ui] .app:not([data-tab="fish"]) .screen { --ink: var(--m-ink); --mute: var(--m-mute); --line: var(--m-sep); --sep: var(--m-sep); }
+[data-ui] .row em { background: var(--seg-bg); }
+[data-ui] .list > .big { margin: 0; }
+
+/* Турниры */
+[data-ui] .tcard h4 { color: var(--ink); }
+[data-ui] .tcard .badge { background: var(--seg-bg); color: var(--ink); }
+[data-ui] .tcard .badge.live { background: #e5484d; color: #fff; }
+[data-ui] .tcard ol li { border-top-color: var(--sep); }
+[data-ui] .tcard ol li.me { color: var(--accent-ink-m); }
+[data-ui] .form label { color: var(--mute); }
+[data-ui] .form input, [data-ui] .form select { background: var(--seg-bg); border-color: transparent; color: var(--ink); border-radius: 12px; padding: 10px 12px; }
+[data-ui] .form input:focus, [data-ui] .form select:focus { outline: 2px solid var(--sel-line); outline-offset: 0; }
+
+/* Переключатель на три положения (тема в профиле) */
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.seg.three button { font-size: 13px; }
+
+/* Продажа одной рыбы в садке: второстепенная кнопка, главная только «Продать всё» */
+[data-ui] .list > .row .mini { background: var(--ghost-bg); color: var(--ghost-ink); box-shadow: var(--ghost-shadow); }
+
+/* Удилища и снасти нарисованы светлыми: в обеих темах у них тёмная подложка */
+[data-ui] .gearart.wide { border-color: transparent; }
+[data-ui] .gearart:not(.wide) { background: var(--tile-bg); }
+
+/* ---------- Светлая ---------- */
+[data-ui="light"] {
+  --menu-bg: linear-gradient(180deg, #f5f8fb 0%, #e9eff5 100%);
+  --m-ink: #0f1c2a; --m-mute: #6c7c8d; --m-sep: rgba(15, 28, 42, .07); --accent-ink-m: #1d6ff2;
+  --bar-bg: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .55)); --bar-line: rgba(255, 255, 255, .75); --bar-shadow: 0 8px 24px rgba(15, 28, 42, .1), inset 0 1px 0 rgba(255, 255, 255, .8); --bar-ink: #0f1c2a; --pill-bg: rgba(255, 255, 255, .6);
+  --xp-track: #e4eaf1; --xp-fill: linear-gradient(90deg, #3d9bff, #1d6ff2);
+  --r-dock: 24px; --tab-ink: #8696a7; --tab-on-ink: #1d6ff2; --tab-on-bg: rgba(29, 111, 242, .12); --tab-on-shadow: none;
+  --card: #fff; --card-bw: 1px; --card-line: rgba(15, 28, 42, .05);
+  --card-shadow: 0 1px 2px rgba(15, 28, 42, .05), 0 8px 24px rgba(15, 28, 42, .06);
+  --sel-line: #1d6ff2; --sel-shadow: 0 0 0 1px #1d6ff2, 0 8px 20px rgba(29, 111, 242, .14);
+  --r-card: 22px; --r-tile: 18px; --r-art: 16px; --r-btn: 999px; --r-seg: 14px;
+  --h-size: 13px; --h-ink: #6c7c8d; --h-case: none; --h-track: 0; --h-weight: 600; --w-name: 600; --w-btn: 600;
+  --price: #c27a0e; --tile-bg: radial-gradient(circle at 50% 30%, #33475c, #1c2a39); --tile-line: transparent; --tile-wide: linear-gradient(90deg, #2a3b4d, #3a4e63);
+  --cta-bg: #1d6ff2; --cta-ink: #fff; --cta-shadow: 0 6px 16px rgba(29, 111, 242, .28);
+  --ghost-bg: #eaf2ff; --ghost-ink: #1d6ff2; --ghost-shadow: none; --off-bg: #eef2f6;
+  --tag-ink: #13834a; --tag-bg: #e3f6eb;
+  --seg-bg: #e3e9ef; --seg-ink: #5c6c7d; --seg-on-bg: #fff; --seg-on-ink: #0f1c2a; --seg-on-shadow: 0 1px 3px rgba(15, 28, 42, .12);
+  --chip-bg: #fff; --chip-ink: #5c6c7d; --chip-shadow: inset 0 0 0 1px rgba(15, 28, 42, .08); --chip-on-bg: #0f1c2a; --chip-on-ink: #fff;
+  --modal-bg: #fff;
+}
+[data-ui="light"] .app:not([data-tab="fish"]) { color-scheme: light; }
+[data-ui="light"] .shop-dim { background: rgba(15, 28, 42, .35); }
+/* Жемчужная полка на светлом фоне */
+[data-ui="light"] .pearl-shelf { background: linear-gradient(135deg, #fbefff, #eaf6ff 45%, #f2ecff 75%, #fff8e6); border-color: rgba(150, 120, 220, .25); box-shadow: 0 8px 24px rgba(120, 90, 200, .12); }
+[data-ui="light"] .pearl-shelf-head { color: #5a4592; }
+[data-ui="light"] .pearl-shelf-head small { color: #3b6f8a; background: rgba(59, 111, 138, .1); }
+[data-ui="light"] .shop-step.pearl { background: #fff; border-color: rgba(150, 120, 220, .35); }
+[data-ui="light"] .shop-step.pearl.sel { border-color: #7d5ce0; box-shadow: 0 0 0 1px #7d5ce0; }
+[data-ui="light"] .shop-hero.pearl { background: radial-gradient(120% 120% at 0% 0%, #f3ebff, #fff 60%); }
+[data-ui="light"] .shop-price.pearl, [data-ui="light"] .shop h3 em.pearl { color: #6a52c4; }
+[data-ui="light"] .toast { box-shadow: 0 8px 24px rgba(229, 72, 77, .3); }
+
+/* ---------- Тёмная: тот же макет, тёмно-графитовые карточки ---------- */
+[data-ui="dark"] {
+  --menu-bg: linear-gradient(180deg, #121a23 0%, #0b1118 100%);
+  --m-ink: #eef3f8; --m-mute: #8b9aab; --m-sep: rgba(255, 255, 255, .07); --accent-ink-m: #6ea8ff;
+  --bar-bg: linear-gradient(180deg, rgba(30, 40, 52, .7), rgba(20, 28, 38, .58)); --bar-line: rgba(255, 255, 255, .12); --bar-shadow: 0 8px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); --bar-ink: #eef3f8; --pill-bg: rgba(255, 255, 255, .08);
+  --xp-track: rgba(255, 255, 255, .1); --xp-fill: linear-gradient(90deg, #5aa9ff, #2f80ff);
+  --r-dock: 24px; --tab-ink: #7d8c9c; --tab-on-ink: #6ea8ff; --tab-on-bg: rgba(47, 128, 255, .16); --tab-on-shadow: none;
+  --card: #18212c; --card-bw: 1px; --card-line: rgba(255, 255, 255, .06);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 24px rgba(0, 0, 0, .28);
+  --card-sel: #1b2735; --sel-line: #2f80ff; --sel-shadow: 0 0 0 1px #2f80ff, 0 8px 20px rgba(47, 128, 255, .18);
+  --r-card: 22px; --r-tile: 18px; --r-art: 16px; --r-btn: 999px; --r-seg: 14px;
+  --h-size: 13px; --h-ink: #8b9aab; --h-case: none; --h-track: 0; --h-weight: 600; --w-name: 600; --w-btn: 600;
+  --price: #f0b429; --tile-bg: radial-gradient(circle at 50% 30%, #2b3b4d, #151e28); --tile-line: rgba(255, 255, 255, .05); --tile-wide: linear-gradient(90deg, #212d3a, #2a3846);
+  --cta-bg: #2f80ff; --cta-ink: #fff; --cta-shadow: 0 6px 16px rgba(47, 128, 255, .3);
+  --ghost-bg: rgba(47, 128, 255, .16); --ghost-ink: #7fb2ff; --ghost-shadow: none; --off-bg: rgba(255, 255, 255, .06);
+  --tag-ink: #4cd187; --tag-bg: rgba(52, 199, 89, .14);
+  --seg-bg: #222d39; --seg-ink: #8b9aab; --seg-on-bg: #34414f; --seg-on-ink: #fff; --seg-on-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  --chip-bg: #18212c; --chip-ink: #9aa9b8; --chip-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); --chip-on-bg: #eef3f8; --chip-on-ink: #0f1620;
+  --modal-bg: #18212c;
+}
+[data-ui="dark"] .shop-dim { background: rgba(0, 0, 0, .55); }
