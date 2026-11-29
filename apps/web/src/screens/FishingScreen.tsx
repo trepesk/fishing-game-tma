@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Retrieve, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
-import { FishArt } from "../components/FishArt";
+import { CatchDialog } from "../components/CatchDialog";
 import { formatLeft, formatScore } from "./TournamentsScreen";
 import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
@@ -17,7 +17,7 @@ import { LocationLoading } from "../components/Loading";
 import { GearDock } from "../components/GearDock";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
-interface Result { badge?: MsgKey; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
+interface Result { badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
 
 interface Props extends ScreenProps {
   setBusy: (b: boolean) => void;
@@ -30,6 +30,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   const lang = state.player.lang;
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<Result | null>(null);
+  const [acting, setActing] = useState(false);
   const [hud, setHud] = useState({ tension: 0, distance: 0 });
   const [pickLoc, setPickLoc] = useState(false);
   /** Игрок уже зажимал экран в этом забросе: подсказку про экран больше не показываем */
@@ -247,7 +248,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       if (res.tournament) setScore(res.tournament.score);
       const old = before[res.fishId];
       const badge: MsgKey | undefined = !old ? "trophyNew" : res.weightKg > old.kg ? "trophyBest" : undefined;
-      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament });
+      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament, catchId: res.catchId, price: res.price, released: res.released });
     }
     const keys: Record<string, MsgKey> = { line_broke: "lineBroke", reel_broke: "reelBroke", rod_broke: "rodBroke", escaped: "escaped", timeout: "timeout", rejected: "error" };
     end({ key: keys[res.outcome] ?? "error", lost: res.lost });
@@ -329,18 +330,34 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       )}
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
+      {phase === "result" && result?.key === "landed" && result.fishId && !result.note && (
+        <CatchDialog lang={lang} t={t} busy={acting}
+          info={{ fishId: result.fishId, weightKg: result.weightKg!, xp: result.xp!, price: result.price ?? 0, badge: result.badge, tournament: result.tournament, released: result.released }}
+          onClose={() => setResult({ ...result, note: result.released ? "catchReleased" : "catchKeep" })}
+          onSell={async () => {
+            setActing(true);
+            const r = await run(() => api.sell([result.catchId!]));
+            setActing(false);
+            if (r) setResult({ ...result, note: "catchSold", coins: r.coins });
+          }}
+          onRelease={async () => {
+            setActing(true);
+            const r = await run(() => api.release(result.catchId!));
+            setActing(false);
+            if (r) setResult({ ...result, note: "catchReleased" });
+          }} />
+      )}
+
       <div className="overlay">
         {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
         {!idle ? (
           fighting && !touched ? <p className="hint">{t("pressToReel")}</p> : null
         ) : result ? (
-          <div className={`result ${result.key === "landed" ? "good" : ""}`}>
-            {result.key === "landed" && result.fishId && <FishArt id={result.fishId} width={150} />}
+          result.key === "landed" ? (result.note ? <p className="hint">{t(result.note)}{result.coins ? ` · +${result.coins}` : ""}</p> : null) :
+          <div className="result">
             <b>{t(result.key)}</b>
-            {result.badge && <em className="trophy-badge">{t(result.badge)}</em>}
             {result.lost?.some((id) => !state.broken.includes(id)) ? <span>{t("lostGear")}: {result.lost.filter((id) => !state.broken.includes(id)).map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
             {result.lost?.some((id) => state.broken.includes(id)) ? <span>{t("brokenGear")}</span> : null}
-            {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}
           </div>
         ) : (
           <p className="hint">{problemText ?? (kit ? t("tGear_kit") : `${baitGear?.name[lang] ?? t("slot_bait")}: ${baitLeft} ${t("pcs")}`)}</p>

@@ -489,15 +489,17 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
       }
     }
   }
-  await db.query(
+  const catchId = Number((await db.query(
     `INSERT INTO catches (player_id, cast_id, fish_id, weight_kg, location_id, tournament_id, sold_at, sold_price)
-     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN now() END, CASE WHEN $7 THEN 0 END)`,
+     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN now() END, CASE WHEN $7 THEN 0 END) RETURNING id`,
     [id, row.id, fish.id, roll.weightKg, loc.id, row.tournament_id ?? null, released]
-  );
+  )).rows[0].id);
+  // Цена, за которую рыбу можно продать прямо сейчас, с учётом уже проданных сегодня
+  const price = released ? 0 : sellPrice(fish, roll.weightKg, loc.id, (await soldTodayBySpecies(db, id))[fish.id] ?? 0);
   await db.query("UPDATE players SET xp = xp + $2 WHERE id = $1", [id, xp]);
   return {
     outcome: "landed" as const, fishId: fish.id, weightKg: roll.weightKg, xp,
-    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament
+    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament, catchId, price
   };
 }
 
@@ -523,4 +525,12 @@ export async function sell(db: Db, id: number, catchIds: unknown) {
   }
   await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, total]);
   return { sold: rows.length, coins: total };
+}
+
+/** Выпустить рыбу из садка: монет не даёт, трофей и опыт остаются. */
+export async function release(db: Db, id: number, catchId: unknown) {
+  if (!Number.isSafeInteger(catchId)) throw new GameError("bad_ids");
+  await lockPlayer(db, id);
+  const r = await db.query("UPDATE catches SET sold_at = now(), sold_price = 0 WHERE id = $1 AND player_id = $2 AND sold_at IS NULL", [catchId, id]);
+  return { released: r.rowCount ?? 0 };
 }
