@@ -100,6 +100,12 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
     });
   };
 
+  // Жемчужные удилища (с раскраской) получают отделку: камень в торце, золотые кольца на рукояти,
+  // гравированный катушкодержатель, ромбовую обмотку у рукояти и кольца с цветными вставками
+  const lux = !!spec.paint;
+  const GOLD = "#d9b25a";
+  const trimRing = (px: number, d: number) => { if (lux) cyl(px - 1.5, px + 1.5, d, d, GOLD); };
+
   // ── Рукоять ─────────────────────────────────────────────
   let x = X0;
   const rear = 150 * spec.gripLen, fore = spec.seat ? 62 * (spec.foreLen ?? Math.min(1.2, spec.gripLen)) : 0, seatLen = spec.seat ? 92 : 0;
@@ -115,6 +121,19 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
   } else {
     cyl(x, x + 13, gripD * 0.86, gripD * 1.04, spec.grip === "eva" ? "#15171b" : spec.metal); x += 13;
   }
+  if (lux) {
+    // камень на торце: золотая оправа и гранёный камень цвета обмоток
+    const gx = X0 + 4, gr = Math.min(gripD * 0.34, 9);
+    ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(gx, ay, gr + 2, 0, Math.PI * 2); ctx.fill();
+    const gg = ctx.createRadialGradient(gx - gr * 0.3, ay - gr * 0.3, 0.5, gx, ay, gr);
+    gg.addColorStop(0, tone(spec.wraps, 0.7)); gg.addColorStop(0.5, spec.wraps); gg.addColorStop(1, tone(spec.wraps, -0.6));
+    ctx.fillStyle = gg; ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.lineTo(gx + Math.cos(a) * gr, ay + Math.sin(a) * gr); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.arc(gx - gr * 0.35, ay - gr * 0.35, gr * 0.22, 0, Math.PI * 2); ctx.fill();
+    trimRing(x + 1, gripD * 1.06);
+  }
+  const gripStart = x;
   if (spec.split) {
     grip(x, x + rear * 0.42, gripD * 1.02, gripD * 0.9); x += rear * 0.42;
     ring(x, 7, gripD * 0.7); x += 7;
@@ -130,8 +149,26 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
     // резьба и гайка
     ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1;
     for (let i = 0; i < 9; i++) { const tx = x + seatLen - 46 + i * 3; ctx.beginPath(); ctx.moveTo(tx, ay - gripD * 0.36); ctx.lineTo(tx, ay + gripD * 0.36); ctx.stroke(); }
-    ring(x + seatLen - 18, 16, gripD * 0.9); x += seatLen;
-    grip(x, x + fore, gripD * 0.86, gripD * 0.66); x += fore;
+    if (lux) {
+      // гравировка на катушкодержателе: золотые завитки
+      ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 0.9; ctx.globalAlpha = 0.9;
+      const sx0 = x + 4, sx1 = x + seatLen - 50, h = gripD * 0.26;
+      ctx.beginPath(); ctx.moveTo(sx0, ay);
+      for (let px = sx0; px <= sx1; px += 2) ctx.lineTo(px, ay + Math.sin((px - sx0) / 5) * h);
+      ctx.stroke();
+      for (let px = sx0 + 8; px < sx1; px += 16) { ctx.beginPath(); ctx.arc(px, ay - h * 0.9, 2.2, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(px + 8, ay + h * 0.9, 2.2, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+      ring(x + seatLen - 18, 16, gripD * 0.9, GOLD);
+      ctx.fillStyle = spec.wraps; ctx.beginPath(); ctx.arc(x + seatLen - 10, ay - gripD * 0.18, 2.4, 0, Math.PI * 2); ctx.fill();
+    } else ring(x + seatLen - 18, 16, gripD * 0.9);
+    x += seatLen;
+    grip(x, x + fore, gripD * 0.86, gripD * 0.66);
+    trimRing(x + 2, gripD * 0.88); trimRing(x + fore - 2, gripD * 0.7);
+    x += fore;
+  }
+  if (lux) {
+    // золотые кольца по рукояти
+    for (let px = gripStart + 30; px < (spec.seat ? x - fore - seatLen - 10 : x - 10); px += 44) trimRing(px, gripD * 1.03);
   }
   ring(x, 8, blankD0 * 1.5); x += 8;
 
@@ -173,7 +210,21 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
     cyl(px, px + w, d, d, spec.wraps);
     if (trim) { cyl(px, px + 2.5, d, d, spec.metal); cyl(px + w - 2.5, px + w, d, d, spec.metal); }
   };
-  if (spec.pattern !== "bark") { wrap(bx0 + 10, 34); wrap(bx0 + 52, 8, false); }
+  if (lux) {
+    // ромбовая обмотка: тёмная основа, ромбы цвета обмоток с золотой кромкой
+    const w0 = bx0 + 10, w1 = bx0 + 118;
+    const d = dAt(w0) * 1.14;
+    cyl(w0, w1, d, d, tone(spec.blank, -0.55), () => {
+      const step = 18;
+      for (let px = w0; px < w1; px += step) {
+        ctx.beginPath(); ctx.moveTo(px, ay); ctx.lineTo(px + step / 2, ay - d / 2); ctx.lineTo(px + step, ay); ctx.lineTo(px + step / 2, ay + d / 2); ctx.closePath();
+        ctx.fillStyle = spec.wraps; ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 1.1; ctx.stroke();
+        ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(px + step / 2, ay, 1.3, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    cyl(w0 - 2, w0 + 2, d * 1.05, d * 1.05, GOLD); cyl(w1 - 2, w1 + 2, d * 1.05, d * 1.05, GOLD);
+    wrap(w1 + 8, 6, false); wrap(w1 + 18, 4, false);
+  } else if (spec.pattern !== "bark") { wrap(bx0 + 10, 34); wrap(bx0 + 52, 8, false); }
 
   // ── Кольца ──────────────────────────────────────────────
   for (let i = 1; i <= spec.guides; i++) {
@@ -195,6 +246,11 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
     ctx.beginPath(); ctx.moveTo(px - 7, ay + d / 2); ctx.lineTo(px - 1, cy - r * 0.6); ctx.moveTo(px + 7, ay + d / 2); ctx.lineTo(px + 1, cy - r * 0.6); ctx.stroke();
     ctx.strokeStyle = spec.metal; ctx.lineWidth = Math.max(1.6, r * 0.22);
     ctx.beginPath(); ctx.ellipse(px, cy, r * 0.5, r, 0, 0, Math.PI * 2); ctx.stroke();
+    if (lux) {
+      // цветная вставка внутри кольца
+      ctx.strokeStyle = spec.tip ?? spec.wraps; ctx.lineWidth = Math.max(1, r * 0.12);
+      ctx.beginPath(); ctx.ellipse(px, cy, r * 0.32, r * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.ellipse(px, cy, r * 0.5, r, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
   }
