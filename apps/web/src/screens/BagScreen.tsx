@@ -2,7 +2,7 @@ import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type MsgKey } from 
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
-import { gearStats } from "./ShopScreen";
+import { bitesList, gearStats } from "./ShopScreen";
 
 /** Рюкзак: всё, что есть у игрока, по слотам. Здесь выбирается, чем ловить. */
 export function BagScreen({ state, t, run }: ScreenProps) {
@@ -35,7 +35,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
                   <GearArt gear={g} />
                   <span className="grow">
                     <b>{g.name[lang]}</b>
-                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
+                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, state.player.lang).slice(0, 3).join(", ")}${bitesList(g, state.player.lang).length > 3 ? "…" : ""}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
                   </span>
                   <span className="acts">
                     {misfit
