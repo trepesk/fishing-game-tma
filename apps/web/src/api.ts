@@ -33,10 +33,12 @@ export interface GameState {
   quests: { progress: Record<string, number>; claimed: string[] };
 }
 
-export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number }
+export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number; bestFishId: string | null }
 export interface TournamentInfo {
   id: number; title: Text; rules: TournamentRules; startsAt: string; endsAt: string;
   entrants: number; top: TournamentEntry[]; me: TournamentEntry | null;
+  /** Ждём минимум участников (rules.minPlayers); cancelled: не набрались, взносы вернули */
+  registration: boolean; cancelled: boolean;
 }
 export interface TournamentList { now: string; tournaments: TournamentInfo[] }
 

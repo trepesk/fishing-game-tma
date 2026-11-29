@@ -19,6 +19,7 @@ import { useLocationBg } from "../loader";
 import { LocationLoading } from "../components/Loading";
 import { GearDock } from "../components/GearDock";
 import { SnackSheet, TonusChip, useTonus } from "../components/Tonus";
+import { TourRail } from "../components/TourRail";
 import { KarmaChip, KarmaSheet, fmtKarma, useKarma } from "../components/Karma";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
@@ -368,6 +369,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
           {!tour && <KarmaChip value={karma} max={karmaMax} t={t} onClick={() => setKarmaOpen(true)} />}
         </div>
       )}
+      {/* Идущие турниры колонкой слева: таймер до конца, по нажатию подробности. Во время ловли в зачёт не нужны */}
+      {!tour && <TourRail state={state} t={t} run={run} hidden={!idle || pickLoc || snacks || karmaOpen || chargePower != null} onFish={setTour} />}
       {karmaOpen && idle && <KarmaSheet state={state} t={t} onClose={() => setKarmaOpen(false)} />}
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 

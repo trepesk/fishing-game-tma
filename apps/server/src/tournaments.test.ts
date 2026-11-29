@@ -107,6 +107,7 @@ describe("tournaments", () => {
     const t = list.tournaments.find((x: any) => x.id === tid);
     expect(t.entrants).toBe(2);
     expect(t.top[0].playerId).toBe(A);
+    expect(t.top[0].bestFishId).toBe(finish.result.fishId);
     expect(t.me.rank).toBe(2);
   });
 
@@ -131,5 +132,41 @@ describe("tournaments", () => {
     expect(finish.result.released).toBe(false);
     expect(finish.state.keepnet).toHaveLength(1);
     expect(finish.result.tournament.score).toBe(1);
+  });
+
+  it("registration: starts only when the minimum joins, then runs durationMin", async () => {
+    expect((await api(A, "POST", "/api/admin/tournaments", draft({ minPlayers: 2 }))).json.error).toBe("bad_duration");
+    expect((await api(A, "POST", "/api/admin/tournaments", draft({ minPlayers: 3, maxPlayers: 2, durationMin: 30 }))).json.error).toBe("bad_min_players");
+    const id = (await api(A, "POST", "/api/admin/tournaments", draft({ locationId: "reed_pond", gear: "free_only", kit: undefined, entry: { currency: "coins", amount: 0 }, minPlayers: 2, durationMin: 30 }))).json.result.id;
+    await api(A, "POST", "/api/tournaments/join", { tournamentId: id });
+    let t = (await api(A, "GET", "/api/tournaments")).json.tournaments.find((x: any) => x.id === id);
+    expect(t.registration).toBe(true);
+    expect(t.entrants).toBe(1);
+    expect((await api(A, "POST", "/api/cast", { tournamentId: id })).json.error).toBe("tournament_not_live");
+
+    await api(B, "POST", "/api/tournaments/join", { tournamentId: id });
+    t = (await api(A, "GET", "/api/tournaments")).json.tournaments.find((x: any) => x.id === id);
+    expect(t.registration).toBe(false);
+    const len = Date.parse(t.endsAt) - Date.parse(t.startsAt);
+    expect(len).toBe(30 * 60_000);
+    expect(Math.abs(Date.parse(t.startsAt) - Date.now())).toBeLessThan(60_000);
+    const c = await api(A, "POST", "/api/cast", { tournamentId: id });
+    expect(c.status).toBe(200);
+  });
+
+  it("registration: not filled by the deadline means cancelled and fees refunded", async () => {
+    await pool.query("UPDATE players SET coins = 300 WHERE id IN ($1, $2)", [A, B]);
+    const id = (await api(A, "POST", "/api/admin/tournaments", draft({ minPlayers: 3, durationMin: 60 }))).json.result.id;
+    await api(A, "POST", "/api/tournaments/join", { tournamentId: id });
+    await api(B, "POST", "/api/tournaments/join", { tournamentId: id });
+    expect((await api(A, "GET", "/api/me")).json.player.coins).toBe(250);
+    await pool.query("UPDATE tournaments SET ends_at = now() - interval '1 second' WHERE id = $1", [id]);
+    const t = (await api(A, "GET", "/api/tournaments")).json.tournaments.find((x: any) => x.id === id);
+    expect(t.cancelled).toBe(true);
+    expect((await api(A, "GET", "/api/me")).json.player.coins).toBe(300);
+    expect((await api(B, "GET", "/api/me")).json.player.coins).toBe(300);
+    // Повторный разбор не возвращает взнос второй раз
+    await api(A, "GET", "/api/tournaments");
+    expect((await api(A, "GET", "/api/me")).json.player.coins).toBe(300);
   });
 });
