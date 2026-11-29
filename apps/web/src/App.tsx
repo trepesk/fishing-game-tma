@@ -23,8 +23,6 @@ const TABS: { id: Exclude<Tab, "profile">; label: MsgKey }[] = [
   { id: "shop", label: "tabShop" },
   { id: "cup", label: "tabCup" }
 ];
-/** Вид главной кнопки (демо, выбирается ?nav=a|b|c|c1|c2|c3|d1|d2|d3|e1|e2) */
-const NAV = (() => { const v = new URLSearchParams(location.search).get("nav") ?? ""; return ["b", "c", "c1", "c2", "c3", "d1", "d2", "d3", "e1", "e2"].includes(v) ? v : "a"; })();
 
 export interface ScreenProps {
   state: GameState;
@@ -93,7 +91,7 @@ export function App() {
   const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired" };
 
   return (
-    <div className="app" data-tab={tab} data-nav={NAV}>
+    <div className="app" data-tab={tab}>
       <header className="top">
         <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "fish" : "profile")} aria-label={t("tabProfile")}>
           <Icon name="profile" />

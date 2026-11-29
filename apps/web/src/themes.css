@@ -199,127 +199,16 @@
 [data-ui] .app:not([data-tab="fish"]) .top .me { background: var(--pill-bg); color: var(--bar-ink); box-shadow: inset 0 0 0 1px var(--m-sep); }
 [data-ui] .app:not([data-tab="fish"]) .top .me.on { background: var(--tab-on-bg); color: var(--tab-on-ink); box-shadow: inset 0 0 0 1.5px var(--tab-on-ink); }
 
-/* ---------- Главная кнопка «Рыбалка» в центре нижней панели ---------- */
-.app { --main-a: #3d9bff; --main-b: #1d6ff2; --main-glow: rgba(29, 111, 242, .45); }
-[data-ui="dark"] .app { --main-a: #5aa9ff; --main-b: #2f80ff; --main-glow: rgba(47, 128, 255, .5); }
-.tabs button.main { font-weight: 700; }
-
-/* А: круглая кнопка приподнята над панелью */
-.app[data-nav="a"] .tabs { overflow: visible; }
-.app[data-nav="a"] .tabs button.main, .app[data-nav="a"] .tabs button.main.on { background: none; box-shadow: none; overflow: visible; color: inherit; }
-.app[data-nav="a"] .tabs button.main .ico { width: 60px; height: 60px; margin: -28px 0 -2px; border-radius: 50%; display: grid; place-items: center; color: #fff;
-  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .35), transparent 55%), linear-gradient(160deg, var(--main-a), var(--main-b));
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, .18), 0 8px 20px var(--main-glow); transition: transform .15s, box-shadow .15s; }
-.app[data-nav="a"] .tabs button.main .ico svg { width: 30px; height: 30px; }
-.app[data-nav="a"] .tabs button.main.on .ico { box-shadow: 0 0 0 4px rgba(255, 255, 255, .45), 0 10px 26px var(--main-glow); }
-.app[data-nav="a"] .tabs button.main:active .ico { transform: scale(.94); }
-[data-ui] .app[data-nav="a"]:not([data-tab="fish"]) .tabs button.main { color: var(--tab-ink); }
-[data-ui="light"] .app[data-nav="a"]:not([data-tab="fish"]) .tabs button.main .ico { box-shadow: 0 0 0 4px #fff, 0 8px 20px var(--main-glow); }
-[data-ui="dark"] .app[data-nav="a"]:not([data-tab="fish"]) .tabs button.main .ico { box-shadow: 0 0 0 4px #1a2430, 0 8px 20px var(--main-glow); }
-
-/* Б: широкая залитая капсула внутри панели */
-.app[data-nav="b"] .tabs { grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr; }
-.app[data-nav="b"] .tabs button.main, [data-ui] .app[data-nav="b"]:not([data-tab="fish"]) .tabs button.main { margin: 2px 2px; color: #fff; font-size: 12px;
-  background: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .3), transparent 60%), linear-gradient(160deg, var(--main-a), var(--main-b)); box-shadow: 0 6px 16px var(--main-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
-.app[data-nav="b"] .tabs button.main .ico svg { width: 26px; height: 26px; }
-.app[data-nav="b"] .tabs button.main.on { box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 0 6px 18px var(--main-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
-[data-ui="light"] .app[data-nav="b"]:not([data-tab="fish"]) .tabs button.main { box-shadow: 0 6px 16px var(--main-glow), inset 0 1px 0 rgba(255, 255, 255, .35); }
-
-/* В: две капсулы по бокам, между ними отдельная большая круглая кнопка */
-.app[data-nav="c"] { --c-bg: var(--glass); --c-line: var(--glass-line); --c-shadow: none; }
-[data-ui] .app[data-nav="c"]:not([data-tab="fish"]) { --c-bg: var(--bar-bg); --c-line: var(--bar-line); --c-shadow: var(--bar-shadow); }
-.app[data-nav="c"] .tabs, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs { grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; background: none; border: 0; box-shadow: none; padding: 0; gap: 0; overflow: visible; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.app[data-nav="c"] .tabs button:not(.main) { position: relative; background: var(--c-bg); border: 1px solid var(--c-line); box-shadow: var(--c-shadow); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border-radius: 0; min-height: 58px; }
-.app[data-nav="c"] .tabs button:nth-child(1), .app[data-nav="c"] .tabs button:nth-child(4) { border-radius: 22px 0 0 22px; border-right: 0; }
-.app[data-nav="c"] .tabs button:nth-child(2), .app[data-nav="c"] .tabs button:nth-child(5) { border-radius: 0 22px 22px 0; border-left: 0; }
-.app[data-nav="c"] .tabs button:nth-child(1), .app[data-nav="c"] .tabs button:nth-child(2) { margin-right: 0; }
-.app[data-nav="c"] .tabs button:not(.main).on, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs button:not(.main).on { background: var(--c-bg); box-shadow: var(--c-shadow); }
-.app[data-nav="c"] .tabs button:not(.main).on::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: currentColor; }
-.app[data-nav="c"] .tabs button.main, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs button.main { justify-self: center; width: 68px; height: 68px; min-height: 0; padding: 0; border-radius: 50%; align-content: center; gap: 0; color: #fff; font-size: 10px;
-  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .35), transparent 55%), linear-gradient(160deg, var(--main-a), var(--main-b));
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .35) inset, 0 10px 24px var(--main-glow); }
-.app[data-nav="c"] .tabs button.main .ico { height: 28px; }
-.app[data-nav="c"] .tabs button.main .ico svg { width: 28px; height: 28px; }
-.app[data-nav="c"] .tabs button.main.on { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 10px 26px var(--main-glow); }
-.app[data-nav="a"] { --dock-h: 92px; }
-.app[data-nav="c"] .tabs, [data-ui] .app[data-nav="c"]:not([data-tab="fish"]) .tabs { grid-template-columns: 1fr 1fr 84px 1fr 1fr; }
-
-/* ---------- В1–В3: цельная панель и круглая кнопка по центру ---------- */
-.app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]) { --c-bg: var(--glass); --c-line: var(--glass-line); --c-shadow: none; --dock-h: 90px; }
-[data-ui] .app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]):not([data-tab="fish"]) { --c-bg: var(--bar-bg); --c-line: var(--bar-line); --c-shadow: var(--bar-shadow); }
-.app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]) .tabs { grid-template-columns: 1fr 1fr 84px 1fr 1fr; align-items: center; overflow: visible; }
-.app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]) .tabs button.main,
-[data-ui] .app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]):not([data-tab="fish"]) .tabs button.main {
-  justify-self: center; width: 68px; height: 68px; min-height: 0; padding: 0; border-radius: 50%; align-content: center; gap: 0; color: #fff; font-size: 10px; position: relative; z-index: 1;
-  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .35), transparent 55%), linear-gradient(160deg, var(--main-a), var(--main-b));
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .35) inset, 0 10px 24px var(--main-glow); }
-.app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]) .tabs button.main .ico { height: 28px; }
-.app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]) .tabs button.main .ico svg { width: 28px; height: 28px; }
-.app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]) .tabs button.main.on,
-[data-ui] .app:is([data-nav="c1"], [data-nav="c2"], [data-nav="c3"]):not([data-tab="fish"]) .tabs button.main.on { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 10px 26px var(--main-glow); }
-
-/* В1: круг лежит прямо на панели и чуть выступает сверху и снизу */
-.app[data-nav="c1"] .tabs button.main { margin: -6px 0; }
-
-/* В2 и В3: фон панели рисуется отдельным слоем, чтобы вырезать выемку или сделать горб */
-.app:is([data-nav="c2"], [data-nav="c3"]) .tabs, [data-ui] .app:is([data-nav="c2"], [data-nav="c3"]):not([data-tab="fish"]) .tabs { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.app:is([data-nav="c2"], [data-nav="c3"]) .tabs::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--c-bg); border: 1px solid var(--c-line); box-shadow: var(--c-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); }
-.app:is([data-nav="c2"], [data-nav="c3"]) .tabs button.main { align-self: start; margin-top: -24px; }
-
-/* В2: в панели вырезана круглая выемка, кнопка сидит в ней */
-.app[data-nav="c2"] .tabs::before { -webkit-mask: radial-gradient(circle 42px at 50% 14px, transparent 41px, #000 42px); mask: radial-gradient(circle 42px at 50% 14px, transparent 41px, #000 42px); }
-
-/* В3: панель поднимается горбом под кнопкой */
-.app[data-nav="c3"] .tabs::after { content: ""; position: absolute; z-index: -1; left: 50%; top: -33px; width: 84px; height: 84px; margin-left: -42px; border-radius: 50%;
-  background: var(--c-bg); border: 1px solid var(--c-line); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
-  clip-path: inset(-2px -2px 50px -2px); }
-
-/* ---------- Г1–Г3: как В1, но спокойнее, без яркой заливки ---------- */
-.app[data-nav^="d"] { --dock-h: 86px; }
-.app[data-nav^="d"] .tabs { grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; overflow: visible; }
-.app[data-nav^="d"] .tabs button.main, [data-ui] .app[data-nav^="d"]:not([data-tab="fish"]) .tabs button.main {
-  justify-self: center; width: 62px; height: 62px; min-height: 0; margin: -4px 0; padding: 0; border-radius: 50%; align-content: center; gap: 1px; font-size: 10px; font-weight: 600; position: relative; z-index: 1;
-  background: var(--mb); color: var(--mi); box-shadow: var(--ms); transition: background .15s, color .15s, box-shadow .15s; }
-.app[data-nav^="d"] .tabs button.main.on, [data-ui] .app[data-nav^="d"]:not([data-tab="fish"]) .tabs button.main.on { background: var(--mb-on, var(--mb)); color: var(--mi-on, var(--mi)); box-shadow: var(--ms-on, var(--ms)); }
-.app[data-nav^="d"] .tabs button.main .ico { height: 26px; }
-.app[data-nav^="d"] .tabs button.main .ico svg { width: 26px; height: 26px; }
-
-/* Г1: белый круг (в тёмной теме графитовый), значок и подпись цветом темы, мягкая тень */
-.app[data-nav="d1"] { --mb: rgba(255, 255, 255, .92); --mi: #0f1c2a; --ms: 0 6px 18px rgba(0, 0, 0, .28); --mi-on: #1d6ff2; }
-[data-ui="light"] .app[data-nav="d1"]:not([data-tab="fish"]) { --mb: #fff; --mi: #5c6c7d; --mi-on: #1d6ff2; --ms: 0 0 0 1px rgba(15, 28, 42, .06), 0 6px 18px rgba(15, 28, 42, .14); }
-[data-ui="dark"] .app[data-nav="d1"]:not([data-tab="fish"]) { --mb: #2a3542; --mi: #c3cfdb; --mi-on: #6ea8ff; --ms: 0 0 0 1px rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .4); }
-
-/* Г2: стеклянный круг чуть плотнее панели, тонкое кольцо, выбранная вкладка подсвечивает кольцо */
-.app[data-nav="d2"] { --mb: rgba(255, 255, 255, .16); --mi: #fff; --ms: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 6px 18px rgba(0, 0, 0, .25); --ms-on: inset 0 0 0 2px #fff, 0 6px 18px rgba(0, 0, 0, .25); }
-.app[data-nav="d2"] .tabs button.main { -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); }
-[data-ui="light"] .app[data-nav="d2"]:not([data-tab="fish"]) { --mb: rgba(255, 255, 255, .85); --mi: #0f1c2a; --mi-on: #1d6ff2; --ms: inset 0 0 0 1.5px rgba(15, 28, 42, .12), 0 6px 16px rgba(15, 28, 42, .1); --ms-on: inset 0 0 0 2px #1d6ff2, 0 6px 16px rgba(29, 111, 242, .16); }
-[data-ui="dark"] .app[data-nav="d2"]:not([data-tab="fish"]) { --mb: rgba(255, 255, 255, .08); --mi: #eef3f8; --mi-on: #6ea8ff; --ms: inset 0 0 0 1.5px rgba(255, 255, 255, .16), 0 6px 16px rgba(0, 0, 0, .35); --ms-on: inset 0 0 0 2px #6ea8ff, 0 6px 16px rgba(0, 0, 0, .35); }
-
-/* Г3: однотонный круг цвета текста (как выбранный фильтр в магазине), без градиента и свечения */
-.app[data-nav="d3"] { --mb: #fff; --mi: #0f1c2a; --ms: 0 4px 12px rgba(0, 0, 0, .25); }
-[data-ui="light"] .app[data-nav="d3"]:not([data-tab="fish"]) { --mb: #0f1c2a; --mi: #fff; --ms: 0 4px 12px rgba(15, 28, 42, .18); }
-[data-ui="dark"] .app[data-nav="d3"]:not([data-tab="fish"]) { --mb: #eef3f8; --mi: #0f1620; --ms: 0 4px 12px rgba(0, 0, 0, .4); }
-
-/* ---------- Д1–Д2: как в примере. Круг внутри панели, без подписи, однотонный значок ---------- */
-.app[data-nav^="e"] .tabs { grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; }
-.app[data-nav^="e"] .tabs button.main, [data-ui] .app[data-nav^="e"]:not([data-tab="fish"]) .tabs button.main {
+/* ---------- Главная кнопка «Рыбалка»: круг по центру нижней панели, без подписи ---------- */
+.tabs { grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; }
+.tabs button.main, [data-ui] .tabs button.main, [data-ui] .app:not([data-tab="fish"]) .tabs button.main {
   justify-self: center; width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 50%; place-content: center; gap: 0;
   background: #fff; color: #0b1620; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); transition: transform .15s; }
-.app[data-nav^="e"] .tabs button.main:active { transform: scale(.94); }
-.app[data-nav^="e"] .tabs button.main .lbl { display: none; }
-.app[data-nav^="e"] .tabs button.main .ico { height: 32px; }
-.app[data-nav^="e"] .tabs button.main .ico svg { width: 32px; height: 32px; stroke-width: 2; }
+.tabs button.main:active { transform: scale(.94); }
+.tabs button.main .lbl { display: none; }
+.tabs button.main .ico { height: 32px; }
+.tabs button.main .ico svg { width: 32px; height: 32px; stroke-width: 2; }
 /* В светлой теме белый круг теряется на белой панели: круг тёмный, значок белый */
-[data-ui="light"] .app[data-nav^="e"]:not([data-tab="fish"]) .tabs button.main { background: #0f1c2a; color: #fff; box-shadow: 0 4px 12px rgba(15, 28, 42, .22); }
-/* Выбранная вкладка: полупрозрачная подложка, как в примере */
-.app[data-nav^="e"] .tabs button:not(.main).on { background: rgba(255, 255, 255, .14); }
-
-/* Д2: только значки, без подписей; панель ниже, значки крупнее */
-.app[data-nav="e2"] { --dock-h: 72px; }
-.app[data-nav="e2"] .tabs button .lbl { display: none; }
-.app[data-nav="e2"] .tabs { padding: 5px; }
-.app[data-nav="e2"] .tabs button:not(.main) { min-height: 54px; align-content: center; }
-.app[data-nav="e2"] .tabs button:not(.main) .ico { height: 26px; }
-.app[data-nav="e2"] .tabs button:not(.main) .ico svg { width: 26px; height: 26px; }
-.app[data-nav="e2"] .tabs button.main { width: 54px; height: 54px; }
+[data-ui="light"] .app:not([data-tab="fish"]) .tabs button.main { background: #0f1c2a; color: #fff; box-shadow: 0 4px 12px rgba(15, 28, 42, .22); }
+/* Выбранная вкладка на рыбалке: полупрозрачная подложка */
+.tabs button:not(.main).on { background: rgba(255, 255, 255, .14); }
