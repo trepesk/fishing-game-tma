@@ -53,8 +53,8 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     id: "village_dam",
     name: { ru: "Деревенская запруда", en: "Village Dam" },
     description: {
-      ru: "Запруда за околицей: кувшинки, утки и жирный карась. Попадается линь.",
-      en: "A dammed pond past the village: lilies, ducks and fat crucians. Tench turn up too."
+      ru: "Запруда за околицей: кувшинки, утки и жирный карась. Попадаются линь и ротан.",
+      en: "A dammed pond past the village: lilies, ducks and fat crucians. Tench and Amur sleeper turn up too."
     },
     minLevel: 5,
     econLevel: 9,
@@ -67,6 +67,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "crucian", weight: 34 },
       { fishId: "rudd", weight: 20 },
       { fishId: "tench", weight: 18 },
+      { fishId: "rotan", weight: 14 },
       { fishId: "roach", weight: 14 },
       { fishId: "perch", weight: 10 },
       { fishId: "carp", weight: 3 },
@@ -129,8 +130,8 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     id: "forest_lake",
     name: { ru: "Лесное озеро", en: "Forest Lake" },
     description: {
-      ru: "Тёмная вода среди ельника. Крупный окунь, щука под корягами и ночной угорь.",
-      en: "Dark water among the spruces. Big perch, pike under the snags and eel at night."
+      ru: "Тёмная вода среди ельника. Крупный окунь, щука под корягами, налим и ночной угорь.",
+      en: "Dark water among the spruces. Big perch, pike under the snags, burbot and eel at night."
     },
     minLevel: 15,
     econLevel: 19,
@@ -146,6 +147,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "roach", weight: 12 },
       { fishId: "tench", weight: 10 },
       { fishId: "bream", weight: 10 },
+      { fishId: "burbot", weight: 5 },
       { fishId: "eel", weight: 3 }
     ]
   },

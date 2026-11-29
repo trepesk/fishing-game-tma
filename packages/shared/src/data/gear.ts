@@ -23,15 +23,15 @@ const OTHER: Gear[] = [
   { id: "hook_sea", slot: "hook", name: { ru: "Морской крючок №12/0", en: "Sea Hook #12/0" }, price: AUTO, premium: false, minLevel: 52, minKg: 15, maxKg: 1000 },
   // Наживка и приманки. tackle: к какому удилищу подходит; lure: искусственная, не тратится на заброс
   { id: "bait_worm", slot: "bait", name: { ru: "Червь", en: "Worm" }, price: AUTO, premium: false, minLevel: 1, pack: 20, tackle: "float",
-    attracts: { crucian: 1.2, perch: 1.5, roach: 1, tench: 1.2, bream: 1, ide: 1, chub: 0.8, eel: 1.5, gudgeon: 1.3 } },
+    attracts: { crucian: 1.2, perch: 1.5, roach: 1, tench: 1.2, bream: 1, ide: 1, chub: 0.8, eel: 1.5, gudgeon: 1.3, rotan: 1.6, burbot: 1.2 } },
   { id: "bait_bread", slot: "bait", name: { ru: "Хлебный мякиш", en: "Bread" }, price: AUTO, premium: false, minLevel: 1, pack: 20, tackle: "float",
     attracts: { crucian: 1.5, roach: 1.4, rudd: 1.5, silverbream: 1.2, carp: 1, chub: 1.2, dace: 1 } },
   { id: "bait_maggot", slot: "bait", name: { ru: "Опарыш", en: "Maggots" }, price: AUTO, premium: false, minLevel: 3, pack: 20, tackle: "float",
-    attracts: { roach: 1.3, dace: 1.5, ide: 1.4, bream: 1.3, silverbream: 1.4, perch: 1, gudgeon: 1.2 } },
+    attracts: { roach: 1.3, dace: 1.5, ide: 1.4, bream: 1.3, silverbream: 1.4, perch: 1, gudgeon: 1.2, rotan: 1.2 } },
   { id: "bait_corn", slot: "bait", name: { ru: "Кукуруза", en: "Sweetcorn" }, price: AUTO, premium: false, minLevel: 6, pack: 20, tackle: "float",
     attracts: { carp: 2, bream: 1.4, tench: 1.5, crucian: 1.2 } },
   { id: "bait_livebait", slot: "bait", name: { ru: "Живец", en: "Live bait" }, price: AUTO, premium: false, minLevel: 8, pack: 10, tackle: "float",
-    attracts: { pike: 3, perch: 2, asp: 2.5, eel: 1.5 } },
+    attracts: { pike: 3, perch: 2, asp: 2.5, eel: 1.5, burbot: 2.2, rotan: 1 } },
   // Спиннинговые приманки
   { id: "lure_spinner", slot: "bait", name: { ru: "Вращающаяся блесна", en: "Spinner" }, price: AUTO, premium: false, minLevel: 8, pack: 1, tackle: "spin", lure: true,
     attracts: { perch: 2, chub: 1.5, ide: 1.3, asp: 1, pike: 0.8 } },

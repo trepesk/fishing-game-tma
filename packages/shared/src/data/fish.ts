@@ -18,6 +18,8 @@ export const FISH: Fish[] = [
   { id: "eel", name: { ru: "Угорь", en: "Eel" }, minKg: 0.3, maxKg: 3, power: 0.65, rarity: 5 },
   { id: "zander", name: { ru: "Судак", en: "Zander" }, minKg: 0.5, maxKg: 9, power: 0.6, rarity: 3 },
   { id: "catfish", name: { ru: "Сом", en: "Wels catfish" }, minKg: 3, maxKg: 80, power: 0.85, rarity: 5 },
+  { id: "rotan", name: { ru: "Ротан", en: "Amur sleeper" }, minKg: 0.05, maxKg: 0.6, power: 0.3, rarity: 2 },
+  { id: "burbot", name: { ru: "Налим", en: "Burbot" }, minKg: 0.3, maxKg: 6, power: 0.5, rarity: 4 },
   // Морская рыба
   { id: "horse_mackerel", name: { ru: "Ставрида", en: "Horse mackerel" }, minKg: 0.1, maxKg: 1, power: 0.35, rarity: 1 },
   { id: "mullet", name: { ru: "Кефаль", en: "Mullet" }, minKg: 0.3, maxKg: 4, power: 0.45, rarity: 1 },
