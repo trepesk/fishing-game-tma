@@ -178,6 +178,159 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "sand_spit",
+    name: { ru: "Песчаная коса", en: "Sand Spit" },
+    description: {
+      ru: "Длинная отмель на быстрой воде. Вобла и чехонь стаями, на струе бьёт жерех.",
+      en: "A long shoal in fast water. Shoals of vobla and sabrefish, asp striking in the current."
+    },
+    minLevel: 18,
+    econLevel: 18,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.52,
+    regionId: "bigriver", mapX: 0.5, mapY: 0.87,
+    spawns: [
+      { fishId: "vobla", weight: 26 },
+      { fishId: "sabrefish", weight: 20 },
+      { fishId: "nase", weight: 14 },
+      { fishId: "roach", weight: 12 },
+      { fishId: "silverbream", weight: 10 },
+      { fishId: "ide", weight: 8 },
+      { fishId: "asp", weight: 8 }
+    ]
+  },
+  {
+    id: "oxbow",
+    name: { ru: "Старица", en: "Oxbow Lake" },
+    description: {
+      ru: "Старое русло в кувшинках. Тёплая стоячая вода, линь, карп и первый белый амур.",
+      en: "An old river bed under water lilies. Warm still water, tench, carp and your first grass carp."
+    },
+    minLevel: 21,
+    econLevel: 21,
+    reserve: false,
+    castDistance: 20,
+    water: "fresh",
+    bgHorizon: 0.48,
+    regionId: "bigriver", mapX: 0.31, mapY: 0.73,
+    spawns: [
+      { fishId: "tench", weight: 22 },
+      { fishId: "crucian", weight: 14 },
+      { fishId: "rudd", weight: 14 },
+      { fishId: "carp", weight: 14 },
+      { fishId: "pike", weight: 12 },
+      { fishId: "grass_carp", weight: 10 },
+      { fishId: "rotan", weight: 8 },
+      { fishId: "wild_carp", weight: 6 }
+    ]
+  },
+  {
+    id: "river_dam",
+    name: { ru: "Плотина", en: "The Dam" },
+    description: {
+      ru: "Бурлящий слив под бетонной плотиной. Судак и берш у дна, жерех в пене.",
+      en: "Churning spillway below a concrete dam. Zander and Volga zander near the bottom, asp in the foam."
+    },
+    minLevel: 24,
+    econLevel: 24,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.48,
+    regionId: "bigriver", mapX: 0.62, mapY: 0.6,
+    spawns: [
+      { fishId: "zander", weight: 22 },
+      { fishId: "volga_zander", weight: 20 },
+      { fishId: "bream", weight: 16 },
+      { fishId: "asp", weight: 14 },
+      { fishId: "sabrefish", weight: 12 },
+      { fishId: "pike", weight: 8 },
+      { fishId: "burbot", weight: 4 },
+      { fishId: "catfish", weight: 4 }
+    ]
+  },
+  {
+    id: "fairway",
+    boat: 2,
+    name: { ru: "Фарватер", en: "The Fairway" },
+    description: {
+      ru: "Середина реки у бакенов, только с моторной лодки. Лещ, сазан, стерлядь и редкий осётр.",
+      en: "Mid-river by the buoys, motorboat only. Bream, wild carp, sterlet and a rare sturgeon."
+    },
+    minLevel: 26,
+    econLevel: 30,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.48,
+    regionId: "bigriver", mapX: 0.4, mapY: 0.46,
+    spawns: [
+      { fishId: "bream", weight: 22 },
+      { fishId: "zander", weight: 18 },
+      { fishId: "volga_zander", weight: 14 },
+      { fishId: "wild_carp", weight: 12 },
+      { fishId: "sterlet", weight: 10 },
+      { fishId: "silver_carp", weight: 8 },
+      { fishId: "catfish", weight: 8 },
+      { fishId: "sturgeon", weight: 2 }
+    ]
+  },
+  {
+    id: "drowned_forest",
+    boat: 2,
+    name: { ru: "Затопленный лес", en: "Drowned Forest" },
+    description: {
+      ru: "Мёртвые стволы торчат из воды. В корягах щука, сом и змееголов.",
+      en: "Dead trunks rise from the water. Pike, catfish and snakehead in the snags."
+    },
+    minLevel: 29,
+    econLevel: 33,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.48,
+    regionId: "bigriver", mapX: 0.66, mapY: 0.32,
+    spawns: [
+      { fishId: "pike", weight: 24 },
+      { fishId: "perch", weight: 18 },
+      { fishId: "wild_carp", weight: 14 },
+      { fishId: "tench", weight: 12 },
+      { fishId: "snakehead", weight: 10 },
+      { fishId: "catfish", weight: 10 },
+      { fishId: "ide", weight: 8 },
+      { fishId: "burbot", weight: 4 }
+    ]
+  },
+  {
+    id: "reed_delta",
+    boat: 2,
+    name: { ru: "Камышовая дельта", en: "Reed Delta" },
+    description: {
+      ru: "Лабиринт проток у устья. Сазан, амур и толстолобик, а в ямах ходит осётр.",
+      en: "A maze of channels at the river mouth. Wild carp, grass carp and silver carp, sturgeon in the holes."
+    },
+    minLevel: 33,
+    econLevel: 37,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.48,
+    regionId: "bigriver", mapX: 0.46, mapY: 0.17,
+    spawns: [
+      { fishId: "wild_carp", weight: 20 },
+      { fishId: "grass_carp", weight: 14 },
+      { fishId: "silver_carp", weight: 12 },
+      { fishId: "snakehead", weight: 12 },
+      { fishId: "asp", weight: 10 },
+      { fishId: "rudd", weight: 10 },
+      { fishId: "catfish", weight: 10 },
+      { fishId: "vobla", weight: 8 },
+      { fishId: "sturgeon", weight: 4 }
+    ]
+  },
+  {
     id: "stone_cape",
     name: { ru: "Каменный мыс", en: "Stone Cape" },
     description: {
@@ -235,5 +388,6 @@ export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCAT
 /** Регионы карты мира. Новый регион: добавить сюда и указать его regionId у локаций. Картинка карты: apps/web/public/maps/<id>.jpg */
 export const REGIONS: Region[] = [
   { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" } },
+  { id: "bigriver", name: { ru: "Большая река", en: "Big River" } },
   { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" } }
 ];

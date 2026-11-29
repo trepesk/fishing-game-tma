@@ -36,7 +36,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
 
       <div className="mapview" onClick={() => setSelId(null)}>
         <div className="mapcanvas">
-          {region.id === "lakeland" ? <LakelandMap /> : <PlaceholderMap />}
+          {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : <PlaceholderMap />}
           <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
           {spots.map((l) => {
             const locked = state.player.level < l.minLevel;
@@ -247,6 +247,89 @@ function LakelandMap() {
         </g>
       ))}
       <rect width="100" height="140" fill="url(#lvig)" />
+    </svg>
+  );
+}
+
+/**
+ * Большая река: течёт снизу вверх и расходится дельтой. Пешая тропа идёт от косы к старице и плотине,
+ * выше плотины маршрут только на моторной лодке: фарватер, затопленный лес, дельта.
+ */
+function BigRiverMap() {
+  const W = "#5a9db8", SHORE = "#ead9a8";
+  const water = { fill: W, stroke: SHORE, strokeWidth: 1.5, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const trees: [number, number, number][] = [
+    [8, 132, 1.1], [16, 126, 1], [10, 116, 1], [84, 128, 1.1], [92, 118, 1], [86, 108, 1], [93, 96, 1.1], [8, 86, 1], [14, 78, 1.1],
+    [6, 66, 1], [90, 70, 1], [94, 58, 1.1], [12, 52, 1], [6, 40, 1.1], [16, 36, 1], [92, 30, 1], [20, 118, .9], [80, 96, .9], [18, 64, .9]
+  ];
+  const snags: [number, number][] = [[62, 40], [66, 38], [71, 41], [74, 46], [69, 49], [63, 47], [77, 42], [72, 36], [60, 44], [67, 43]];
+  const reeds: [number, number][] = [[30, 22], [36, 14], [44, 12], [52, 14], [60, 12], [66, 20], [38, 26], [56, 26], [47, 20], [26, 14], [72, 13], [41, 18], [58, 19]];
+  const lilies: [number, number][] = [[27, 98], [30, 104], [34, 100], [25, 105], [33, 107]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="rland" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#c4bf86" /><stop offset=".55" stopColor="#aebb7c" /><stop offset="1" stopColor="#93ab72" />
+        </linearGradient>
+        <radialGradient id="rvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#1b2c34" stopOpacity=".55" />
+        </radialGradient>
+        <linearGradient id="rdeep" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#2f6f8f" stopOpacity="0" /><stop offset=".5" stopColor="#2f6f8f" /><stop offset="1" stopColor="#2f6f8f" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#rland)" />
+      {/* луга, поля и взморье на севере */}
+      <path d="M-2 92 Q16 86 22 100 Q22 116 -2 120Z" fill="#8fae6a" opacity=".6" />
+      <path d="M70 100 Q88 92 102 100 V124 Q84 126 72 116Z" fill="#d6cf8e" opacity=".5" />
+      <path d="M-2 -2 H102 V7 Q76 11 50 9 Q24 11 -2 7Z" fill="#4f93b0" />
+      {/* дельта: плавни и протоки */}
+      <path d="M22 8 Q50 4 78 8 Q76 22 66 30 Q50 36 34 30 Q24 22 22 8Z" fill="#86a862" opacity=".85" />
+      <g fill="none" strokeLinecap="round">
+        {["M48 36 Q40 26 28 8", "M48 36 Q47 22 44 8", "M49 36 Q56 22 60 8", "M50 36 Q64 26 74 8", "M38 22 Q46 19 55 22"].map((d) => (
+          <g key={d}><path d={d} stroke={SHORE} strokeWidth="4.6" opacity=".7" /><path d={d} stroke={W} strokeWidth="3.4" /></g>
+        ))}
+      </g>
+      {/* русло: снизу вверх, выше плотины широкий плёс */}
+      <path d="M44 143 Q40 130 44 120 Q50 108 52 98 Q52 90 54 86 H70 Q72 92 68 102 Q62 114 62 126 Q62 134 66 143Z" {...water} />
+      <path d="M54 86 Q44 76 30 68 Q24 58 32 50 Q40 40 44 34 H54 Q60 38 58 46 Q56 54 60 62 Q68 72 70 86Z" {...water} fill="#4f93b0" />
+      <path d="M36 70 Q34 58 42 48 Q46 42 48 36" fill="none" stroke="url(#rdeep)" strokeWidth="7" strokeLinecap="round" opacity=".8" />
+      {/* Затопленный лес: залив с сухими стволами */}
+      <path d="M57 48 Q60 36 70 33 Q80 34 81 43 Q80 52 70 54 Q62 55 58 52Z" {...water} fill="#467f8f" stroke="#7d9a6a" />
+      {snags.map(([x, y], i) => <path key={i} d={`M${x} ${y} v-3.2 M${x} ${y - 1.8} l1 -1.1 M${x} ${y - 1.2} l-.9 -.9`} stroke="#4a3a2a" strokeWidth=".55" strokeLinecap="round" fill="none" />)}
+      {/* Песчаная коса */}
+      <path d="M43 127 Q48 121 56 119 Q59 121 54 124 Q49 127 46 131Z" fill="#f1dfa6" stroke="#fff3c9" strokeWidth=".5" />
+      {/* Старица: старое русло серпом */}
+      <path d="M22 94 Q30 90 38 96 Q41 104 36 110 Q30 113 24 109 Q30 106 31 101 Q29 96 22 94Z" {...water} fill="#4c8f8a" />
+      {lilies.map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".9" fill="#7fb36a" />)}
+      {/* Плотина со сливами */}
+      <path d="M52.5 86 H71.5" stroke="#b9b4a8" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M57 85 V87.6 M62 85 V87.6 M67 85 V87.6" stroke="#5a5750" strokeWidth=".6" />
+      <path d="M56 89 Q58 92 56.5 95 M62 89 Q63.5 93 62 96 M67 89 Q68.5 92 67 95" fill="none" stroke="#e8f6fb" strokeWidth=".7" strokeLinecap="round" opacity=".85" />
+      {/* бакены на фарватере */}
+      {[[36, 60, "#d94a3a"], [45, 68, "#f2f2ea"], [42, 52, "#d94a3a"]].map(([x, y, c], i) => (
+        <g key={i}><ellipse cx={x as number} cy={(y as number) + .9} rx="1.2" ry=".4" fill="#000" opacity=".2" /><path d={`M${(x as number) - .8} ${(y as number) + .8} L${x} ${(y as number) - 1.4} L${(x as number) + .8} ${(y as number) + .8}Z`} fill={c as string} /></g>
+      ))}
+      {reeds.map(([x, y], i) => (
+        <g key={i} stroke="#55733f" strokeWidth=".45" strokeLinecap="round">
+          <path d={`M${x} ${y} v-2.6 M${x + 0.8} ${y} v-2 M${x - 0.8} ${y} v-1.8`} /><path d={`M${x} ${y - 2.9} v-0.9`} stroke="#6b4a2a" strokeWidth=".8" />
+        </g>
+      ))}
+      {/* тропа: пешком до плотины, выше только на лодке */}
+      <g fill="none" strokeLinecap="round">
+        {["M45 121 Q38 116 35 110", "M38 98 Q46 92 52 88"].map((d) => (
+          <g key={d}><path d={d} stroke="#5b4a2c" strokeWidth="2.1" opacity=".25" /><path d={d} stroke="#f6ecc9" strokeWidth="1.4" strokeDasharray="2.6 1.9" /></g>
+        ))}
+        <path d="M58 82 Q50 74 43 67 M43 60 Q52 52 62 47 M63 41 Q54 36 49 28" stroke="#e8f6fb" strokeWidth=".9" strokeDasharray=".4 1.9" opacity=".95" />
+      </g>
+      {/* пристань у плотины */}
+      <path d="M71 82 h4 M73 82 v-2.2" stroke="#7d5a3a" strokeWidth=".9" strokeLinecap="round" />
+      {trees.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <ellipse cx="0" cy="2" rx="2.4" ry=".8" fill="#000" opacity=".14" /><circle cx="0" cy="0" r="2.2" fill="#5f8a4e" /><circle cx="-.7" cy="-.7" r="1.3" fill="#79a35e" />
+        </g>
+      ))}
+      <rect width="100" height="140" fill="url(#rvig)" />
     </svg>
   );
 }

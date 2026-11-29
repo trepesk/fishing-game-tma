@@ -20,6 +20,17 @@ export const FISH: Fish[] = [
   { id: "catfish", name: { ru: "Сом", en: "Wels catfish" }, minKg: 3, maxKg: 80, power: 0.85, rarity: 5 },
   { id: "rotan", name: { ru: "Ротан", en: "Amur sleeper" }, minKg: 0.05, maxKg: 0.6, power: 0.3, rarity: 2 },
   { id: "burbot", name: { ru: "Налим", en: "Burbot" }, minKg: 0.3, maxKg: 6, power: 0.5, rarity: 4 },
+  // Большая река
+  { id: "vobla", name: { ru: "Вобла", en: "Vobla" }, minKg: 0.1, maxKg: 0.8, power: 0.25, rarity: 1 },
+  { id: "sabrefish", name: { ru: "Чехонь", en: "Sabrefish" }, minKg: 0.1, maxKg: 1.2, power: 0.4, rarity: 2 },
+  { id: "nase", name: { ru: "Подуст", en: "Nase" }, minKg: 0.2, maxKg: 1.5, power: 0.4, rarity: 2 },
+  { id: "volga_zander", name: { ru: "Берш", en: "Volga zander" }, minKg: 0.2, maxKg: 2, power: 0.45, rarity: 3 },
+  { id: "wild_carp", name: { ru: "Сазан", en: "Wild carp" }, minKg: 2, maxKg: 20, power: 0.8, rarity: 4 },
+  { id: "grass_carp", name: { ru: "Белый амур", en: "Grass carp" }, minKg: 2, maxKg: 25, power: 0.75, rarity: 4 },
+  { id: "silver_carp", name: { ru: "Толстолобик", en: "Silver carp" }, minKg: 3, maxKg: 30, power: 0.7, rarity: 4 },
+  { id: "snakehead", name: { ru: "Змееголов", en: "Snakehead" }, minKg: 1, maxKg: 10, power: 0.85, rarity: 4 },
+  { id: "sterlet", name: { ru: "Стерлядь", en: "Sterlet" }, minKg: 0.5, maxKg: 6, power: 0.55, rarity: 5 },
+  { id: "sturgeon", name: { ru: "Осётр", en: "Sturgeon" }, minKg: 5, maxKg: 60, power: 0.9, rarity: 5 },
   // Морская рыба
   { id: "horse_mackerel", name: { ru: "Ставрида", en: "Horse mackerel" }, minKg: 0.1, maxKg: 1, power: 0.35, rarity: 1 },
   { id: "mullet", name: { ru: "Кефаль", en: "Mullet" }, minKg: 0.3, maxKg: 4, power: 0.45, rarity: 1 },
