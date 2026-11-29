@@ -52,6 +52,18 @@ export const FISH: Fish[] = [
   { id: "sea_bass", name: { ru: "Лаврак", en: "Sea bass" }, minKg: 0.5, maxKg: 10, power: 0.65, rarity: 3 },
   { id: "bluefish", name: { ru: "Луфарь", en: "Bluefish" }, minKg: 0.5, maxKg: 12, power: 0.75, rarity: 3 },
   { id: "cod", name: { ru: "Треска", en: "Cod" }, minKg: 1, maxKg: 35, power: 0.55, rarity: 2 },
+  // Побережье
+  { id: "goby", name: { ru: "Бычок", en: "Goby" }, minKg: 0.05, maxKg: 0.4, power: 0.25, rarity: 1 },
+  { id: "sea_perch", name: { ru: "Морской окунь", en: "Sea perch" }, minKg: 0.3, maxKg: 3, power: 0.5, rarity: 2 },
+  { id: "gilthead", name: { ru: "Дорада", en: "Gilthead bream" }, minKg: 0.3, maxKg: 5, power: 0.55, rarity: 2 },
+  { id: "pollock", name: { ru: "Сайда", en: "Pollock" }, minKg: 1, maxKg: 12, power: 0.6, rarity: 2 },
+  { id: "turbot", name: { ru: "Калкан", en: "Turbot" }, minKg: 1, maxKg: 12, power: 0.5, rarity: 4 },
+  { id: "wolffish", name: { ru: "Зубатка", en: "Wolffish" }, minKg: 2, maxKg: 20, power: 0.65, rarity: 3 },
+  { id: "moray", name: { ru: "Мурена", en: "Moray eel" }, minKg: 1, maxKg: 15, power: 0.75, rarity: 3 },
+  { id: "monkfish", name: { ru: "Морской чёрт", en: "Monkfish" }, minKg: 2, maxKg: 30, power: 0.6, rarity: 4 },
+  { id: "conger", name: { ru: "Морской угорь", en: "Conger eel" }, minKg: 2, maxKg: 40, power: 0.8, rarity: 4 },
+  { id: "grouper", name: { ru: "Групер", en: "Grouper" }, minKg: 3, maxKg: 60, power: 0.8, rarity: 4 },
+  { id: "halibut", name: { ru: "Палтус", en: "Halibut" }, minKg: 5, maxKg: 80, power: 0.75, rarity: 5 },
   { id: "tuna", name: { ru: "Синий тунец", en: "Bluefin tuna" }, minKg: 25, maxKg: 320, power: 0.9, rarity: 4 },
   { id: "swordfish", name: { ru: "Меч-рыба", en: "Swordfish" }, minKg: 40, maxKg: 450, power: 0.9, rarity: 5 },
   { id: "marlin", name: { ru: "Голубой марлин", en: "Blue marlin" }, minKg: 60, maxKg: 750, power: 0.95, rarity: 5 }

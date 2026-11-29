@@ -365,7 +365,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     reserve: false,
     castDistance: 24,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.56,
     regionId: "highlands", mapX: 0.32, mapY: 0.7,
     spawns: [
       { fishId: "whitefish", weight: 28 },
@@ -461,7 +461,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 36,
     water: "sea",
     bgHorizon: 0.42,
-    regionId: "seaside", mapX: 0.36, mapY: 0.62,
+    regionId: "seaside", mapX: 0.4, mapY: 0.86,
     spawns: [
       { fishId: "horse_mackerel", weight: 30 },
       { fishId: "mullet", weight: 24 },
@@ -471,6 +471,130 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "sea_bass", weight: 8 },
       { fishId: "bluefish", weight: 6 },
       { fishId: "cod", weight: 6 }
+    ]
+  },
+  {
+    id: "fishing_pier",
+    name: { ru: "Рыбацкий пирс", en: "Fishing Pier" },
+    description: {
+      ru: "Старый деревянный пирс в бухте. Ставрида и скумбрия стаями, под сваями бычок и морской окунь.",
+      en: "An old wooden pier in the bay. Shoals of horse mackerel and mackerel, goby and sea perch under the piles."
+    },
+    minLevel: 42,
+    econLevel: 42,
+    reserve: false,
+    castDistance: 34,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "seaside", mapX: 0.62, mapY: 0.74,
+    spawns: [
+      { fishId: "horse_mackerel", weight: 26 },
+      { fishId: "mackerel", weight: 22 },
+      { fishId: "sea_perch", weight: 18 },
+      { fishId: "goby", weight: 16 },
+      { fishId: "mullet", weight: 8 },
+      { fishId: "garfish", weight: 8 },
+      { fishId: "bluefish", weight: 6 }
+    ]
+  },
+  {
+    id: "oyster_shoal",
+    boat: 3,
+    name: { ru: "Устричная отмель", en: "Oyster Shoal" },
+    description: {
+      ru: "Мелководье с устричными банками, только с катера. Камбала, сибас и дорада, изредка калкан.",
+      en: "Shallows with oyster beds, cutter only. Flounder, sea bass and gilthead, now and then a turbot."
+    },
+    minLevel: 46,
+    econLevel: 50,
+    reserve: false,
+    castDistance: 40,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "seaside", mapX: 0.36, mapY: 0.6,
+    spawns: [
+      { fishId: "flounder", weight: 22 },
+      { fishId: "sea_bass", weight: 22 },
+      { fishId: "gilthead", weight: 22 },
+      { fishId: "mullet", weight: 12 },
+      { fishId: "turbot", weight: 10 },
+      { fishId: "goby", weight: 8 },
+      { fishId: "bluefish", weight: 6 }
+    ]
+  },
+  {
+    id: "lighthouse_reef",
+    boat: 3,
+    name: { ru: "Маячный риф", en: "Lighthouse Reef" },
+    description: {
+      ru: "Каменная гряда под старым маяком. Треска и сайда над камнями, в расщелинах зубатка и морской угорь.",
+      en: "A rocky ridge below an old lighthouse. Cod and pollock over the stones, wolffish and conger in the crevices."
+    },
+    minLevel: 50,
+    econLevel: 54,
+    reserve: false,
+    castDistance: 44,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "seaside", mapX: 0.63, mapY: 0.47,
+    spawns: [
+      { fishId: "cod", weight: 24 },
+      { fishId: "sea_perch", weight: 18 },
+      { fishId: "wolffish", weight: 18 },
+      { fishId: "pollock", weight: 16 },
+      { fishId: "conger", weight: 12 },
+      { fishId: "sea_bass", weight: 8 },
+      { fishId: "turbot", weight: 6 }
+    ]
+  },
+  {
+    id: "north_fjord",
+    boat: 3,
+    name: { ru: "Северный фьорд", en: "North Fjord" },
+    description: {
+      ru: "Глубокая холодная вода между отвесных скал. Треска, сайда и палтус со дна.",
+      en: "Deep cold water between sheer cliffs. Cod, pollock and halibut from the bottom."
+    },
+    minLevel: 54,
+    econLevel: 58,
+    reserve: false,
+    castDistance: 46,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "seaside", mapX: 0.37, mapY: 0.33,
+    spawns: [
+      { fishId: "cod", weight: 24 },
+      { fishId: "pollock", weight: 22 },
+      { fishId: "wolffish", weight: 14 },
+      { fishId: "sea_perch", weight: 14 },
+      { fishId: "halibut", weight: 12 },
+      { fishId: "mackerel", weight: 10 },
+      { fishId: "conger", weight: 4 }
+    ]
+  },
+  {
+    id: "sunken_boat",
+    boat: 3,
+    name: { ru: "Затонувший баркас", en: "Sunken Trawler" },
+    description: {
+      ru: "Мачта старого баркаса торчит из воды. В его трюмах живут мурены, групер и морской чёрт.",
+      en: "The mast of an old trawler sticks out of the water. Morays, grouper and monkfish live in its holds."
+    },
+    minLevel: 58,
+    econLevel: 62,
+    reserve: false,
+    castDistance: 46,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "seaside", mapX: 0.6, mapY: 0.19,
+    spawns: [
+      { fishId: "moray", weight: 20 },
+      { fishId: "monkfish", weight: 16 },
+      { fishId: "grouper", weight: 14 },
+      { fishId: "conger", weight: 14 },
+      { fishId: "cod", weight: 14 },
+      { fishId: "sea_bass", weight: 12 },
+      { fishId: "sea_perch", weight: 10 }
     ]
   },
   {
@@ -487,7 +611,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 60,
     water: "sea",
     bgHorizon: 0.4,
-    regionId: "seaside", mapX: 0.7, mapY: 0.3,
+    regionId: "deepsea", mapX: 0.5, mapY: 0.5,
     spawns: [
       { fishId: "cod", weight: 24 },
       { fishId: "bluefish", weight: 20 },
@@ -511,7 +635,7 @@ export const REGIONS: Region[] = [
   { id: "highlands", name: { ru: "Горный край", en: "Highlands" }, worldX: 0.235, worldY: 0.33, tint: "#8d8f86" },
   { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.455, worldY: 0.38, tint: "#4f97b6" },
   { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, soon: [48, 66], tint: "#3f8a4e" },
-  { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, soon: [60, 76], tint: "#2a5f8a" },
+  { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, tint: "#2a5f8a" },
   { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, soon: [70, 88], tint: "#e0b45a" },
   { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, soon: [22, 90], tint: "#bfe0f2" },
   { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, soon: [45, 86], tint: "#7a8a52" },

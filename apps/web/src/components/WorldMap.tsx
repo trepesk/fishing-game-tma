@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -571,6 +571,83 @@ function HighlandsMap() {
         </g>
       ))}
       <rect width="100" height="140" fill="url(#hvig)" />
+    </svg>
+  );
+}
+
+/**
+ * Морское побережье: берег слева и внизу, маршрут идёт вдоль него на север, от мыса и пирса
+ * к отмели, маяку, фьорду и затонувшему баркасу. Координаты совпадают с mapX/mapY (x*100, y*140).
+ */
+function SeasideMap() {
+  const SAND = "#ead9a6";
+  const land = { fill: "url(#sland)", stroke: SAND, strokeWidth: 1.6, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const pines: [number, number, number][] = [
+    [8, 132, 1.1], [16, 126, 1], [6, 112, 1], [14, 104, 1.1], [8, 92, 1], [16, 82, .9], [6, 72, 1], [12, 62, 1], [84, 132, 1], [92, 124, 1.1], [76, 136, .9]
+  ];
+  const peaks: [number, number, number][] = [[10, 50, 1.5], [22, 56, 1.2], [8, 34, 1.7], [22, 30, 1.4], [12, 18, 1.6], [28, 14, 1.3], [40, 8, 1.2]];
+  const reef: [number, number][] = [[56, 70], [70, 62], [72, 70], [58, 60], [66, 73]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ssea" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#58b3c4" /><stop offset=".5" stopColor="#3f93b3" /><stop offset="1" stopColor="#2b6f9c" />
+        </linearGradient>
+        <linearGradient id="sland" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#a5c07a" /><stop offset=".55" stopColor="#8fab78" /><stop offset="1" stopColor="#9aa39a" />
+        </linearGradient>
+        <radialGradient id="svig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#12283a" stopOpacity=".55" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#ssea)" />
+      {/* мелководье вдоль берега */}
+      <path d="M-2 -2 H58 Q52 14 44 24 Q52 34 54 42 Q46 52 40 58 Q34 70 44 82 Q46 94 38 104 Q50 108 54 118 Q64 100 76 106 Q90 104 102 110 V142 H-2Z" fill="#7fd0d2" opacity=".5" />
+      {/* суша: левый берег с фьордом и каменным мысом, внизу посёлок */}
+      <path d="M-2 -2 H50 Q46 10 36 18 Q30 26 34 34 Q44 38 48 42 L30 44 Q22 45 20 47 Q24 49 32 49 L46 52 Q36 58 30 62 Q22 72 26 84 Q30 96 24 106 Q28 112 36 113 L46 117 L47 122 L38 124 Q44 130 56 126 Q60 112 72 114 Q88 112 102 118 V142 H-2Z" {...land} />
+      {/* Каменный мыс: скалы */}
+      <path d="M34 113 L46 116 L48 122 L38 125 L32 120Z" fill="#8d8f86" stroke="#6f726a" strokeWidth=".5" />
+      <path d="M38 116 l3 1 M36 120 l4 1.4" stroke="#6f726a" strokeWidth=".5" />
+      <ellipse cx="51" cy="120" rx="1.6" ry="1" fill="#8d8f86" /><ellipse cx="50" cy="125" rx="1.2" ry=".8" fill="#8d8f86" />
+      {/* Рыбацкий пирс и домики */}
+      <path d="M70 114 L62 104" stroke="#5b4a2c" strokeWidth="2.6" strokeLinecap="round" /><path d="M70 114 L62 104" stroke="#c9a56a" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M64.4 108.6 l-2.2 1.6 M67 111.8 l-2.2 1.6" stroke="#5b4a2c" strokeWidth=".7" />
+      {[[76, 120], [82, 117], [88, 121]].map(([x, y], i) => (
+        <g key={i} transform={`translate(${x} ${y})`}><rect x="-2" y="-1" width="4" height="3" fill="#f3ead2" /><path d="M-2.6 -1 L0 -3.4 L2.6 -1Z" fill="#c2553d" /></g>
+      ))}
+      {/* Устричная отмель: песчаная банка */}
+      <path d="M30 80 Q38 76 46 80 Q50 85 44 89 Q36 91 30 87Z" fill="#e9dcae" opacity=".9" stroke="#bfe6e2" strokeWidth=".8" />
+      <path d="M34 82 h1.6 M40 81 h1.6 M43 85 h1.6 M36 87 h1.6 M39 84.5 h1.6" stroke="#8c7d5c" strokeWidth=".9" strokeLinecap="round" />
+      {/* Маячный риф */}
+      {reef.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="1.9" ry="1.2" fill="#6f726a" stroke="#bfe6e2" strokeWidth=".5" />)}
+      <ellipse cx="64" cy="67" rx="5" ry="3" fill="#8d8f86" stroke="#bfe6e2" strokeWidth=".7" />
+      <path d="M62.8 66 L63.4 57 H65.6 L66.2 66Z" fill="#f4f1e6" /><path d="M63.1 62.5 H65.9 L65.8 60.5 H63.2Z" fill="#c2553d" /><rect x="63" y="55.4" width="3" height="1.8" fill="#ffd866" /><path d="M62.6 55.4 L64.5 53.6 L66.4 55.4Z" fill="#c2553d" />
+      {/* Северный фьорд: узкий залив в скалах */}
+      <path d="M48 42 L30 44 Q22 45 20 47 Q24 49 32 49 L46 52" fill="none" stroke="#6f726a" strokeWidth="1.2" strokeLinejoin="round" />
+      {/* Затонувший баркас */}
+      <ellipse cx="60" cy="27" rx="7" ry="3.4" fill="#2a5f86" opacity=".7" />
+      <path d="M55 28 Q60 31 66 27 L64.5 25.4 Q60 27.6 56.4 26Z" fill="#6b4a32" /><path d="M59 26.6 L61.4 19.5 M62.4 26 L64.6 21.4" stroke="#4a3322" strokeWidth=".8" strokeLinecap="round" />
+      <path d="M53 30.5 q2 -1 4 0 M63 31 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" />
+      {/* островки и волны в открытой части */}
+      <ellipse cx="86" cy="44" rx="5" ry="3" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="90" cy="84" rx="3.6" ry="2.2" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="80" cy="14" rx="3" ry="1.8" fill="#8d8f86" stroke="#bfe6e2" strokeWidth=".6" />
+      <path d="M76 30 q2 -1 4 0 M84 62 q2 -1 4 0 M78 96 q2 -1 4 0 M88 24 q2 -1 4 0 M74 52 q2 -1 4 0 M92 100 q2 -1 4 0 M50 96 q2 -1 4 0 M48 68 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" opacity=".7" />
+      {/* маршрут: от мыса на север */}
+      <g fill="none" strokeLinecap="round">
+        {["M45 118 Q54 112 58 107", "M58 100 Q50 92 41 88", "M42 80 Q52 76 58 70", "M59 62 Q50 54 42 49", "M42 43 Q50 36 56 31"].map((d) => (
+          <g key={d}><path d={d} stroke="#0f3a55" strokeWidth="2" opacity=".25" /><path d={d} stroke="#f6f3df" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      {peaks.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M-6 4 L0 -6 L6 4Z" fill="#8d8f86" /><path d="M0 -6 L6 4 H1Z" fill="#74776f" /><path d="M-1.6 -3.3 L0 -6 L1.7 -3.2 L0 -2.2Z" fill="#f2f4f2" />
+        </g>
+      ))}
+      {pines.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M0 -4.5 L3 2 H-3Z" fill="#3f6245" /><path d="M0 -4.5 L0 2 H-3Z" fill="#547a53" />
+        </g>
+      ))}
+      <rect width="100" height="140" fill="url(#svig)" />
     </svg>
   );
 }
