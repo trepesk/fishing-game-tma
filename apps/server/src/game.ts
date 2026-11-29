@@ -125,12 +125,17 @@ export async function equip(db: Db, id: number, gearId: unknown): Promise<void> 
   const inv = await inventoryOf(db, id);
   if (!inv[g.id]) throw new GameError("not_owned");
   const loadout = { ...p.loadout, [g.slot]: g.id };
-  // Сменили вид удилища: ставим подходящую приманку из рюкзака, если прежняя к нему не идёт
+  // Сменили вид удилища: ставим подходящие катушку и приманку из рюкзака, если прежние к нему не идут
   if (g.slot === "rod") {
     const cur = GEAR_BY_ID[loadout.bait];
     if (cur?.slot !== "bait" || cur.tackle !== g.kind) {
       const fit = GEAR.find((x) => x.slot === "bait" && x.tackle === g.kind && inv[x.id]);
       if (fit) loadout.bait = fit.id;
+    }
+    const reel = GEAR_BY_ID[loadout.reel];
+    if (reel?.slot !== "reel" || reel.kind !== g.kind) {
+      const fit = GEAR.filter((x) => x.slot === "reel" && x.kind === g.kind && inv[x.id]).sort((a, b) => b.minLevel - a.minLevel)[0];
+      if (fit) loadout.reel = fit.id;
     }
   }
   await db.query("UPDATE players SET loadout = $2 WHERE id = $1", [id, JSON.stringify(loadout)]);
@@ -236,7 +241,7 @@ export async function cast(db: Db, id: number, tournamentId?: unknown) {
   const kit = tour?.rules.gear === "kit" ? tour.rules.kit! : null;
   const loadout = kit ?? p.loadout;
   const gear = resolveLoadout(loadout);
-  const problem = tackleProblem(gear.rod, gear.bait, loc);
+  const problem = tackleProblem(gear.rod, gear.bait, loc, gear.reel);
   if (problem) throw new GameError(problem);
   const inv = await inventoryOf(db, id);
   let baitLeft: number | null = null;
@@ -328,7 +333,7 @@ async function applyLosses(db: Db, id: number, loadout: Loadout, gear: ReturnTyp
   const next = { ...loadout };
   const best = (slot: Slot, fits: (g: Gear) => boolean = () => true) =>
     GEAR.filter((g) => g.slot === slot && inv[g.id] && fits(g)).sort((a, b) => b.minLevel - a.minLevel)[0];
-  for (const slot of ["reel", "line", "hook"] as const) {
+  for (const slot of ["line", "hook"] as const) {
     if (!inv[next[slot]]) next[slot] = best(slot)?.id ?? STARTER_LOADOUT[slot];
   }
   if (!inv[next.rod]) {
@@ -336,6 +341,11 @@ async function applyLosses(db: Db, id: number, loadout: Loadout, gear: ReturnTyp
     next.rod = (best("rod", (g) => g.slot === "rod" && g.kind === kind) ?? best("rod"))?.id ?? STARTER_LOADOUT.rod;
   }
   const rod = GEAR_BY_ID[next.rod];
+  // Катушку берём того же вида, что удилище: другая на него не встанет
+  if (!inv[next.reel]) {
+    const kind = rod?.slot === "rod" ? rod.kind : gear.rod.kind;
+    next.reel = (best("reel", (g) => g.slot === "reel" && g.kind === kind) ?? best("reel"))?.id ?? STARTER_LOADOUT.reel;
+  }
   const bait = GEAR_BY_ID[next.bait];
   if (rod?.slot === "rod" && (bait?.slot !== "bait" || bait.tackle !== rod.kind)) {
     const fit = best("bait", (g) => g.slot === "bait" && g.tackle === rod.kind);

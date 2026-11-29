@@ -71,7 +71,7 @@ export function validateTournament(d: unknown): string | null {
     if (!r.kit || typeof r.kit !== "object") return "bad_kit";
     for (const s of SLOTS) if (GEAR_BY_ID[r.kit[s]]?.slot !== s) return "bad_kit";
     const kit = resolveLoadout(r.kit);
-    if (tackleProblem(kit.rod, kit.bait, LOCATION_BY_ID[r.locationId]!)) return "bad_kit";
+    if (tackleProblem(kit.rod, kit.bait, LOCATION_BY_ID[r.locationId]!, kit.reel)) return "bad_kit";
   } else if (r.kit !== undefined) return "bad_kit";
   if (!isInt(r.minLevel, 1, 100)) return "bad_level";
   if (r.maxLevel !== undefined && (!isInt(r.maxLevel, 1, 100) || r.maxLevel < r.minLevel)) return "bad_level";

@@ -178,6 +178,12 @@ describe("tackle kinds", () => {
     expect(tackleProblem(rod("spin_start"), bait("lure_spinner"), pondLoc)).toBeNull();
     expect(tackleProblem(rod("rod_hazel"), bait("bait_worm"), sea)).toBe("water_mismatch");
     expect(tackleProblem(rod("sea_pier"), bait("bait_shrimp"), pondLoc)).toBe("water_mismatch");
+    // Катушка ставится только на удилище своего вида
+    const reel = (id: string) => { const g = GEAR_BY_ID[id]!; if (g.slot !== "reel") throw new Error(id); return g; };
+    expect(tackleProblem(rod("rod_hazel"), bait("bait_worm"), pondLoc, reel("reel_simple"))).toBeNull();
+    expect(tackleProblem(rod("rod_hazel"), bait("bait_worm"), pondLoc, reel("reel_multi"))).toBe("reel_mismatch");
+    expect(tackleProblem(rod("spin_start"), bait("lure_spinner"), pondLoc, reel("reel_spin"))).toBe("reel_mismatch");
+    expect(tackleProblem(rod("spin_start"), bait("lure_spinner"), pondLoc, reel("reel_start"))).toBeNull();
     expect(tackleProblem(rod("sea_pier"), bait("bait_shrimp"), sea)).toBeNull();
   });
 

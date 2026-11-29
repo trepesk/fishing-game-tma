@@ -28,7 +28,7 @@ export function referenceLoadouts(loc: Location, kind?: RodKind): ResolvedGear[]
   if (!rod || !reel || !line || !hook) return [];
   return (GEAR.filter((g) => g.slot === "bait" && ok(g) && g.tackle === k) as Bait[])
     .map((bait) => ({ rod, reel, line, hook, bait }))
-    .filter((g) => !tackleProblem(g.rod, g.bait, loc));
+    .filter((g) => !tackleProblem(g.rod, g.bait, loc, g.reel));
 }
 
 export interface HourStats {

@@ -179,6 +179,10 @@ describe("tackle kinds", () => {
     await give("spin_start");
     const e = await api("POST", "/api/equip", { gearId: "spin_start" });
     expect(GEAR_KIND(e.json.state.player.loadout.bait)).toBe("float");
+    // поплавочная катушка на спиннинг не встаёт
+    expect((await api("POST", "/api/cast")).json.error).toBe("reel_mismatch");
+    await give("reel_start");
+    await api("POST", "/api/equip", { gearId: "reel_start" });
     expect((await api("POST", "/api/cast")).json.error).toBe("bait_mismatch");
 
     await give("lure_spinner");
@@ -192,6 +196,8 @@ describe("tackle kinds", () => {
     await give("bait_worm");
     const back = await api("POST", "/api/equip", { gearId: "rod_hazel" });
     expect(GEAR_KIND(back.json.state.player.loadout.bait)).toBe("float");
+    // и катушка тоже: на поплавочное встала поплавочная из рюкзака
+    expect(back.json.state.player.loadout.reel).toBe("reel_simple");
   });
 
   it("the sea needs a sea rod", async () => {
@@ -271,9 +277,11 @@ describe("break-offs and breakage", () => {
 
   it("a weak reel on a giant breaks for good, even if the fish is let go early", async () => {
     await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
-    const loadout: Loadout = { rod: "sea_wolf", reel: "reel_spin", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" };
+    const loadout: Loadout = { rod: "sea_wolf", reel: "reel_multi", line: "line_sea800", hook: "hook_sea", bait: "lure_troll" };
     for (const id of Object.values(loadout)) await set(id, id === "hook_sea" ? 2 : 1);
-    await set("reel_rapids", 1);
+    // Запасные: поплавочная старше, но на морское удилище встаёт только морская
+    await set("reel_fmaster", 1);
+    await set("reel_dock", 1);
     await set("boat_sea", 1);
     await wear(loadout, "open_sea");
     const loc = LOCATION_BY_ID.open_sea!, gear = resolveLoadout(loadout);
@@ -292,11 +300,11 @@ describe("break-offs and breakage", () => {
     // Клиент не нажимает вовсе: рыба сошла бы раньше, но поломка всё равно засчитана
     const f = await api("POST", "/api/fight/finish", { castId, toggles: [] });
     expect(f.json.result.outcome).toBe("reel_broke");
-    expect(f.json.result.lost.sort()).toEqual(["hook_sea", "lure_troll", "reel_spin"]);
-    expect(f.json.state.inventory.reel_spin).toBeUndefined();
+    expect(f.json.result.lost.sort()).toEqual(["hook_sea", "lure_troll", "reel_multi"]);
+    expect(f.json.state.inventory.reel_multi).toBeUndefined();
     expect(f.json.state.inventory.hook_sea).toBe(1);
-    // В руках лучшая из оставшихся катушек
-    expect(f.json.state.player.loadout.reel).toBe("reel_rapids");
+    // В руках лучшая из оставшихся катушек того же вида, что удилище
+    expect(f.json.state.player.loadout.reel).toBe("reel_dock");
     expect(f.json.state.player.loadout.rod).toBe("sea_wolf");
   });
 });
