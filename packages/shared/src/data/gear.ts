@@ -65,6 +65,10 @@ const OTHER: Gear[] = [
     attracts: { cod: 2.2, mackerel: 2, horse_mackerel: 1.5, bluefish: 1.6, garfish: 1, pollock: 2, sea_perch: 1.4, halibut: 1.2, wolffish: 1, grouper: 1, bonito: 1.6, red_snapper: 1.4, albacore: 1, barracuda: 1, snook: 1.4, parrotfish: 1, roosterfish: 1 } },
   { id: "bait_mackerel", slot: "bait", name: { ru: "Живая макрель", en: "Live Mackerel" }, price: AUTO, premium: false, minLevel: 72, pack: 10, tackle: "sea",
     attracts: { tarpon: 2.2, sailfish: 1.8, roosterfish: 1.8, striped_marlin: 1.6, black_marlin: 1.6, napoleon: 1.2, tiger_shark: 1.4, mako: 1.4, marlin: 1.4, wahoo: 1.4, barracuda: 1.4 } },
+  { id: "bait_deepsquid", slot: "bait", name: { ru: "Глубоководный кальмар", en: "Deep-sea Squid" }, price: AUTO, premium: false, minLevel: 90, pack: 10, tackle: "sea",
+    attracts: { cod: 1.6, wolffish: 1.8, halibut: 1.8, anglerfish: 2, abyss_eel: 2, ember_fish: 1.8, lava_grouper: 2, ghost_fish: 1.6, oarfish: 1.6, star_ray: 1.8, greenland_shark: 1.6, giant_squid: 1.2 } },
+  { id: "lure_legend", slot: "bait", name: { ru: "Приманка «Легенда»", en: "Lure “Legend”" }, price: AUTO, premium: false, minLevel: 94, pack: 1, tackle: "sea", lure: true,
+    attracts: { bone_tuna: 2.2, tuna: 2, swordfish: 2, mako: 1.8, tiger_shark: 1.8, great_white: 2, giant_squid: 1.8, kraken: 1.6, lighthouse_keeper: 1.8, oarfish: 1.4, ghost_fish: 1.4, star_ray: 1.4, greenland_shark: 1.4 } },
   { id: "lure_troll", slot: "bait", name: { ru: "Троллинговый «Октопус»", en: "Trolling “Octopus”" }, price: AUTO, premium: false, minLevel: 60, pack: 1, tackle: "sea", lure: true,
     attracts: { tuna: 2.2, marlin: 2, swordfish: 1.6, bluefish: 1, yellowfin: 2, albacore: 2, wahoo: 2, bonito: 1.8, mahi: 1.8, barracuda: 1.8, trevally: 1.6, mako: 0.8, blue_shark: 0.8, striped_marlin: 2, sailfish: 2, black_marlin: 1.8, roosterfish: 1.4, tarpon: 1 } }
 ];

@@ -58,5 +58,10 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   rusty_canal: { coin: 101, xp: 38.1 },
   drowned_funfair: { coin: 131, xp: 25 },
   meteor_crater: { coin: 261, xp: 23.4 },
-  zone_heart: { coin: 581, xp: 24.4 }
+  zone_heart: { coin: 581, xp: 24.4 },
+  storm_cape: { coin: 565, xp: 21.2 },
+  whale_graveyard: { coin: 811, xp: 25.7 },
+  last_lighthouse: { coin: 950, xp: 20.1 },
+  fire_island: { coin: 762, xp: 20.3 },
+  the_abyss: { coin: 897, xp: 20.1 }
 };
