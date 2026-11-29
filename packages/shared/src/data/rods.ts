@@ -99,7 +99,7 @@ const SEA: Rod[] = [
 ];
 
 /**
- * Удилища за жемчуг: по два на вид. Буст доступен рано и держит как монетное на 15–25 уровней старше,
+ * Удилища за жемчуг: по два на вид. Буст доступен рано и держит как монетное на 20–40 уровней старше,
  * топ сильнее лучшего монетного своего вида. Необычная раскраска (paint) ложится на бланк и рукоять.
  * Пары удилище + катушка носят одно имя и одну раскраску. Жемчужные снасти не ломаются.
  * Цены высокие: жемчуг дают только турниры, задания (понемногу) и донат, за него же продаётся часть наживок.
@@ -109,11 +109,11 @@ const PREMIUM: Rod[] = [
     look: look("#6f8296", "plain", "wood", "#4a3327", "#2b3a4a", GOLD, 6, 1.08, { ...F, gripLen: 1.15, paint: "gradient", second: "#c9d6e2" }) },
   { id: "rod_nacre", slot: "rod", kind: "float", role: "top", name: { ru: "Удилище «Перламутр»", en: "“Nacre” Rod" }, price: 2200, premium: true, minLevel: 40, maxKg: 26,
     look: look("#f4f1ec", "plain", "wood", "#3a2418", GOLD, GOLD, 8, 0.98, { guideSize: 0.75, gripLen: 1.2, split: true, tip: "#7fd0ff", paint: "pearl" }) },
-  { id: "spin_kingfisher", slot: "rod", kind: "spin", role: "boost", name: { ru: "Спиннинг «Зимородок»", en: "Spinning “Kingfisher”" }, price: 600, premium: true, minLevel: 10, maxKg: 12,
+  { id: "spin_kingfisher", slot: "rod", kind: "spin", role: "boost", name: { ru: "Спиннинг «Зимородок»", en: "Spinning “Kingfisher”" }, price: 600, premium: true, minLevel: 10, maxKg: 16,
     look: look("#1f8fd0", "plain", "cork", "#d6ad72", "#ff8a2b", "#e9eef2", 6, 1.1, { ...S, gripLen: 1.4, split: true, tip: "#ff8a2b", paint: "gradient", second: "#ff8a2b" }) },
   { id: "spin_bulat", slot: "rod", kind: "spin", role: "top", name: { ru: "Спиннинг «Булат»", en: "Spinning “Bulat”" }, price: 3600, premium: true, minLevel: 58, maxKg: 120,
     look: look("#6d7480", "plain", "wood", "#2a1a12", "#c8322f", GOLD, 8, 1.42, { guideSize: 1.35, gripLen: 1.8, foreLen: 1.4, split: true, butt: "ball", tip: "#c8322f", paint: "damascus" }) },
-  { id: "sea_moray", slot: "rod", kind: "sea", role: "boost", name: { ru: "Морское «Мурена»", en: "Sea “Moray”" }, price: 900, premium: true, minLevel: 32, maxKg: 60,
+  { id: "sea_moray", slot: "rod", kind: "sea", role: "boost", name: { ru: "Морское «Мурена»", en: "Sea “Moray”" }, price: 900, premium: true, minLevel: 32, maxKg: 150,
     look: look("#3d6b2a", "plain", "eva", "#1a2a14", "#ffd23a", "#d5dae0", 6, 1.45, { ...M, guideSize: 1.3, gripLen: 1.7, foreLen: 1.6, tip: "#ffd23a", paint: "scales", second: "#1f3315" }) },
   { id: "sea_kraken", slot: "rod", kind: "sea", role: "top", name: { ru: "Морское «Кракен»", en: "Sea “Kraken”" }, price: 5500, premium: true, minLevel: 85, maxKg: 1500,
     look: look("#3b1a6b", "plain", "eva", "#0d0f12", "#37d6a0", GOLD, 6, 1.95, { ...M, guideSize: 1.4, gripLen: 2.1, foreLen: 2.3, tip: "#37d6a0", paint: "gradient", second: "#0f8a8a" }) }
