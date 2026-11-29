@@ -230,3 +230,9 @@ section > .row:first-of-type { border-top: 0; }
 .shop-tabs.six { gap: 2px; padding: 3px; }
 .shop-tabs.six button { font-size: 11px; padding: 9px 0; letter-spacing: -.2px; }
 .shop-hero dd.wrap { text-align: right; max-width: 62%; font-weight: 500; }
+/* Демо катушек: /?demo=reels */
+.reel-row .reel-icon { width: 72px; height: 72px; display: grid; place-items: center; flex: none; }
+.reel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.reel-grid figure { margin: 0; padding: 8px 6px 4px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--glass-line); display: flex; flex-direction: column; align-items: center; }
+.reel-grid figcaption { font-size: 12px; font-weight: 600; text-align: center; padding-top: 4px; }
+.reel-grid figcaption small { display: block; font-weight: 400; color: var(--mute); }

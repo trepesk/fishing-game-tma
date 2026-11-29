@@ -1,0 +1,71 @@
+/**
+ * Катушки для демо (/?demo=reels). Пока в игру не встроены: живут здесь, а не в packages/shared.
+ * Три вида, как у удилищ: поплавочные, спиннинговые, морские. Цены считает та же формула (priceGear),
+ * отдельно для каждого вида: доля заработка с прошлой катушки того же вида.
+ * id прежних пяти катушек сохранены (reel_simple, reel_spin, reel_otter, reel_multi, reel_biggame).
+ */
+import { AUTO, priceGear, type Reel, type RodKind } from "@bite/shared";
+import type { ReelLook, ReelType } from "../reelArt";
+
+export interface DemoReel extends Reel { kind: RodKind; look: ReelLook }
+
+const STEEL = "#b9bec6", GOLD = "#d9b25a", GUN = "#5d646e", MONO = "#e6eef2";
+
+const lk = (type: ReelType, body: string, accent: string, metal: string, knob: string, size: number, more: Partial<ReelLook> = {}): ReelLook =>
+  ({ type, body, accent, metal, knob, size, line: MONO, ...more });
+
+const r = (id: string, kind: RodKind, ru: string, en: string, minLevel: number, reelSpeed: number, drag: number, look: ReelLook, price = AUTO): DemoReel =>
+  ({ id, slot: "reel", kind, name: { ru, en }, price, premium: false, minLevel, reelSpeed, drag, look });
+
+const FLOAT: DemoReel[] = [
+  r("reel_simple", "float", "Простая катушка", "Basic Reel", 1, 1.1, 0.3, lk("pin", "#6b6f75", "#8a5a33", "#9aa0a8", "#5a3d22", 0.85, { holes: 6 }), 0),
+  r("reel_brook", "float", "Проводочная «Ручей»", "Centrepin “Brook”", 3, 1.15, 0.32, lk("pin", "#9a6a3c", "#d9b25a", "#b08d57", "#3a2616", 0.9, { wood: true, holes: 0 })),
+  r("reel_spin", "float", "Безынерционная катушка", "Spinning Reel", 4, 1.3, 0.38, lk("spin", "#2d3540", "#c0c6cf", STEEL, "#22262d", 0.8)),
+  r("reel_raft", "float", "Деревянная «Сплав»", "Wooden “Raft”", 7, 1.25, 0.4, lk("pin", "#7a4a26", "#2f5d3a", "#c9a45a", "#e8dcc0", 0.95, { wood: true, holes: 4 })),
+  r("reel_roach", "float", "Безынерционная «Плотва»", "Spinning “Roach”", 9, 1.4, 0.42, lk("spin", "#2f6fb0", "#f2c230", "#c8ced6", "#22262d", 0.85)),
+  r("reel_drift", "float", "Проводочная «Течение»", "Centrepin “Drift”", 12, 1.4, 0.45, lk("pin", "#3a3f47", "#3aa6d9", "#c8ced6", "#17191d", 1, { holes: 8, knobShape: "t" })),
+  r("reel_bream", "float", "Безынерционная «Лещ»", "Spinning “Bream”", 15, 1.55, 0.5, lk("spin", "#7a2a2a", "#e8e2c8", "#9aa0a8", "#e8e2c8", 0.9, { knobShape: "t" })),
+  r("reel_riffle", "float", "Матчевая «Перекат»", "Match “Riffle”", 20, 1.75, 0.52, lk("spin", "#3a3f47", "#c8322f", STEEL, "#c8322f", 0.88, { rearDrag: true, longCast: true })),
+  r("reel_whirl", "float", "Болонская «Омут»", "Bolognese “Whirlpool”", 25, 1.85, 0.56, lk("spin", "#1f2f4a", "#c9ced6", "#d5dae0", "#1f2f4a", 0.95, { knobShape: "t" })),
+  r("reel_stream", "float", "Проводочная «Стрежень»", "Centrepin “Mainstream”", 30, 1.8, 0.6, lk("pin", "#c8ced6", "#d9772b", "#e9eef2", "#2b3a4a", 1.05, { holes: 10, knobShape: "t" })),
+  r("reel_tench", "float", "Безынерционная «Линь»", "Spinning “Tench”", 40, 2.0, 0.66, lk("spin", "#3d4a24", GOLD, GOLD, "#b98a52", 1.05, { knobShape: "t" })),
+  r("reel_fmaster", "float", "«Мастер поплавка»", "“Float Master”", 50, 2.2, 0.7, lk("spin", "#3b1f4d", GOLD, GOLD, "#4a3327", 1, { knobShape: "t", rearDrag: true }))
+];
+
+const SPIN: DemoReel[] = [
+  r("reel_start", "spin", "Спиннинговая «Старт»", "Spinning “Starter”", 8, 1.5, 0.42, lk("spin", "#e6dcb8", "#b03a2e", STEEL, "#b03a2e", 0.95)),
+  r("reel_perch", "spin", "Ультралайт «Окунь»", "Ultralight “Perch”", 12, 1.65, 0.45, lk("spin", "#3f8f4a", "#f2c230", "#c8ced6", "#f2c230", 0.75, { line: "#f2e66a" })),
+  r("reel_dropoff", "spin", "Джиговая «Бровка»", "Jig “Drop-Off”", 17, 1.8, 0.55, lk("spin", "#24272d", "#f08a24", GUN, "#f08a24", 1, { line: "#f0b45a", knobShape: "t" })),
+  r("reel_chub", "spin", "Кастинговая «Голавль»", "Baitcaster “Chub”", 20, 1.9, 0.58, lk("bait", "#2f6f5b", "#e8e2c8", STEEL, "#e8e2c8", 0.9, { holes: 4 })),
+  r("reel_bolt", "spin", "Кастинговая «Молния»", "Baitcaster “Lightning”", 22, 2.0, 0.6, lk("bait", "#8a1f2a", "#17191d", "#d5dae0", "#17191d", 0.95, { holes: 6, line: "#ff6a3a" })),
+  r("reel_pike", "spin", "Спиннинговая «Щука»", "Spinning “Pike”", 27, 2.1, 0.65, lk("spin", "#1f3d33", "#c9ced6", "#d5dae0", "#c9a26a", 1.05, { line: "#7fbf6a", knobShape: "t" })),
+  r("reel_zander", "spin", "Спиннинговая «Судак»", "Spinning “Zander”", 33, 2.2, 0.68, lk("spin", "#2b3a55", "#7fd0ff", STEEL, "#14181d", 1.05, { line: "#7fd0ff", knobShape: "t" })),
+  r("reel_asp", "spin", "Дальнобойная «Жерех»", "Long-Cast “Asp”", 40, 2.4, 0.7, lk("spin", "#d9dde2", "#c8322f", GUN, "#2a2e36", 1.1, { longCast: true, knobShape: "t" })),
+  r("reel_flint", "spin", "Кастинговая «Кремень»", "Baitcaster “Flint”", 45, 2.4, 0.74, lk("bait", "#3a3f47", "#ffd23a", "#c8ced6", "#ffd23a", 1, { holes: 6, line: "#ffd23a" })),
+  r("reel_taimen", "spin", "Спиннинговая «Таймень»", "Spinning “Taimen”", 48, 2.6, 0.78, lk("spin", "#5a2f1a", GOLD, GOLD, "#b98a52", 1.15, { knobShape: "t" })),
+  r("reel_catfish", "spin", "Кастинговая «Сом»", "Baitcaster “Catfish”", 58, 2.7, 0.84, lk("bait", "#17191d", "#9be22b", "#3a3f47", "#17191d", 1.15, { round: true, line: "#9be22b", knobShape: "ball" })),
+  r("reel_trophy", "spin", "Спиннинговая «Трофей»", "Spinning “Trophy”", 70, 3.0, 0.88, lk("spin", "#0f1a2e", GOLD, GOLD, "#3a2418", 1.15, { knobShape: "t", line: "#d9b25a" }))
+];
+
+const SEA: DemoReel[] = [
+  r("reel_dock", "sea", "Пирсовая «Причал»", "Pier “Dock”", 30, 2.0, 0.72, lk("spin", "#e8e2c8", "#2f6fb0", STEEL, "#2b3a4a", 1.25, { knobShape: "t" })),
+  r("reel_multi", "sea", "Мультипликатор «Баркас»", "Multiplier “Longboat”", 36, 2.3, 0.8, lk("multi", "#1f3d55", GOLD, STEEL, "#14233a", 1)),
+  r("reel_surf", "sea", "Сёрфовая «Прибой»", "Surf “Breaker”", 42, 2.4, 0.78, lk("spin", "#f08a24", "#17191d", GUN, "#17191d", 1.35, { longCast: true, knobShape: "t" })),
+  r("reel_reef", "sea", "Мультипликатор «Риф»", "Multiplier “Reef”", 48, 2.5, 0.84, lk("multi", "#1b6b63", "#ffd23a", STEEL, "#101418", 1.05, { line: "#ffd23a" })),
+  r("reel_storm", "sea", "Мультипликатор «Шторм»", "Multiplier “Storm”", 55, 2.7, 0.87, lk("multi", "#2b3038", "#c8322f", "#7d848e", "#c8322f", 1.1)),
+  r("reel_biggame", "sea", "Морская катушка «Кашалот»", "Big-Game Reel “Sperm Whale”", 60, 2.9, 0.9, lk("lever", GOLD, "#14233a", "#e9d9a8", "#14233a", 1.1, { line: "#3aa6d9" })),
+  r("reel_wake", "sea", "Троллинговая «Кильватер»", "Trolling “Wake”", 62, 3.0, 0.9, lk("lever", "#f2f4f6", "#14233a", GOLD, "#14233a", 1.15, { line: "#f2c230" })),
+  r("reel_marlin", "sea", "«Марлин»", "“Marlin”", 70, 3.2, 0.92, lk("lever", "#12356b", GOLD, GOLD, "#5a3a22", 1.2)),
+  r("reel_bluefin", "sea", "«Синий тунец»", "“Bluefin”", 78, 3.4, 0.94, lk("lever", "#0f6fa8", "#e9eef2", "#d5dae0", "#0d1520", 1.25, { line: "#ff7a2b" })),
+  r("reel_abyss", "sea", "Глубоководная «Бездна»", "Deep-Sea “Abyss”", 88, 3.6, 0.96, lk("lever", "#141418", "#8a3ff0", "#3a3f47", "#8a3ff0", 1.3, { line: "#8a3ff0" })),
+  r("reel_wolf", "sea", "«Морской волк»", "“Sea Wolf”", 100, 3.8, 0.98, lk("lever", "#f2f4f6", GOLD, GOLD, "#2a1a12", 1.35))
+];
+
+/** Катушка за жемчуг */
+const OTTER: DemoReel = {
+  id: "reel_otter", slot: "reel", kind: "float", name: { ru: "Катушка «Выдра»", en: "Otter Reel" }, price: 90, premium: true, minLevel: 5,
+  reelSpeed: 1.9, drag: 0.7, look: lk("spin", "#6b4a2a", "#e9c46a", GOLD, "#e9c46a", 0.95, { knobShape: "t" })
+};
+
+/** Каждый вид считается своей веткой цен */
+export const DEMO_REELS: DemoReel[] = [...priceGear(FLOAT), OTTER, ...priceGear(SPIN), ...priceGear(SEA)];
