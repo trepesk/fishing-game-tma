@@ -75,6 +75,7 @@ describe("tournaments", () => {
   let tid = 0;
 
   it("constructor validates the draft", async () => {
+    expect((await api(B, "POST", "/api/admin/tournaments", draft())).status).toBe(403);
     expect((await api(A, "POST", "/api/admin/tournaments", draft({ locationId: "nowhere" }))).json.error).toBe("bad_location");
     expect((await api(A, "POST", "/api/admin/tournaments", draft({ kit: undefined }))).json.error).toBe("bad_kit");
     expect((await api(A, "POST", "/api/admin/tournaments", draft({ poolShares: [80, 30] }))).json.error).toBe("bad_prizes");
