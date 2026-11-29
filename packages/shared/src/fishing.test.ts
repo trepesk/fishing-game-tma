@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -86,31 +86,75 @@ describe("fight", () => {
 });
 
 describe("economy", () => {
-  it("saturation lowers price but never below 30%", () => {
-    const f = FISH[0]!;
-    expect(sellPrice(f, 1, 10)).toBeLessThan(sellPrice(f, 1, 0));
-    expect(sellPrice(f, 1, 1000)).toBeGreaterThanOrEqual(Math.floor(sellPrice(f, 1, 0) * 0.3));
+  it("values fish by rarity and size within its species, not by kilograms", () => {
+    const crucian = FISH_BY_ID.crucian!, marlin = FISH_BY_ID.marlin!, eel = FISH_BY_ID.eel!;
+    // Рекордный карась стоит столько же, сколько рекордная рыба той же редкости, сколько бы та ни весила
+    expect(catchValue(crucian, crucian.maxKg)).toBeCloseTo(ECON.sizeMin + ECON.sizeSpan);
+    expect(catchValue(crucian, crucian.minKg)).toBeCloseTo(ECON.sizeMin);
+    expect(catchValue(marlin, marlin.maxKg) / catchValue(eel, eel.maxKg)).toBeCloseTo(1);
+    expect(catchValue(eel, 1)).toBeGreaterThan(catchValue(crucian, 1));
+    // Та же рыба на локации выше уровнем дороже
+    const perch = FISH_BY_ID.perch!;
+    expect(sellPrice(perch, 1, "mill_pool")).toBeGreaterThan(sellPrice(perch, 1, "reed_pond"));
+    expect(sellPrice(perch, 0.1, "reed_pond")).toBeGreaterThanOrEqual(1);
+    expect(xpForCatch(perch, 1, "mill_pool")).toBeGreaterThan(xpForCatch(perch, 1, "reed_pond"));
   });
-  it("has 100 levels and the last one takes months, not days", () => {
+  it("income doubles every 12 levels and level 100 takes about 180 hours", () => {
+    expect(incomePerHour(13) / incomePerHour(1)).toBeCloseTo(2);
+    let hours = 0;
+    for (let l = 1; l < MAX_LEVEL; l++) hours += hoursForLevel(l);
+    expect(hours).toBeGreaterThan(160);
+    expect(hours).toBeLessThan(200);
+  });
+  it("prices coin gear by formula: every next step of a branch costs more", () => {
+    for (const g of GEAR) {
+      expect(g.price, g.id).toBeGreaterThanOrEqual(0);
+      expect(Number.isInteger(g.price), g.id).toBe(true);
+    }
+    for (const kind of ["float", "spin", "sea"] as const) {
+      const branch = RODS.filter((r) => !r.premium && r.kind === kind).sort((a, b) => a.minLevel - b.minLevel);
+      for (let i = 1; i < branch.length; i++) expect(branch[i]!.price, branch[i]!.id).toBeGreaterThan(branch[i - 1]!.price);
+    }
+    // Разброс: топовое морское удилище стоит больше миллиона, а в начале шаг небольшой
+    expect(RODS.find((r) => r.id === "sea_wolf")!.price).toBeGreaterThan(1_000_000);
+    expect(RODS.find((r) => r.id === "rod_willow")!.price).toBeLessThan(200);
+    // Удилище стоит примерно 30% заработанного с прошлой ступени
+    const a = RODS.find((r) => r.id === "rod_tench")!, b = RODS.find((r) => r.id === "rod_master")!;
+    expect(b.price / grossBetween(a.minLevel, b.minLevel)).toBeCloseTo(ECON.share.rod, 1);
+  });
+  it("permits cost a few minutes of the location income; the first pond is free", () => {
+    expect(LOCATION_BY_ID.reed_pond!.dailyFee).toBe(0);
+    for (const loc of LOCATIONS.filter((l) => l.id !== "reed_pond")) {
+      expect(loc.dailyFee / (incomePerHour(loc.econLevel) / 60), loc.id).toBeCloseTo(ECON.permitMinutes, 0);
+    }
+  });
+  it("has 100 levels", () => {
     expect(MAX_LEVEL).toBe(100);
     expect(levelFromXp(Number.MAX_SAFE_INTEGER)).toBe(100);
     for (let n = 1; n < MAX_LEVEL; n++) expect(xpForLevel(n + 1)).toBeGreaterThan(xpForLevel(n));
-    // Оценка: скорость набора опыта растёт с уровнем (более тяжёлая рыба на новых водоёмах)
-    const hoursTo = (target: number) => {
-      let h = 0;
-      for (let l = 1; l < target; l++) h += (xpForLevel(l + 1) - xpForLevel(l)) / (600 + 55 * l);
-      return h;
-    };
-    expect(hoursTo(15)).toBeGreaterThan(5);
-    expect(hoursTo(15)).toBeLessThan(15);
-    expect(hoursTo(100)).toBeGreaterThan(120);
-    expect(hoursTo(100)).toBeLessThan(300);
   });
   it("levels are monotonic", () => {
     expect(levelFromXp(0)).toBe(1);
     expect(levelFromXp(xpForLevel(5))).toBe(5);
     expect(levelFromXp(xpForLevel(5) - 1)).toBe(4);
   });
+});
+
+// Проверка баланса. Если она упала после правки рыбы, снастей или чисел экономики: pnpm calibrate
+describe("balance", () => {
+  for (const loc of LOCATIONS) {
+    it(`${loc.id}: coins and xp per hour are within 15% of the target`, () => {
+      // Сид не тот, что у калибровки: проверяем не подгонку под одну выборку
+      const ref = bestReference(loc, 7)!;
+      expect(ref, "reference gear").toBeTruthy();
+      const target = locationTargets(loc);
+      const coins = ref.stats.coinsPerHour * ECON.humanEfficiency, xp = ref.stats.xpPerHour * ECON.humanEfficiency;
+      expect(coins / target.coins).toBeGreaterThan(0.85);
+      expect(coins / target.coins).toBeLessThan(1.15);
+      expect(xp / target.xp).toBeGreaterThan(0.85);
+      expect(xp / target.xp).toBeLessThan(1.15);
+    });
+  }
 });
 
 describe("tackle kinds", () => {

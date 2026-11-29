@@ -10,8 +10,6 @@ export interface Fish {
   /** Типичный диапазон веса, кг */
   minKg: number;
   maxKg: number;
-  /** Цена за кг в монетах */
-  pricePerKg: number;
   /** Агрессивность в борьбе 0..1 */
   power: number;
   /** Редкость 1 (частая) .. 5 (трофейная) */
@@ -29,6 +27,8 @@ export interface Location {
   name: Text;
   description: Text;
   minLevel: number;
+  /** Расчётный уровень игрока на этой локации: по нему считаются цена улова, опыт и путёвка */
+  econLevel: number;
   /** Заповедник: только снасти за монеты */
   reserve: boolean;
   /** Путёвка на день, монеты */

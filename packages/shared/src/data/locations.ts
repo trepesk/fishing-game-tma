@@ -1,16 +1,19 @@
+import { permitPrice } from "../economy";
 import type { Location, Region } from "../types";
 
-export const LOCATIONS: Location[] = [
+/** free: путёвка не нужна. Остальным цену путёвки считает формула от econLevel. */
+const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "reed_pond",
+    free: true,
     name: { ru: "Камышовый пруд", en: "Reed Pond" },
     description: {
       ru: "Тихий деревенский пруд. Здесь все начинают.",
       en: "A quiet village pond where everyone starts out."
     },
     minLevel: 1,
+    econLevel: 2,
     reserve: false,
-    dailyFee: 0,
     castDistance: 14,
     water: "fresh",
     bgHorizon: 0.48,
@@ -31,8 +34,8 @@ export const LOCATIONS: Location[] = [
       en: "A protected stream with current. Coin gear only; free tournaments are held here."
     },
     minLevel: 3,
+    econLevel: 5,
     reserve: true,
-    dailyFee: 20,
     castDistance: 18,
     water: "fresh",
     bgHorizon: 0.57,
@@ -54,8 +57,8 @@ export const LOCATIONS: Location[] = [
       en: "A deep pool by the old mill. Bream, carp and pike."
     },
     minLevel: 8,
+    econLevel: 14,
     reserve: false,
-    dailyFee: 60,
     castDistance: 24,
     water: "fresh",
     bgHorizon: 0.62,
@@ -81,8 +84,8 @@ export const LOCATIONS: Location[] = [
       en: "A rocky shore on the open sea. A sea rod is required."
     },
     minLevel: 30,
+    econLevel: 38,
     reserve: false,
-    dailyFee: 150,
     castDistance: 36,
     water: "sea",
     bgHorizon: 0.42,
@@ -106,8 +109,8 @@ export const LOCATIONS: Location[] = [
       en: "A boat trip beyond the horizon. Tuna, swordfish and marlin."
     },
     minLevel: 60,
+    econLevel: 68,
     reserve: false,
-    dailyFee: 1500,
     castDistance: 60,
     water: "sea",
     bgHorizon: 0.4,
@@ -122,6 +125,8 @@ export const LOCATIONS: Location[] = [
     ]
   }
 ];
+
+export const LOCATIONS: Location[] = RAW.map(({ free, ...l }) => ({ ...l, dailyFee: free ? 0 : permitPrice(l.econLevel) }));
 
 export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
 

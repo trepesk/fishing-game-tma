@@ -249,7 +249,7 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
     return { outcome: result.done === "landed" ? ("rejected" as const) : result.done! };
   }
   const fish = FISH_BY_ID[roll.fishId]!;
-  const xp = xpForCatch(fish, roll.weightKg);
+  const xp = xpForCatch(fish, roll.weightKg, loc.id);
   await db.query("UPDATE casts SET status = 'landed' WHERE id = $1", [row.id]);
 
   // Зачёт турнира: считается только рыба, вытащенная до конца турнира
@@ -297,7 +297,7 @@ export async function sell(db: Db, id: number, catchIds: unknown) {
   const all = catchIds === "all";
   if (!all && !(Array.isArray(catchIds) && catchIds.length <= 500 && catchIds.every((x) => Number.isSafeInteger(x)))) throw new GameError("bad_ids");
   const rows = (await db.query(
-    `SELECT id, fish_id, weight_kg FROM catches
+    `SELECT id, fish_id, weight_kg, location_id FROM catches
      WHERE player_id = $1 AND sold_at IS NULL AND ($2::bool OR id = ANY($3::bigint[]))
      ORDER BY weight_kg DESC FOR UPDATE`,
     [id, all, all ? [] : catchIds]
@@ -307,7 +307,7 @@ export async function sell(db: Db, id: number, catchIds: unknown) {
   for (const r of rows) {
     const fish = FISH_BY_ID[r.fish_id as string]!;
     const n = sold[fish.id] ?? 0;
-    const price = sellPrice(fish, r.weight_kg as number, n);
+    const price = sellPrice(fish, r.weight_kg as number, r.location_id as string, n);
     sold[fish.id] = n + 1;
     total += price;
     await db.query("UPDATE catches SET sold_at = now(), sold_price = $2 WHERE id = $1", [r.id, price]);

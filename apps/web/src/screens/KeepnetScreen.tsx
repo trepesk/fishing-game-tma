@@ -12,7 +12,7 @@ export function KeepnetScreen({ state, t, run }: ScreenProps) {
     const fish = FISH_BY_ID[c.fishId]!;
     const n = sold[c.fishId] ?? 0;
     sold[c.fishId] = n + 1;
-    return { ...c, fish, price: sellPrice(fish, c.weightKg, n) };
+    return { ...c, fish, price: sellPrice(fish, c.weightKg, c.locationId, n) };
   });
   const total = priced.reduce((s, c) => s + c.price, 0);
 
@@ -22,7 +22,7 @@ export function KeepnetScreen({ state, t, run }: ScreenProps) {
       {priced.map((c) => (
         <div className="row" key={c.id}>
           <span><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
-          <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {sellPrice(c.fish, c.weightKg, state.soldToday[c.fishId] ?? 0)}</button>
+          <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
         </div>
       ))}
     </div>

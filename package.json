@@ -7,6 +7,7 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
+    "calibrate": "pnpm --filter @bite/shared calibrate",
     "db:migrate": "pnpm --filter @bite/server migrate"
   },
   "pnpm": {

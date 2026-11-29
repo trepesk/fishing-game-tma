@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { Fight, GEAR_BY_ID, type FightParams } from "@bite/shared";
+import { Fight, GEAR_BY_ID, LOCATION_BY_ID, START_COINS, type FightParams } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -43,7 +43,7 @@ afterAll(async () => { await app.close(); });
 describe("api", () => {
   it("creates a player with starter kit", async () => {
     const { json } = await api("GET", "/api/me");
-    expect(json.player.coins).toBe(300);
+    expect(json.player.coins).toBe(START_COINS);
     expect(json.player.level).toBe(1);
     expect(json.player.lang).toBe("ru");
     expect(json.inventory.bait_worm).toBe(30);
@@ -96,7 +96,7 @@ describe("api", () => {
     const s = await api("POST", "/api/sell", { catchIds: "all" });
     expect(s.json.result.sold).toBe(1);
     expect(s.json.state.keepnet).toHaveLength(0);
-    expect(s.json.state.player.coins).toBe(300 + s.json.result.coins);
+    expect(s.json.state.player.coins).toBe(START_COINS + s.json.result.coins);
   });
 
   it("rejects a winning fight submitted faster than real time", async () => {
@@ -128,7 +128,7 @@ describe("api", () => {
     const before = (await api("GET", "/api/me")).json;
     const b = await api("POST", "/api/shop/buy", { gearId: "bait_bread" });
     expect(b.json.state.inventory.bait_bread).toBe(before.inventory.bait_bread + 20);
-    expect(b.json.state.player.coins).toBe(before.player.coins - 8);
+    expect(b.json.state.player.coins).toBe(before.player.coins - GEAR_BY_ID.bait_bread!.price);
     expect((await api("POST", "/api/shop/buy", { gearId: "rod_glass" })).json.error).toBe("level_too_low");
     expect((await api("POST", "/api/shop/buy", { gearId: "rod_hazel" })).json.error).toBe("already_owned");
     expect((await api("POST", "/api/shop/buy", { gearId: "nope" })).json.error).toBe("bad_gear");
@@ -145,10 +145,10 @@ describe("api", () => {
     await pool.query("UPDATE players SET xp = 5000, pearls = 500 WHERE id = $1", [UID]);
     const before = (await api("GET", "/api/me")).json.player.coins;
     const l1 = await api("POST", "/api/location", { locationId: "alder_creek" });
-    expect(l1.json.state.player.coins).toBe(before - 20);
+    expect(l1.json.state.player.coins).toBe(before - LOCATION_BY_ID.alder_creek!.dailyFee);
     await api("POST", "/api/location", { locationId: "reed_pond" });
     const l2 = await api("POST", "/api/location", { locationId: "alder_creek" });
-    expect(l2.json.state.player.coins).toBe(before - 20);
+    expect(l2.json.state.player.coins).toBe(before - LOCATION_BY_ID.alder_creek!.dailyFee);
 
     await api("POST", "/api/shop/buy", { gearId: "line_fluoro" });
     await api("POST", "/api/equip", { gearId: "line_fluoro" });

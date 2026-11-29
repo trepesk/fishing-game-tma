@@ -66,6 +66,8 @@ beforeAll(async () => {
   await pool.query("DELETE FROM players WHERE id IN ($1, $2)", [A, B]);
   app = await buildApp();
   for (const uid of [A, B]) tokens[uid] = (await api(uid, "POST", "/api/auth", { devUserId: uid, devLang: "ru" })).json.token;
+  // Расчёты в тестах ниже идут от 300 монет на счету
+  await pool.query("UPDATE players SET coins = 300 WHERE id IN ($1, $2)", [A, B]);
 });
 afterAll(async () => { await app.close(); });
 
