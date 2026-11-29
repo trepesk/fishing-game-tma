@@ -9,6 +9,13 @@ const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU
 export function BoatArt({ boat, size = 52 }: { boat: Boat; size?: number }) {
   const [c, a] = boat.tint;
   const k = boat.cls;
+  // Картинка из /gear/<id>.png, если она есть; иначе рисунок кодом
+  const [noImg, setNoImg] = useState(false);
+  if (!noImg) return (
+    <span className="gearart" style={{ width: size, height: size }}>
+      <img src={`/gear/${boat.id}.png`} alt="" draggable={false} width={size} height={size} style={{ objectFit: "contain" }} onError={() => setNoImg(true)} />
+    </span>
+  );
   return (
     <span className="gearart" style={{ width: size, height: size }}>
       <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
