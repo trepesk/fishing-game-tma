@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout, Order, Text, Treasure, TournamentRules } from "@bite/shared";
+import type { FightParams, Lang, Loadout, Order, QuestReward, Text, Treasure, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -14,6 +14,13 @@ export interface GameState {
     karma: number; karmaMax: number;
   };
   inventory: Record<string, number>;
+  /** Постройки игрока, его активность сегодня (для смен) и состояние фонда */
+  buildings: {
+    list: { id: number; buildingId: string; level: number; pending: number }[];
+    today: { casts: number; fish: number; kg: number; sea: number };
+    k: number;
+    open: { pearls: boolean; coins: boolean };
+  };
   keepnet: CatchItem[];
   permits: string[];
   /** Действующие пропуски на платные локации: до какого времени (ISO) */
@@ -29,12 +36,16 @@ export interface GameState {
   rentedBoats: string[];
   /** Доска заказов на сегодня */
   orders: (Order & { done: boolean })[];
+  /** Задания: прогресс видимых и ещё не закрытых, и за какие награда уже получена */
+  quests: { progress: Record<string, number>; claimed: string[] };
 }
 
-export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number }
+export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number; bestFishId: string | null }
 export interface TournamentInfo {
   id: number; title: Text; rules: TournamentRules; startsAt: string; endsAt: string;
   entrants: number; top: TournamentEntry[]; me: TournamentEntry | null;
+  /** Ждём минимум участников (rules.minPlayers); cancelled: не набрались, взносы вернули */
+  registration: boolean; cancelled: boolean;
 }
 export interface TournamentList { now: string; tournaments: TournamentInfo[] }
 
@@ -79,12 +90,16 @@ export const api = {
   repair: (gearId: string) => call<R<null>>("/shop/repair", { gearId }),
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
+  claimQuest: (questId: string) => call<R<{ reward: QuestReward }>>("/quests/claim", { questId }),
   useChum: (gearId: string) => call<R<null>>("/chum", { gearId }),
   release: (catchId: number) => call<R<{ released: number; karmaGain: number; karma: number }>>("/release", { catchId }),
   butcher: (catchId: number) => call<R<{ materials: Record<string, number> }>>("/butcher", { catchId }),
   craft: (recipeId: string) => call<R<{ out: string; qty: number }>>("/craft", { recipeId }),
   sellArtifact: (itemId: string) => call<R<{ coins: number }>>("/artifact/sell", { itemId }),
   useTicket: (itemId: string) => call<R<{ locationId: string }>>("/ticket", { itemId }),
+  build: (buildingId: string) => call<R<{ id: number }>>("/build", { buildingId }),
+  upgradeBuilding: (id: number) => call<R<{ level: number }>>("/build/upgrade", { id }),
+  collect: () => call<R<{ pearls: number }>>("/build/collect", {}),
   deliver: (idx: number, catchIds: number[]) => call<R<{ coins: number; material: string }>>("/order", { idx, catchIds }),
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),

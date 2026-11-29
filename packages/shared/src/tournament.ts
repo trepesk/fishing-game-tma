@@ -35,6 +35,14 @@ export interface TournamentRules {
   /** Доли собранных взносов по местам, в процентах (сумма не больше 100). Выплата в валюте взноса. */
   poolShares?: number[];
   maxPlayers?: number;
+  /**
+   * Регистрация: турнир стартует, только когда вступят столько игроков.
+   * Тогда startsAt/endsAt черновика задают окно регистрации, а сам турнир идёт durationMin минут с момента набора.
+   * Не набрались к концу окна: турнир отменяется, взносы возвращаются.
+   */
+  minPlayers?: number;
+  /** Длительность турнира после набора участников, минуты. Обязательна вместе с minPlayers */
+  durationMin?: number;
 }
 
 export interface TournamentDraft {
@@ -89,6 +97,11 @@ export function validateTournament(d: unknown): string | null {
     if (r.poolShares.reduce((s, x) => s + x, 0) > 100) return "bad_prizes";
   }
   if (r.maxPlayers !== undefined && !isInt(r.maxPlayers, 2, 1_000_000)) return "bad_max_players";
+  if (r.minPlayers !== undefined) {
+    if (!isInt(r.minPlayers, 2, 1_000_000)) return "bad_min_players";
+    if (r.maxPlayers !== undefined && r.maxPlayers < r.minPlayers) return "bad_min_players";
+    if (!isInt(r.durationMin, 1, TOURNAMENT_LIMITS.maxDurationMs / 60_000)) return "bad_duration";
+  } else if (r.durationMin !== undefined) return "bad_duration";
   return null;
 }
 
@@ -121,7 +134,11 @@ export function payoutFor(rules: TournamentRules, place: number, entrants: numbe
   return out;
 }
 
-export type TournamentPhase = "upcoming" | "live" | "finished";
-export function tournamentPhase(startsAt: number, endsAt: number, now: number): TournamentPhase {
+/** registration: ждём минимум участников; cancelled: не набрались, взносы вернули */
+export type TournamentPhase = "registration" | "upcoming" | "live" | "finished" | "cancelled";
+export function tournamentPhase(startsAt: number, endsAt: number, now: number, flags?: { registration?: boolean; cancelled?: boolean }): TournamentPhase {
+  if (flags?.cancelled) return "cancelled";
+  // Окно регистрации закончилось без набора: до подведения итогов показываем как отменённый
+  if (flags?.registration) return now < endsAt ? "registration" : "cancelled";
   return now < startsAt ? "upcoming" : now < endsAt ? "live" : "finished";
 }

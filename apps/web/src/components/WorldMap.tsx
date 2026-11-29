@@ -10,16 +10,18 @@ interface Props {
   t: (k: MsgKey) => string;
   onGo: (locationId: string, pass?: string) => void;
   onClose: () => void;
+  /** Открыть сразу край и выбрать на нём водоём (кнопка «Перейти» в задании) */
+  start?: { region: string; loc?: string };
 }
 
 /**
  * Карта: сначала общий мир с регионами и меткой «Вы здесь», по нажатию открывается регион со спотами.
  * Пока нет нарисованной карты (public/maps/<id>.jpg), показывается схема.
  */
-export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
+export function WorldMap({ state, lang, t, onGo, onClose, start }: Props) {
   const current = LOCATION_BY_ID[state.player.locationId]!;
-  const [regionId, setRegionId] = useState<string | null>(null);
-  const [selId, setSelId] = useState<string | null>(null);
+  const [regionId, setRegionId] = useState<string | null>(start?.region ?? null);
+  const [selId, setSelId] = useState<string | null>(start?.loc ?? null);
   const region = regionId ? REGIONS.find((r) => r.id === regionId) : undefined;
   const spots = region ? LOCATIONS.filter((l) => l.regionId === region.id) : [];
   const sel = selId ? LOCATION_BY_ID[selId] : undefined;
@@ -169,9 +171,9 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
  * Картинка локации: сразу размытая миниатюра с бегущим бликом, картинка проявляется с лёгким приближением.
  * Кружкам на карте хватает маленького квадрата .spot.jpg (около 8 КБ) вместо полного фона.
  */
-function LocImg({ id, className, posY = 60, tint, children }: { id: string; className: string; posY?: number; tint?: string; children?: React.ReactNode }) {
+export function LocImg({ id, className, posY = 60, tint, small, children }: { id: string; className: string; posY?: number; tint?: string; small?: boolean; children?: React.ReactNode }) {
   const [ready, setReady] = useState(false);
-  const spot = className === "spotimg";
+  const spot = className === "spotimg" || !!small;
   return (
     <div className={`fadeimg shimmer ${className} ${ready ? "ready" : ""}`} style={{ backgroundImage: `url(/locations/${id}.thumb.jpg)`, backgroundPositionY: `${posY}%`, backgroundColor: tint }}>
       <img src={`/locations/${id}${spot ? ".spot" : ""}.jpg`} alt="" draggable={false} style={spot ? undefined : { objectPosition: `center ${posY}%` }}
