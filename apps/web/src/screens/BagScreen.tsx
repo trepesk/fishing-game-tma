@@ -13,12 +13,8 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-<<<<<<< HEAD
-  const [tab, setTab] = useState<Slot | "pass">("rod");
-  const [ask, setAsk] = useState<BuyAsk | null>(null);
-=======
   const [tab, setTab] = useState<GearSlot | "pass">("rod");
->>>>>>> landing-gear
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
   // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
   const [kind, setKind] = useState<RodKind>(rodKind);
