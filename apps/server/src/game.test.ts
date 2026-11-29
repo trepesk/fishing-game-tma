@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, RECIPE_BY_ID, STARTER_LOADOUT, snackPrice, snackRestore, tonusDrain, tonusMax, levelFromXp, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, RECIPE_BY_ID, STARTER_LOADOUT, artifactPrice, snackPrice, snackRestore, tonusDrain, tonusMax, levelFromXp, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -663,5 +663,28 @@ describe("materials, workshop and orders", () => {
     // Доска не меняется после повышения уровня в тот же день
     await pool.query("UPDATE players SET xp = $2 WHERE id = $1", [P, xpForLevel(40)]);
     expect((await api("GET", "/api/me", undefined, tok)).json.orders.map((x: { fishId: string }) => x.fishId)).toEqual(me.orders.map((x: { fishId: string }) => x.fishId));
+  });
+
+  it("artifacts sell to the buyer and a found pass opens the locked spot", async () => {
+    const give = (item: string) => pool.query(
+      "INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, 1) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = 1", [P, item]
+    );
+    const before = (await api("GET", "/api/me", undefined, tok)).json.player.coins as number;
+    expect((await api("POST", "/api/artifact/sell", { itemId: "art_lakeland" }, tok)).json.error).toBe("no_item");
+    await give("art_lakeland");
+    const s = await api("POST", "/api/artifact/sell", { itemId: "art_lakeland" }, tok);
+    expect(s.status).toBe(200);
+    expect(s.json.state.player.coins).toBe(before + artifactPrice("art_lakeland"));
+    expect(s.json.state.inventory.art_lakeland).toBeUndefined();
+    expect((await api("POST", "/api/artifact/sell", { itemId: "ticket_lakeland" }, tok)).json.error).toBe("bad_item");
+
+    await give("ticket_lakeland");
+    const u = await api("POST", "/api/ticket", { itemId: "ticket_lakeland" }, tok);
+    expect(u.status).toBe(200);
+    expect(u.json.state.passes.fish_farm).toBeTruthy();
+    const left = new Date(u.json.state.passes.fish_farm).getTime() - Date.now();
+    expect(left).toBeGreaterThan(3.9 * 3600_000);
+    expect(left).toBeLessThan(4.1 * 3600_000);
+    expect((await api("POST", "/api/ticket", { itemId: "ticket_lakeland" }, tok)).json.error).toBe("no_item");
   });
 });

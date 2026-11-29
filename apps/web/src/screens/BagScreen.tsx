@@ -8,7 +8,7 @@ import { bitesList, chumFish, chumWhere, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
 import { passGroups, SNACKS, snackRestore } from "@bite/shared";
 import { SnackArt, TonusChip, useTonus } from "../components/Tonus";
-import { MATERIALS } from "@bite/shared";
+import { MATERIALS, VALUABLES } from "@bite/shared";
 import { MaterialsTab } from "./Workshop";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
@@ -38,7 +38,7 @@ export function BagScreen(props: ScreenProps) {
         ))}
         <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}>{t("slot_pass")}<i>{passCount}</i></button>
         <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}>{t("slot_food")}<i>{snacks.length}</i></button>
-        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}>{t("slot_mat")}<i>{MATERIALS.filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
+        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}>{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
       </div>
       {tab === "pass" && <BagPasses state={state} t={t} />}
       {tab === "mat" && <MaterialsTab {...props} />}

@@ -1,4 +1,4 @@
-import { FISH_BY_ID, MATERIAL_BY_ID, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, MATERIAL_BY_ID, VALUABLE_BY_ID, type Lang, type MsgKey, type Treasure } from "@bite/shared";
 import { MatIcon } from "./MatIcon";
 import { useEffect, useState } from "react";
 import { FishArt } from "./FishArt";
@@ -6,7 +6,7 @@ import { FishArt } from "./FishArt";
 /** Сколько секунд кнопки продажи и выпуска заблокированы, чтобы не нажать их случайно. */
 const LOCK_S = 3;
 
-export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean; found?: string | null }
+export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean; found?: string | null; treasure?: Treasure | null }
 
 /** Диалог пойманной рыбы: продать сразу, выпустить или закрыть (рыба остаётся в садке). */
 export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }: {
@@ -40,6 +40,7 @@ export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }:
           <span>+{info.xp} {t("xp")}</span>
           {info.tournament && <span>{t(info.tournament.counted ? "tCounted" : "tNotCounted")}</span>}
           {info.found && MATERIAL_BY_ID[info.found] && <span className="catch-found"><MatIcon id={info.found} size={18} />{t("found")}: {MATERIAL_BY_ID[info.found]!.name[lang]}</span>}
+          {info.treasure && <TreasureChip treasure={info.treasure} t={t} lang={lang} />}
         </div>
         {info.released ? (
           <button className="catch-sell wide" onClick={onClose}>{t("catchOk")}</button>
@@ -55,4 +56,13 @@ export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }:
       </div>
     </div>
   );
+}
+
+/** Редкая находка в карточке улова: мешочек открыт сразу, предмет лёг в рюкзак */
+function TreasureChip({ treasure, t, lang }: { treasure: Treasure; t: (k: MsgKey) => string; lang: Lang }) {
+  if (treasure.kind === "coins") return <span className="catch-found treasure"><b className="catch-coin" />{t("coinBag")}: +{treasure.n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>;
+  if (treasure.kind === "pearls") return <span className="catch-found treasure pearl">{t("pearlBag")}: +{treasure.n}</span>;
+  const v = VALUABLE_BY_ID[treasure.id];
+  if (!v) return null;
+  return <span className="catch-found treasure"><MatIcon id={v.id} size={18} />{t("found")}: {v.name[lang]}</span>;
 }

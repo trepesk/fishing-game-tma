@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout, Order, Text, TournamentDraft, TournamentRules } from "@bite/shared";
+import type { FightParams, Lang, Loadout, Order, Text, Treasure, TournamentDraft, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -81,6 +81,8 @@ export const api = {
   release: (catchId: number) => call<R<{ released: number }>>("/release", { catchId }),
   butcher: (catchId: number) => call<R<{ materials: Record<string, number> }>>("/butcher", { catchId }),
   craft: (recipeId: string) => call<R<{ out: string; qty: number }>>("/craft", { recipeId }),
+  sellArtifact: (itemId: string) => call<R<{ coins: number }>>("/artifact/sell", { itemId }),
+  useTicket: (itemId: string) => call<R<{ locationId: string }>>("/ticket", { itemId }),
   deliver: (idx: number, catchIds: number[]) => call<R<{ coins: number; material: string }>>("/order", { idx, catchIds }),
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),
@@ -88,6 +90,6 @@ export const api = {
   createTournament: (draft: TournamentDraft) => call<R<{ id: number }>>("/admin/tournaments", draft),
   hook: (castId: string, retrieve?: number[]) => call<R<{ ok: true; fight: FightParams } | { ok: false; reason: "too_early" | "missed" }>>("/hook", { castId, retrieve }),
   finish: (castId: string, toggles: number[]) =>
-    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; catchId: number; price: number; found: string | null; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" | "reel_broke" | "rod_broke"; lost?: string[] }>>(
+    call<R<{ outcome: "landed"; fishId: string; weightKg: number; xp: number; levelUp: boolean; released: boolean; catchId: number; price: number; found: string | null; treasure: Treasure | null; tournament?: { counted: boolean; score: number } } | { outcome: "line_broke" | "escaped" | "timeout" | "rejected" | "reel_broke" | "rod_broke"; lost?: string[] }>>(
       "/fight/finish", { castId, toggles })
 };

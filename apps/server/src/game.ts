@@ -6,6 +6,7 @@ import {
   activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isStackable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
   SNACK_BY_ID, TONUS, clampTonus, snackPrice, snackRestore, tonusDrain, tonusMax, tonusNow,
   RECIPE_BY_ID, butcherYield, canCraft, ordersFor, rollFind,
+  VALUABLE_BY_ID, TREASURE, artifactPrice, rollTreasure, ticketTarget,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -172,6 +173,42 @@ export async function craft(db: Db, id: number, recipeId: unknown) {
   if (r.coins) await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, r.coins]);
   await addItem(db, id, r.out, r.qty);
   return { out: r.out, qty: r.qty };
+}
+
+/** Снять один предмет из рюкзака; ошибка, если его нет */
+async function takeItem(db: Db, id: number, itemId: string): Promise<void> {
+  const r = await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2 AND qty > 0", [id, itemId]);
+  if (!r.rowCount) throw new GameError("no_item");
+}
+
+/** Продать артефакт скупщику */
+export async function sellArtifact(db: Db, id: number, itemId: unknown) {
+  const price = typeof itemId === "string" ? artifactPrice(itemId) : 0;
+  if (!price) throw new GameError("bad_item");
+  await lockPlayer(db, id);
+  await takeItem(db, id, itemId as string);
+  await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, price]);
+  return { coins: price };
+}
+
+/** Открыть пропуск из находки: закрытое место края (или все, если пропуск там общий) на несколько часов */
+export async function useTicket(db: Db, id: number, itemId: unknown) {
+  const v = typeof itemId === "string" ? VALUABLE_BY_ID[itemId] : undefined;
+  const loc = v?.kind === "ticket" ? ticketTarget(v.regionId) : undefined;
+  if (!loc) throw new GameError("bad_item");
+  await lockPlayer(db, id);
+  await takeItem(db, id, v!.id);
+  const ids = passGroup(loc).map((l) => l.id);
+  await db.query(
+    `WITH base AS (
+       SELECT GREATEST(now(), COALESCE(MAX(expires_at), now())) AS t FROM pearl_passes WHERE player_id = $1 AND location_id = ANY($2::text[])
+     )
+     INSERT INTO pearl_passes (player_id, location_id, expires_at)
+     SELECT $1, l, (SELECT t FROM base) + make_interval(hours => $3) FROM unnest($2::text[]) AS l
+     ON CONFLICT (player_id, location_id) DO UPDATE SET expires_at = EXCLUDED.expires_at`,
+    [id, ids, TREASURE.ticketHours]
+  );
+  return { locationId: loc.id };
 }
 
 /** Прикормка, которая действует у игрока прямо сейчас */
@@ -670,9 +707,15 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   // Находка: иногда вместе с рыбой попадается материал региона. С выданным турниром комплектом не бывает.
   const found = released ? null : rollFind(loc.regionId, fish, randomInt(0, 1_000_000) / 1_000_000, randomInt(0, 1_000_000) / 1_000_000);
   if (found) await addItem(db, id, found, 1);
+  // Редкая находка: мешочек монет или жемчуга, артефакт или пропуск. Тоже не с турнирным комплектом.
+  const treasure = released ? null
+    : rollTreasure(loc.regionId, fish, sellPrice(fish, roll.weightKg, loc.id, 0), randomInt(0, 1_000_000) / 1_000_000, randomInt(0, 1_000_000) / 1_000_000);
+  if (treasure?.kind === "coins") await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, treasure.n]);
+  if (treasure?.kind === "pearls") await db.query("UPDATE players SET pearls = pearls + $2 WHERE id = $1", [id, treasure.n]);
+  if (treasure?.kind === "item") await addItem(db, id, treasure.id, 1);
   return {
     outcome: "landed" as const, fishId: fish.id, weightKg: roll.weightKg, xp,
-    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament, catchId, price, found
+    levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament, catchId, price, found, treasure
   };
 }
 

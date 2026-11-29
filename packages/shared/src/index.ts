@@ -15,3 +15,4 @@ export * from "./balance";
 export * from "./passes";
 export * from "./tonus";
 export * from "./crafting";
+export * from "./treasure";
