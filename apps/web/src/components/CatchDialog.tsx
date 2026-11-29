@@ -1,11 +1,14 @@
 import { FISH_BY_ID, type MsgKey } from "@bite/shared";
 import { useEffect, useState } from "react";
 import { FishArt } from "./FishArt";
+import { Clover, fmtKarma } from "./Karma";
 
 /** Сколько секунд кнопки продажи и выпуска заблокированы, чтобы не нажать их случайно. */
 const LOCK_S = 3;
 
-export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean }
+export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean;
+  /** Сколько кармы даст выпуск */
+  karma?: number }
 
 /** Диалог пойманной рыбы: продать сразу, выпустить или закрыть (рыба остаётся в садке). */
 export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }: {
@@ -44,7 +47,7 @@ export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }:
         ) : (
           <>
             <div className={`catch-acts ${locked ? "locked" : ""}`}>
-              <button className="catch-release" disabled={busy || locked} onClick={onRelease}>{t("catchRelease")}{locked && <em>{left}</em>}</button>
+              <button className="catch-release" disabled={busy || locked} onClick={onRelease}>{t("catchRelease")}{info.karma ? <b className="catch-karma"><Clover size={12} />+{fmtKarma(info.karma)}</b> : null}{locked && <em>{left}</em>}</button>
               <button className="catch-sell" disabled={busy || locked} onClick={onSell}>{t("sell")} <b className="catch-coin">{info.price.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</b>{locked && <em>{left}</em>}</button>
             </div>
             <button className="catch-keep" disabled={busy} onClick={onClose}>{t("catchKeep")}</button>

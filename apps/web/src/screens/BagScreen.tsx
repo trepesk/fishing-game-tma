@@ -8,6 +8,7 @@ import { bitesList, chumFish, chumWhere, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
 import { passGroups, SNACKS, snackRestore } from "@bite/shared";
 import { SnackArt, TonusChip, useTonus } from "../components/Tonus";
+import { KarmaChip, useKarma } from "../components/Karma";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
 export function BagScreen({ state, t, run }: ScreenProps) {
@@ -16,6 +17,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
   const [tab, setTab] = useState<ItemSlot | "pass" | "food">("rod");
   const { tonus, max } = useTonus(state);
+  const { karma, max: karmaMax } = useKarma(state);
   const snacks = SNACKS.filter((x) => (state.inventory[x.id] ?? 0) > 0);
   const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
@@ -40,6 +42,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
       {tab === "food" && (
         <section>
           <div className="row"><span className="grow"><b>{t("tonus")}</b><small>{t("tonusRegen")}</small></span><TonusChip value={tonus} max={max} t={t} /></div>
+          <div className="row"><span className="grow"><b>{t("karma")}</b><small>{t("karmaRegen")}</small></span><KarmaChip value={karma} max={karmaMax} t={t} /></div>
           {snacks.length === 0 && <div className="row"><span className="lock">{t("snacksNone")}</span></div>}
           {snacks.map((x) => (
             <div className="row" key={x.id}>

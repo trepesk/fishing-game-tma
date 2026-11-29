@@ -4,6 +4,7 @@ import {
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
   activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isStackable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  KARMA, clampKarma, karmaForRelease, karmaNow, luckPct,
   SNACK_BY_ID, TONUS, clampTonus, snackPrice, snackRestore, tonusDrain, tonusMax, tonusNow,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
@@ -24,6 +25,7 @@ interface PlayerRow {
   id: number; username: string | null; first_name: string; lang: Lang;
   coins: number; pearls: number; xp: number; loadout: Loadout; location_id: string;
   tonus: number; tonus_at: Date;
+  karma: number; karma_at: Date;
 }
 
 /** Тонус игрока прямо сейчас, с учётом отдыха */
@@ -33,6 +35,15 @@ function currentTonus(p: Pick<PlayerRow, "tonus" | "tonus_at" | "xp">): number {
 
 async function saveTonus(db: Db, id: number, tonus: number, level: number): Promise<void> {
   await db.query("UPDATE players SET tonus = $2, tonus_at = now() WHERE id = $1", [id, clampTonus(tonus, level)]);
+}
+
+/** Карма игрока прямо сейчас, с учётом таяния */
+function currentKarma(p: Pick<PlayerRow, "karma" | "karma_at">): number {
+  return karmaNow(Number(p.karma), Date.now() - new Date(p.karma_at).getTime());
+}
+
+async function saveKarma(db: Db, id: number, karma: number): Promise<void> {
+  await db.query("UPDATE players SET karma = $2, karma_at = now() WHERE id = $1", [id, clampKarma(karma)]);
 }
 
 export async function upsertPlayer(db: Db, u: TgUser): Promise<void> {
@@ -86,7 +97,8 @@ export async function getState(db: Db, id: number) {
       id: p.id, firstName: p.first_name, lang: p.lang, coins: p.coins, pearls: p.pearls,
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
       loadout: p.loadout, locationId: p.location_id,
-      tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level)
+      tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level),
+      karma: Math.round(currentKarma(p) * 10) / 10, karmaMax: KARMA.max
     },
     inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum
   };
@@ -357,13 +369,13 @@ export async function cast(db: Db, id: number, tournamentId?: unknown, power?: u
   let p = await lockPlayer(db, id);
   // Брошенный бой (закрыли игру или забросили заново): рыба ушла с крючком, а суждённая поломка случилась
   const dropped = (await db.query(
-    "SELECT location_id, loadout, seed, tournament_id, cast_power FROM casts WHERE player_id = $1 AND status = 'fighting' FOR UPDATE", [id]
+    "SELECT location_id, loadout, seed, tournament_id, cast_power, luck FROM casts WHERE player_id = $1 AND status = 'fighting' FOR UPDATE", [id]
   )).rows;
   for (const d of dropped) {
     if (await castUsesKit(db, d.tournament_id)) continue;
     const dGear = resolveLoadout(d.loadout as Loadout);
     const dLoc = LOCATION_BY_ID[d.location_id as string]!;
-    const br = fightParams(rollCast(d.seed as number, dLoc, dGear, (d.cast_power as number | null) ?? 1), dLoc, dGear).breakAt;
+    const br = fightParams(rollCast(d.seed as number, dLoc, dGear, (d.cast_power as number | null) ?? 1, ((d.luck as number | null) ?? 0) / 100), dLoc, dGear).breakAt;
     await applyLosses(db, id, p.loadout, dGear, br ? `${br.what}_broke` : "line_broke");
     p = await lockPlayer(db, id);
   }
@@ -409,11 +421,18 @@ export async function cast(db: Db, id: number, tournamentId?: unknown, power?: u
   }
   const seed = randomInt(1, 2 ** 31 - 1);
   const castPower = isRetrieve(gear) ? castPowerClamp(power) : null;
+  // Удача от кармы: действует и сжигается только вне турнира. Запоминаем её в забросе целым процентом.
+  let luck = 0;
+  if (!tour) {
+    const karma = currentKarma(p);
+    luck = luckPct(karma);
+    if (karma > 0) await saveKarma(db, id, karma - KARMA.burnPerCast);
+  }
   const row = (await db.query(
-    "INSERT INTO casts (player_id, location_id, loadout, seed, tournament_id, cast_power) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
-    [id, loc.id, JSON.stringify(loadout), seed, tour?.id ?? null, castPower]
+    "INSERT INTO casts (player_id, location_id, loadout, seed, tournament_id, cast_power, luck) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+    [id, loc.id, JSON.stringify(loadout), seed, tour?.id ?? null, castPower, luck]
   )).rows[0];
-  const roll = rollCast(seed, loc, gear, castPower ?? 1);
+  const roll = rollCast(seed, loc, gear, castPower ?? 1, luck / 100);
   // Клиенту отдаём только время поклёвки; вид и вес остаются на сервере до подсечки
   if (roll.noBite) await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
   return { castId: row.id as string, biteDelayMs: roll.biteDelayMs, noBite: roll.noBite, hookWindowMs: HOOK_WINDOW_MS, baitLeft, castM: roll.castM };
@@ -422,7 +441,7 @@ export async function cast(db: Db, id: number, tournamentId?: unknown, power?: u
 async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (typeof castId !== "string" || !/^[0-9a-f-]{36}$/i.test(castId)) throw new GameError("bad_cast");
   const row = (await db.query(
-    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m, cast_power, vigor,
+    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m, cast_power, vigor, luck,
             EXTRACT(EPOCH FROM (now() - created_at)) * 1000 AS since_cast_ms,
             EXTRACT(EPOCH FROM (now() - hooked_at)) * 1000 AS since_hook_ms
      FROM casts WHERE id = $1 AND player_id = $2 FOR UPDATE`,
@@ -431,7 +450,7 @@ async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (!row || row.status !== status) throw new GameError("bad_cast");
   const loc = LOCATION_BY_ID[row.location_id as string]!;
   const gear = resolveLoadout(row.loadout as Loadout);
-  const roll = rollCast(row.seed as number, loc, gear, (row.cast_power as number | null) ?? 1);
+  const roll = rollCast(row.seed as number, loc, gear, (row.cast_power as number | null) ?? 1, ((row.luck as number | null) ?? 0) / 100);
   return { row, loc, gear, roll };
 }
 
@@ -614,10 +633,19 @@ export async function sell(db: Db, id: number, catchIds: unknown) {
   return { sold: rows.length, coins: total };
 }
 
-/** Выпустить рыбу из садка: монет не даёт, трофей и опыт остаются. */
+/** Выпустить рыбу из садка: монет не даёт, трофей и опыт остаются. Прибавляет карму по редкости и весу. */
 export async function release(db: Db, id: number, catchId: unknown) {
   if (!Number.isSafeInteger(catchId)) throw new GameError("bad_ids");
-  await lockPlayer(db, id);
-  const r = await db.query("UPDATE catches SET sold_at = now(), sold_price = 0 WHERE id = $1 AND player_id = $2 AND sold_at IS NULL", [catchId, id]);
-  return { released: r.rowCount ?? 0 };
+  const p = await lockPlayer(db, id);
+  const r = await db.query(
+    "UPDATE catches SET sold_at = now(), sold_price = 0 WHERE id = $1 AND player_id = $2 AND sold_at IS NULL RETURNING fish_id, weight_kg",
+    [catchId, id]
+  );
+  const before = currentKarma(p);
+  const row = r.rows[0];
+  const fish = row ? FISH_BY_ID[row.fish_id as string] : undefined;
+  const gain = fish ? karmaForRelease(fish, Number(row.weight_kg)) : 0;
+  const karma = clampKarma(before + gain);
+  if (gain > 0) await saveKarma(db, id, karma);
+  return { released: r.rowCount ?? 0, karmaGain: Math.round((karma - before) * 10) / 10, karma: Math.round(karma * 10) / 10 };
 }

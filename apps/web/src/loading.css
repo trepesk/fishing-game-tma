@@ -169,3 +169,4 @@
 @media (prefers-reduced-motion: reduce) { .pic.loading::after, .gearart.loading.sil::after { animation: none; } }
 .pass-art.pic img { height: 100%; width: auto; }
 .pass-art.pic.loading { filter: none; }
+.catch-karma { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(155, 107, 255, .35); color: #ecdcff; font-size: 13px; font-weight: 700; vertical-align: middle; }
