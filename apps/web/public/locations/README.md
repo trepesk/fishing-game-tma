@@ -23,6 +23,7 @@
 | `rapids_canyon.jpg` | Порожистый каньон |
 | `taiga_river.jpg` | Таёжная река |
 | `crater_lake.jpg` | Озеро в кратере |
+| `stone_abbey.jpg` | Каменная обитель |
 | `stone_cape.jpg` | Каменный мыс |
 | `fishing_pier.jpg` | Рыбацкий пирс |
 | `oyster_shoal.jpg` | Устричная отмель |
