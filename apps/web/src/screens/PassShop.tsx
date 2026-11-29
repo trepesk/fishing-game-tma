@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PEARL_PASSES, REGIONS, groupPassPrice, passGroups, type Location, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
+import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 
 /** Сколько осталось: «2 д 5 ч» или «3 ч 20 мин» */
 export function leftText(iso: string | undefined, t: ScreenProps["t"]): string {
@@ -16,8 +17,10 @@ export function leftText(iso: string | undefined, t: ScreenProps["t"]): string {
  */
 export function PassShop({ state, t, run }: ScreenProps) {
   const { lang, level, pearls } = state.player;
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
   return (
     <div className="pass-list">
+      {ask && <ConfirmBuy ask={ask} wallet={pearls} lang={lang} t={t} onClose={() => setAsk(null)} />}
       <p className="tip">{t("passShopNote")}</p>
       {passGroups().map((group) => {
         const first = group[0]!;
@@ -50,7 +53,12 @@ export function PassShop({ state, t, run }: ScreenProps) {
                 {PEARL_PASSES.map((ps) => {
                   const price = groupPassPrice(first.id, level, ps.id);
                   return (
-                    <button key={ps.id} className="mini pearl pass" disabled={pearls < price} onClick={() => run(() => api.buyPass(first.id, ps.id))}>
+                    <button key={ps.id} className="mini pearl pass" disabled={pearls < price} onClick={() => setAsk({
+                      title: "passQ", name: multi ? `${t("passRegion")} · ${region?.name[lang] ?? ""}` : first.name[lang],
+                      art: <img className="pass-art confirm" src={`/gear/pass_${first.id}.png`} alt="" draggable={false} />,
+                      lines: [[t("f_term"), until ? `+ ${t(`pass_${ps.id}` as MsgKey)}` : t(`pass_${ps.id}` as MsgKey)], ...(multi ? [[t("f_spots"), group.map((l) => l.name[lang]).join(", ")] as [string, string]] : [])],
+                      price, currency: "pearls", onOk: () => run(() => api.buyPass(first.id, ps.id))
+                    })}>
                       <b>{until ? `+ ${t(`pass_${ps.id}` as MsgKey)}` : t(`pass_${ps.id}` as MsgKey)}</b><small>{price} {t("pearlUnit")}</small>
                     </button>
                   );
