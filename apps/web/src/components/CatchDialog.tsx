@@ -1,11 +1,12 @@
-import { FISH_BY_ID, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, MATERIAL_BY_ID, type MsgKey } from "@bite/shared";
+import { MatIcon } from "./MatIcon";
 import { useEffect, useState } from "react";
 import { FishArt } from "./FishArt";
 
 /** Сколько секунд кнопки продажи и выпуска заблокированы, чтобы не нажать их случайно. */
 const LOCK_S = 3;
 
-export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean }
+export interface CatchInfo { fishId: string; weightKg: number; xp: number; price: number; badge?: MsgKey; tournament?: { counted: boolean; score: number }; released?: boolean; found?: string | null }
 
 /** Диалог пойманной рыбы: продать сразу, выпустить или закрыть (рыба остаётся в садке). */
 export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }: {
@@ -38,6 +39,7 @@ export function CatchDialog({ info, lang, t, busy, onSell, onRelease, onClose }:
         <div className="catch-chips">
           <span>+{info.xp} {t("xp")}</span>
           {info.tournament && <span>{t(info.tournament.counted ? "tCounted" : "tNotCounted")}</span>}
+          {info.found && MATERIAL_BY_ID[info.found] && <span className="catch-found"><MatIcon id={info.found} size={18} />{t("found")}: {MATERIAL_BY_ID[info.found]!.name[lang]}</span>}
         </div>
         {info.released ? (
           <button className="catch-sell wide" onClick={onClose}>{t("catchOk")}</button>

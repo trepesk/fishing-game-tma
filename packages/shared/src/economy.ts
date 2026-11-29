@@ -25,9 +25,13 @@ export const ECON = {
   /** Множитель за размер: от sizeMin у самой мелкой до sizeMin + sizeSpan у рекордной для вида */
   sizeMin: 0.6,
   sizeSpan: 1.6,
-  /** Скупщик «насыщается»: каждая проданная за день рыба вида дешевле на эту долю. 0 = выключено. */
-  saturationStep: 0,
-  saturationFloor: 0.3,
+  /**
+   * Скупщик «насыщается»: первые saturationFree рыб вида за день идут по полной цене, каждая следующая
+   * дешевле на saturationStep, но не ниже saturationFloor. Фармить один вид невыгодно, разнообразие и заказы выгодны.
+   */
+  saturationFree: 20,
+  saturationStep: 0.03,
+  saturationFloor: 0.4,
   /**
    * Доля заработка между двумя ступенями, которую забирает снасть.
    * Катушка ≈ 1–3 часа игры на своём уровне (60–200 рыб), удилище 2–10 часов.
@@ -224,7 +228,7 @@ function unitsOf(locationId: string) {
 
 /** Цена продажи. Зависит от локации, где рыба поймана: чем выше уровень локации, тем дороже улов. */
 export function sellPrice(fish: Fish, weightKg: number, locationId: string, soldTodaySameSpecies = 0): number {
-  const saturation = Math.max(ECON.saturationFloor, Math.pow(1 - ECON.saturationStep, soldTodaySameSpecies));
+  const saturation = Math.max(ECON.saturationFloor, Math.pow(1 - ECON.saturationStep, Math.max(0, soldTodaySameSpecies - ECON.saturationFree)));
   return Math.max(1, Math.round(unitsOf(locationId).coin * catchValue(fish, weightKg) * saturation));
 }
 

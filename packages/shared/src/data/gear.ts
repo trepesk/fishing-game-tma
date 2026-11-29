@@ -262,8 +262,12 @@ const PEARL_CHUMS: Chum[] = [
   { id: "chum_pearl", slot: "chum", name: { ru: "Жемчужная прикормка", en: "Pearl Groundbait" }, price: 60, premium: true, role: "boost", minLevel: 5, hours: 4, boost: 2, capMul: 1.5, trophy: 1.5 },
   { id: "chum_royal", slot: "chum", name: { ru: "Королевская прикормка", en: "Royal Groundbait" }, price: 150, premium: true, role: "top", minLevel: 30, hours: 4, boost: 3, capMul: 2, trophy: 2 }
 ];
+/** Прикормка мастера: только из мастерской (packages/shared/src/crafting.ts). 2 часа, вся рыба локации, крупнее обычного */
+const CRAFT_CHUMS: Chum[] = [
+  { id: "chum_master", slot: "chum", name: { ru: "Прикормка мастера", en: "Master Groundbait" }, price: 0, premium: false, craftOnly: true, minLevel: 8, hours: 2, boost: 1.8, capMul: 1.4, trophy: 1.6 }
+];
 
-export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS, ...priceGear(LANDING), ...priceGear(CHUMS), ...PEARL_CHUMS];
+export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS, ...priceGear(LANDING), ...priceGear(CHUMS), ...PEARL_CHUMS, ...CRAFT_CHUMS];
 
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 

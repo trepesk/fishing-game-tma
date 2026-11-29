@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, STARTER_LOADOUT, snackPrice, snackRestore, tonusDrain, tonusMax, levelFromXp, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, RECIPE_BY_ID, STARTER_LOADOUT, snackPrice, snackRestore, tonusDrain, tonusMax, levelFromXp, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -593,5 +593,75 @@ describe("tonus", () => {
     const p = (await me()).player;
     expect(p.tonusMax).toBe(cap);
     expect(Math.round(p.tonus)).toBe(Math.round(20 + cap * 0.2));
+  });
+});
+
+describe("materials, workshop and orders", () => {
+  const P = UID + 88;
+  let tok = "";
+  /** Кладём рыбу в садок напрямую, минуя бой */
+  async function putFish(fishId: string, kg: number): Promise<number> {
+    const c = (await pool.query(
+      "INSERT INTO casts (player_id, location_id, loadout, seed, status) VALUES ($1, 'reed_pond', $2, 1, 'landed') RETURNING id",
+      [P, JSON.stringify(STARTER_LOADOUT)]
+    )).rows[0].id;
+    return Number((await pool.query(
+      "INSERT INTO catches (player_id, cast_id, fish_id, weight_kg, location_id) VALUES ($1, $2, $3, $4, 'reed_pond') RETURNING id",
+      [P, c, fishId, kg]
+    )).rows[0].id);
+  }
+  beforeAll(async () => {
+    tok = (await api("POST", "/api/auth", { devUserId: P, devLang: "ru" }, "")).json.token as string;
+    await pool.query("UPDATE players SET coins = 100000, xp = $2 WHERE id = $1", [P, xpForLevel(10)]);
+  });
+
+  it("butchering a fish gives materials and no coins", async () => {
+    const id = await putFish("crucian", 0.8);
+    const r = await api("POST", "/api/butcher", { catchId: id }, tok);
+    expect(r.status).toBe(200);
+    expect(r.json.result.materials.mat_scale).toBeGreaterThan(0);
+    expect(r.json.state.inventory.mat_scale).toBe(r.json.result.materials.mat_scale);
+    expect(r.json.state.keepnet).toHaveLength(0);
+    expect(r.json.state.player.coins).toBe(100000);
+    // Второй раз ту же рыбу не разделать
+    expect((await api("POST", "/api/butcher", { catchId: id }, tok)).status).toBe(400);
+  });
+
+  it("the workshop spends materials and coins and gives the item; master groundbait is not sold", async () => {
+    const r = RECIPE_BY_ID.r_chum_lakeland!;
+    expect((await api("POST", "/api/craft", { recipeId: r.id }, tok)).json.error).toBe("not_enough_materials");
+    for (const [mat, n] of Object.entries(r.needs)) {
+      await pool.query("INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, $3) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = $3", [P, mat, n]);
+    }
+    const c = await api("POST", "/api/craft", { recipeId: r.id }, tok);
+    expect(c.status).toBe(200);
+    expect(c.json.state.inventory.chum_lakeland).toBe(1);
+    expect(c.json.state.player.coins).toBe(100000 - r.coins);
+    for (const mat of Object.keys(r.needs)) expect(c.json.state.inventory[mat] ?? 0).toBe(0);
+    expect((await api("POST", "/api/shop/buy", { gearId: "chum_master" }, tok)).json.error).toBe("bad_gear");
+    expect((await api("POST", "/api/craft", { recipeId: "nope" }, tok)).json.error).toBe("bad_recipe");
+  });
+
+  it("orders: a daily board, matching fish are delivered once for coins and a material", async () => {
+    const me = (await api("GET", "/api/me", undefined, tok)).json;
+    expect(me.orders).toHaveLength(3);
+    const o = me.orders[0];
+    expect(o.done).toBe(false);
+    // Лёгкая рыба не подходит
+    const light = await putFish(o.fishId, Math.max(0.01, o.minKg / 2));
+    const extra = o.qty > 1 ? await Promise.all(Array.from({ length: o.qty - 1 }, () => putFish(o.fishId, o.minKg + 0.1))) : [];
+    expect((await api("POST", "/api/order", { idx: o.idx, catchIds: [light, ...extra] }, tok)).json.error).toBe("order_fish");
+    const good = await putFish(o.fishId, o.minKg + 0.1);
+    const coins = me.player.coins;
+    const d = await api("POST", "/api/order", { idx: o.idx, catchIds: [good, ...extra] }, tok);
+    expect(d.status).toBe(200);
+    expect(d.json.state.player.coins).toBe(coins + o.coins);
+    expect(d.json.state.inventory[o.material]).toBeGreaterThan(0);
+    expect(d.json.state.orders[0].done).toBe(true);
+    expect(d.json.state.keepnet.map((c: { id: number }) => c.id)).toEqual([light]);
+    expect((await api("POST", "/api/order", { idx: o.idx, catchIds: [light] }, tok)).json.error).toBe("order_done");
+    // Доска не меняется после повышения уровня в тот же день
+    await pool.query("UPDATE players SET xp = $2 WHERE id = $1", [P, xpForLevel(40)]);
+    expect((await api("GET", "/api/me", undefined, tok)).json.orders.map((x: { fishId: string }) => x.fishId)).toEqual(me.orders.map((x: { fishId: string }) => x.fishId));
   });
 });
