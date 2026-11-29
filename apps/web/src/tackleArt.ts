@@ -70,9 +70,10 @@ function jPath(L: number, r: number, point: number, kind: "single" | "carp" | "o
     p.moveTo(0, 0); p.lineTo(0, L);
   }
   if (kind === "circle") {
-    // почти замкнутый круг, жало смотрит на цевьё
+    // круглый изгиб, жало поднимается и резко загибается к цевью, между ними широкий зазор
     p.arc(-r, L, r, 0, Math.PI, false);
-    p.bezierCurveTo(-r * 2, L - r * 1.4, -r * 1.6, L - r * 1.9, -r * 0.5, L - r * 1.75);
+    p.lineTo(-r * 2, L - r * 0.45);
+    p.quadraticCurveTo(-r * 2, L - r * 1.15, -r * 1.3, L - r * 1.15);
   } else {
     p.arc(-r, L, r, 0, Math.PI, false);
     p.lineTo(-r * 2 + (kind === "carp" ? r * 0.35 : 0), L - point);
@@ -89,9 +90,15 @@ function barb(ctx: Ctx, x: number, y: number, dir: number, color: string, s: num
 /** Одинарный крючок на холсте: (x,y) ушко, s масштаб, rot поворот */
 function drawJ(ctx: Ctx, x: number, y: number, s: number, rot: number, metal: string, kind: "single" | "carp" | "offset" | "circle" = "single", eye: "ring" | "spade" = "ring", wire = 2.6) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
-  const L = 42, r = 12, point = kind === "carp" ? 20 : 24;
+  const L = kind === "circle" ? 40 : 42, r = kind === "circle" ? 15 : 12, point = kind === "carp" ? 20 : 24;
   const path = jPath(L, r, point, kind);
   metalStroke(ctx, path, metal, wire);
+  if (kind === "circle") {
+    // жало смотрит на цевьё, бородка назад
+    const tx = -r * 1.3, ty = L - r * 1.15;
+    ctx.fillStyle = metal; ctx.beginPath(); ctx.moveTo(tx - 1, ty - wire * 0.5); ctx.lineTo(tx + 4, ty); ctx.lineTo(tx - 1, ty + wire * 0.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = tone(metal, -0.2); ctx.beginPath(); ctx.moveTo(tx + 1, ty + 0.6); ctx.lineTo(tx - 4.5, ty + 4.2); ctx.lineTo(tx - 2.4, ty + 0.6); ctx.closePath(); ctx.fill();
+  }
   if (kind !== "circle") barb(ctx, -r * 2 + (kind === "carp" ? r * 0.35 : 0) + 0.2, L - point + 1, 1, tone(metal, -0.2), 1);
   // ушко
   if (eye === "ring") {
@@ -281,10 +288,11 @@ function drawHook(ctx: Ctx, h: HookLook) {
   const t = h.tier ?? 1, metal = h.metal;
   const multi = h.type === "treble" || h.type === "double";
   // масштаб: крупные номера рисуются крупнее, но и мелкие хорошо видны
-  const s = 1.3 + h.size * 1.2;
+  const s = Math.min(2.5, 1.3 + h.size * 1.1);
   if (h.gem) glowHalo(ctx, 100, 100, 92, h.gem);
   // ушко в (ex, ey), фигура по центру холста
-  const ex = multi ? 100 : 100 + 12 * s, ey = multi ? 100 - 19 * s * 1.3 : 100 - 30 * s;
+  const circle = h.type === "circle";
+  const ex = multi ? 100 : 100 + (circle ? 15 : 12) * s, ey = multi ? 100 - 19 * s * 1.3 : 104 - (circle ? 27 : 27) * s;
   leader(ctx, 198, 6, ex, ey - 5 * s);
   if (h.type === "treble") drawTreble(ctx, ex, ey, s * 1.3, metal, t >= 3 ? (h.gem ?? "#c8322f") : undefined);
   else if (h.type === "double") {
@@ -306,8 +314,8 @@ function drawHook(ctx: Ctx, h: HookLook) {
   }
   // блик на жале у дорогих: химическая заточка
   if (t >= 3) {
-    const px = multi ? ex - 16 * s * 1.3 : h.type === "circle" ? ex - 6 * s : h.type === "carp" ? ex - 19.8 * s : ex - 24 * s;
-    const py = multi ? ey + 12 * s * 1.3 : h.type === "circle" ? ey + 21 * s : h.type === "carp" ? ey + 22 * s : ey + 18 * s;
+    const px = multi ? ex - 16 * s * 1.3 : h.type === "circle" ? ex - 16 * s : h.type === "carp" ? ex - 19.8 * s : ex - 24 * s;
+    const py = multi ? ey + 12 * s * 1.3 : h.type === "circle" ? ey + 23 * s : h.type === "carp" ? ey + 22 * s : ey + 18 * s;
     const g = ctx.createRadialGradient(px, py, 0, px, py, 7); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(px - 7, py - 7, 14, 14);
   }
