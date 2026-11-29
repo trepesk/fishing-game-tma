@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, type FightParams
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -323,7 +323,7 @@ describe("boats and repair", () => {
   it("only coin rods are repaired, for half the price", () => {
     const rod = GEAR_BY_ID.rod_master!;
     expect(isRepairable(rod)).toBe(true);
-    expect(repairPrice(rod)).toBe(rod.price / 2);
+    expect(repairPrice(rod)).toBe(roundPrice(rod.price * ECON.repairShare));
     expect(isRepairable(GEAR_BY_ID.reel_spin!)).toBe(false);
     expect(isRepairable(GEAR_BY_ID.rod_hazel!)).toBe(false);
     expect(isRepairable(GEAR_BY_ID.rod_heron!)).toBe(false);
