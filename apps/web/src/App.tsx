@@ -38,6 +38,8 @@ export function App() {
   const [busy, setBusy] = useState(false); // идёт заброс или бой: вкладки заблокированы
   const [error, setError] = useState<string | null>(null);
   const [tour, setTour] = useState<ActiveTournament | null>(null);
+  /** С какой вкладки открыть магазин: из шкалы тонуса сразу на еду */
+  const [shopTab, setShopTab] = useState<"food" | undefined>(undefined);
 
   // Экран запуска: вход (до 40%), затем фон текущей локации (до 100%), чтобы рыбалка открылась сразу с картинкой
   const [boot, setBoot] = useState<{ progress: number; step: MsgKey; done: boolean }>({ progress: 3, step: "loadConnect", done: false });
@@ -88,7 +90,7 @@ export function App() {
 
   const props: ScreenProps = { state, setState, t, run };
   const p = state.player;
-  const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired", chum_useless: "err_chum_useless" };
+  const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired", chum_useless: "err_chum_useless", tonus_full: "tonusIsFull", no_tonus: "noTonus" };
 
   return (
     <div className="app" data-tab={tab}>
@@ -105,10 +107,10 @@ export function App() {
       </header>
 
       <main className="screen">
-        {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} />}
+        {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} toShop={() => { setShopTab("food"); setTab("shop"); }} />}
         {tab === "keepnet" && <KeepnetScreen {...props} />}
         {tab === "bag" && <BagScreen {...props} />}
-        {tab === "shop" && <ShopScreen {...props} />}
+        {tab === "shop" && <ShopScreen {...props} startTab={shopTab} />}
         {tab === "cup" && <TournamentsScreen {...props} onFish={(t) => { setTour(t); setTab("fish"); }} />}
         {tab === "profile" && <ProfileScreen {...props} />}
       </main>
@@ -117,7 +119,7 @@ export function App() {
 
       <nav className="tabs">
         {TABS.map((x) => (
-          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} aria-label={t(x.label)} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
+          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} aria-label={t(x.label)} disabled={busy && x.id !== "fish"} onClick={() => { setShopTab(undefined); setTab(x.id); }}>
             <span className="ico"><Icon name={x.id} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
             <span className="lbl">{t(x.label)}</span>
           </button>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, ITEM_SLOTS, LOCATIONS, REGIONS, isStackable, isConsumable, packSize, repairPrice, type Gear, type Lang, type Chum, type ItemSlot, type Landing, type LineType, type MsgKey, type RodKind } from "@bite/shared";
 import { api, type Trophy } from "../api";
 import type { ScreenProps } from "../App";
@@ -6,6 +6,7 @@ import { GearArt } from "../components/GearArt";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
+import { FoodShop } from "../components/Tonus";
 
 type T = (k: MsgKey) => string;
 
@@ -77,12 +78,12 @@ function facts(g: Gear, t: T): [string, string][] {
 }
 
 /** Магазин-витрина: сверху крупно выбранная снасть с кнопкой, ниже вся линейка. Покупка всегда с подтверждением. */
-export function ShopScreen(props: ScreenProps) {
+export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
   const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [tab, setTab] = useState<ItemSlot | "boat" | "pass">("rod");
-  const slot: ItemSlot = tab === "boat" || tab === "pass" ? "rod" : tab;
+  const [tab, setTab] = useState<ItemSlot | "boat" | "pass" | "food">(props.startTab ?? "rod");
+  const slot: ItemSlot = tab === "boat" || tab === "pass" || tab === "food" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const inHandsLine = GEAR_BY_ID[loadout.line];
@@ -90,6 +91,9 @@ export function ShopScreen(props: ScreenProps) {
   const [selId, setSelId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Gear | null>(null);
   const [ask, setAsk] = useState<BuyAsk | null>(null);
+  // Открыли сразу на дальней вкладке (еда из шкалы тонуса): прокручиваем полоску вкладок к ней
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { tabsRef.current?.querySelector<HTMLElement>("button.on")?.scrollIntoView({ inline: "nearest", block: "nearest" }); }, []);
 
   const grouped = slot === "rod" || slot === "reel" || slot === "bait";
   // Жемчужная леска одна на все семейства: она на полке в каждой вкладке
@@ -140,10 +144,10 @@ export function ShopScreen(props: ScreenProps) {
 
   return (
     <div className="shop">
-      <div className="shop-tabs five six">
-        {([...ITEM_SLOTS, "boat", "pass"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+      <div className="shop-tabs five six" ref={tabsRef}>
+        {([...ITEM_SLOTS, "boat", "pass", "food"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
-      {tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : <>
+      {tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
       {grouped && (
         <div className="shop-tabs sub">
           {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
@@ -17,6 +17,7 @@ import { haptic } from "../telegram";
 import { useLocationBg } from "../loader";
 import { LocationLoading } from "../components/Loading";
 import { GearDock } from "../components/GearDock";
+import { SnackSheet, TonusChip, useTonus } from "../components/Tonus";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
 interface Result { badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
@@ -26,15 +27,20 @@ interface Props extends ScreenProps {
   /** Турнир, в зачёт которого идёт ловля; null для обычной рыбалки */
   tour: ActiveTournament | null;
   setTour: (t: ActiveTournament | null) => void;
+  /** Открыть магазин на вкладке еды */
+  toShop: () => void;
 }
 
-export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) {
+export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }: Props) {
   const lang = state.player.lang;
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<Result | null>(null);
   const [acting, setActing] = useState(false);
   const [hud, setHud] = useState({ tension: 0, distance: 0 });
   const [pickLoc, setPickLoc] = useState(false);
+  const [snacks, setSnacks] = useState(false);
+  const { tonus, max: tonusMax } = useTonus(state);
+  const noTonus = tonus < TONUS.minToCast;
   /** Игрок уже зажимал экран в этом забросе: подсказку про экран больше не показываем */
   const [touched, setTouched] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -346,6 +352,12 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         </button>
       )}
 
+      {/* Тонус виден, только пока удочка на берегу: нажатие открывает перекус */}
+      {!pickLoc && chargePower == null && idle && (
+        <div className={`tonus-slot ${tour ? "tour" : ""}`}><TonusChip value={tonus} max={tonusMax} t={t} onClick={() => setSnacks(true)} /></div>
+      )}
+      {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
+
       {pickLoc && idle && !tour && (
         <WorldMap state={state} lang={lang} t={t} onClose={() => setPickLoc(false)}
           onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
@@ -387,7 +399,10 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       <div className="overlay">
         {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
         {!idle ? (
-          fighting && !touched ? <p className="hint">{t("pressToReel")}</p> : null
+          fighting && !touched ? <p className="hint">{t("pressToReel")}</p>
+          : fighting && fight.current?.f.p.vigor !== undefined && fight.current.f.p.vigor < 0.2
+            ? <p className="hint tn-hint low">{t("tonusFightLow")}</p>
+          : null
         ) : result ? (
           result.key === "landed" ? (result.note ? <p className="hint">{t(result.note)}{result.coins ? ` · +${result.coins}` : ""}</p> : null) :
           <div className="result">
@@ -402,6 +417,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
         {idle && (bgLoading
           ? <button className="big" disabled>{t("loadingShort")}</button>
+          : noTonus && baitLeft > 0 && !problem
+            // Нет сил: вместо заброса кнопка ведёт к перекусу
+            ? <button className="big" onClick={() => setSnacks(true)}>{t("noTonusBtn")}</button>
           : lureMode
             // Приманка: зажали — метка силы бежит по шкале сверху, отпустили — заброс на эту дальность
             ? <button className={`big ${chargePower != null ? "charging" : ""}`} disabled={baitLeft <= 0 || Boolean(problem)}

@@ -2,6 +2,7 @@ import { FISH_BY_ID } from "./data/fish";
 import { GEAR_BY_ID } from "./data/gear";
 import { breakChance, isBreakable } from "./economy";
 import { rng, pickWeighted } from "./rng";
+import { vigorEffect } from "./tonus";
 import { SLOTS, type Bait, type Chum, type Hook, type Landing, type Line, type Loadout, type Water, type Location, type Reel, type Rod, type Slot } from "./types";
 
 /**
@@ -280,6 +281,8 @@ export interface FightParams {
   breakAt?: { what: "reel" | "rod"; ms: number };
   /** С какой дистанции рыбу подхватывает подсак, багор или гарпун. Без подхвата 0: тянуть до берега. */
   landAt?: number;
+  /** Тонус рыбака на момент подсечки, 0..1. Без него бой нейтральный (турниры, расчёт баланса). */
+  vigor?: number;
 }
 
 /** Ближе к берегу бой не начинается: иначе с подхватом рыбу можно было бы забирать почти без вываживания */
@@ -344,7 +347,7 @@ export function gearRisk(loc: Location, gear: ResolvedGear): GearRisk {
 
 /** startM: при проводке бой начинается с того расстояния, где клюнуло. Спиннинговая и морская катушки
  *  на вываживании выбирают леску быстрее, иначе рыбу со ста метров не вытащить. */
-export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear, startM?: number): FightParams {
+export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear, startM?: number, vigor?: number): FightParams {
   const fish = FISH_BY_ID[roll.fishId]!;
   const retr = isRetrieve(gear);
   const startDistance = Math.max(MIN_FIGHT_M, retr ? Math.round((startM ?? roll.castM ?? loc.castDistance) * 10) / 10 : loc.castDistance);
@@ -359,7 +362,8 @@ export function fightParams(roll: CastRoll, loc: Location, gear: ResolvedGear, s
     // Крючок не по размеру разгибается раньше, чем рвётся леска
     breakKg: Math.min(gear.line.breakKg, gear.hook.maxKg * 1.5),
     rodMaxKg: gear.rod.maxKg,
-    breakAt: rollBreak(roll, gear)
+    breakAt: rollBreak(roll, gear),
+    ...(vigor === undefined ? {} : { vigor })
   };
 }
 
@@ -425,14 +429,16 @@ export class Fight {
     const load = Math.min(1.4, p.weightKg / p.rodMaxKg);
     const over = p.weightKg > p.breakKg ? Math.min(2, p.weightKg / p.breakKg) : 1;
     const f = load * (0.5 + p.power) * over * (1 - 0.35 * p.drag);
+    // Тонус: бодрый рыбак подматывает быстрее и легче держит рыбу, уставший медленнее, и рыба давит сильнее
+    const vg = vigorEffect(p.vigor);
 
     if (pressed) {
-      s.tension += (FIGHT.riseBase + FIGHT.rise * f * (1 + surge)) * dt;
-      s.distance -= p.reelSpeed * dt * (s.surging ? 0.35 : 1) * (1 - 0.2 * Math.min(1, load));
+      s.tension += (FIGHT.riseBase + FIGHT.rise * f * vg.pull * (1 + surge)) * dt;
+      s.distance -= p.reelSpeed * vg.reel * dt * (s.surging ? 0.35 : 1) * (1 - 0.2 * Math.min(1, load));
     } else {
       // Отпустил: леска сходит с фрикциона и натяжение падает, но на рывке сильная рыба тянет и так
       s.tension -= (FIGHT.fallBase + FIGHT.fall * f - FIGHT.surgePull * f * surge) * dt;
-      s.distance += f * 0.3 * (1 + surge) * dt;
+      s.distance += f * 0.3 * vg.pull * (1 + surge) * dt;
     }
     s.tension = Math.min(1, Math.max(0, s.tension));
     s.t += TICK_MS;
