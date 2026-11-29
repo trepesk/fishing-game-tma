@@ -513,3 +513,8 @@ section > .row:first-of-type { border-top: 0; }
 .top .build-btn { position: relative; margin-left: 0; }
 .top .build-btn .dot { position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: #4cd08a; box-shadow: 0 0 0 2px rgba(0,0,0,.2); }
 .mini.wide { display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+/* Кнопка заданий в колонке слева под турнирами */
+.tchip.quest-chip .tchip-ico { position: relative; color: #8fd3ff; }
+.tchip.quest-chip.ready { border-color: rgba(76, 208, 138, .7); }
+.tchip.quest-chip .badge { position: absolute; top: -5px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e5484d; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.tchip .q-readytxt { color: var(--ok); font-weight: 700; }
