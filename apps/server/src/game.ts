@@ -12,6 +12,7 @@ import {
 } from "@bite/shared";
 import type { Db } from "./db";
 import type { TgUser } from "./auth";
+import { bumpQuests, questsState } from "./quests";
 
 export class GameError extends Error {
   constructor(public code: string, public status = 400) { super(code); }
@@ -94,6 +95,7 @@ export async function getState(db: Db, id: number) {
   const rented = await rentedBoats(db, id);
   const chum = await activeChum(db, id);
   const level = levelFromXp(p.xp);
+  const quests = await questsState(db, id, level, p.location_id, trophies);
   const orders = await ordersOf(db, id, level);
   return {
     player: {
@@ -103,7 +105,7 @@ export async function getState(db: Db, id: number) {
       tonus: Math.round(currentTonus(p) * 10) / 10, tonusMax: tonusMax(level),
       karma: Math.round(currentKarma(p) * 10) / 10, karmaMax: KARMA.max
     },
-    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders
+    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented, chum, orders, quests
   };
 }
 
@@ -154,13 +156,14 @@ export async function deliverOrder(db: Db, id: number, idx: unknown, catchIds: u
   await db.query("INSERT INTO order_claims (player_id, day, idx, coins) VALUES ($1, CURRENT_DATE, $2, $3)", [id, idx, order.coins]);
   await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, order.coins]);
   await addItem(db, id, order.material, 1);
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "order" }]);
   return { coins: order.coins, material: order.material };
 }
 
 /** Разделать рыбу из садка на материалы вместо продажи */
 export async function butcher(db: Db, id: number, catchId: unknown) {
   if (!Number.isSafeInteger(catchId)) throw new GameError("bad_ids");
-  await lockPlayer(db, id);
+  const p = await lockPlayer(db, id);
   const r = (await db.query(
     "UPDATE catches SET sold_at = now(), sold_price = 0, fate = 'butchered' WHERE id = $1 AND player_id = $2 AND sold_at IS NULL RETURNING fish_id, weight_kg",
     [catchId, id]
@@ -168,6 +171,7 @@ export async function butcher(db: Db, id: number, catchId: unknown) {
   if (!r) throw new GameError("bad_ids");
   const got = butcherYield(FISH_BY_ID[r.fish_id as string]!, Number(r.weight_kg));
   for (const [mat, n] of Object.entries(got)) await addItem(db, id, mat, n);
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "butcher" }]);
   return { materials: got };
 }
 
@@ -184,6 +188,7 @@ export async function craft(db: Db, id: number, recipeId: unknown) {
   }
   if (r.coins) await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, r.coins]);
   await addItem(db, id, r.out, r.qty);
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "craft" }]);
   return { out: r.out, qty: r.qty };
 }
 
@@ -247,10 +252,11 @@ export async function useChum(db: Db, id: number, gearId: unknown): Promise<void
      ON CONFLICT (player_id) DO UPDATE SET gear_id = EXCLUDED.gear_id, location_id = EXCLUDED.location_id, expires_at = EXCLUDED.expires_at`,
     [id, g.id, loc.id, g.hours]
   );
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "chum", locationId: loc.id }]);
 }
 
 /** Трофеи: по каждому пойманному виду рекордный вес, где он взят, сколько поймано, на какие наживки и в каких местах рыба уже попадалась */
-async function trophiesOf(db: Db, id: number): Promise<Record<string, { kg: number; locationId: string; count: number; baits: string[]; locations: string[] }>> {
+export async function trophiesOf(db: Db, id: number): Promise<Record<string, { kg: number; locationId: string; count: number; baits: string[]; locations: string[] }>> {
   const res = await db.query(
     `SELECT c.fish_id, max(c.weight_kg)::float8 AS kg, count(*)::int AS n,
             (array_agg(c.location_id ORDER BY c.weight_kg DESC))[1] AS best_loc,
@@ -350,6 +356,7 @@ export async function setLocation(db: Db, id: number, locationId: unknown, passI
     }
   }
   await db.query("UPDATE players SET location_id = $2 WHERE id = $1", [id, loc.id]);
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "visit", locationId: loc.id }]);
 }
 
 export async function equip(db: Db, id: number, gearId: unknown): Promise<void> {
@@ -410,6 +417,7 @@ export async function repair(db: Db, id: number, gearId: unknown): Promise<void>
   if (p.coins < price) throw new GameError("not_enough_coins");
   await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, price]);
   await db.query("UPDATE inventory SET qty = 1, broken = false WHERE player_id = $1 AND gear_id = $2", [id, g.id]);
+  await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "repair" }]);
 }
 
 /** Еда и напитки: цена от уровня игрока, ложатся в рюкзак, съесть можно в любой момент */
@@ -438,6 +446,7 @@ export async function eat(db: Db, id: number, snackId: unknown): Promise<{ tonus
   if (!r.rowCount) throw new GameError("not_owned");
   const tonus = clampTonus(now + snackRestore(s, level), level);
   await saveTonus(db, id, tonus, level);
+  await bumpQuests(db, id, level, [{ type: "eat" }]);
   return { tonus };
 }
 
@@ -732,6 +741,10 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   if (treasure?.kind === "coins") await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, treasure.n]);
   if (treasure?.kind === "pearls") await db.query("UPDATE players SET pearls = pearls + $2 WHERE id = $1", [id, treasure.n]);
   if (treasure?.kind === "item") await addItem(db, id, treasure.id, 1);
+  // Задания считают обычную ловлю: турнирный улов идёт в зачёт турнира
+  if (row.tournament_id == null) {
+    await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "catch", fishId: fish.id, locationId: loc.id, kg: roll.weightKg, tackle: gear.rod.kind }]);
+  }
   return {
     outcome: "landed" as const, fishId: fish.id, weightKg: roll.weightKg, xp,
     levelUp: levelFromXp(p.xp + xp) > levelFromXp(p.xp), released, tournament, catchId, price, found, treasure
@@ -739,7 +752,7 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
 }
 
 export async function sell(db: Db, id: number, catchIds: unknown) {
-  await lockPlayer(db, id);
+  const p = await lockPlayer(db, id);
   const all = catchIds === "all";
   if (!all && !(Array.isArray(catchIds) && catchIds.length <= 500 && catchIds.every((x) => Number.isSafeInteger(x)))) throw new GameError("bad_ids");
   const rows = (await db.query(
@@ -750,15 +763,18 @@ export async function sell(db: Db, id: number, catchIds: unknown) {
   )).rows;
   const sold = await soldTodayBySpecies(db, id);
   let total = 0;
+  const byLoc: Record<string, number> = {};
   for (const r of rows) {
     const fish = FISH_BY_ID[r.fish_id as string]!;
     const n = sold[fish.id] ?? 0;
     const price = sellPrice(fish, r.weight_kg as number, r.location_id as string, n);
     sold[fish.id] = n + 1;
     total += price;
+    byLoc[r.location_id as string] = (byLoc[r.location_id as string] ?? 0) + price;
     await db.query("UPDATE catches SET sold_at = now(), sold_price = $2 WHERE id = $1", [r.id, price]);
   }
   await db.query("UPDATE players SET coins = coins + $2 WHERE id = $1", [id, total]);
+  await bumpQuests(db, id, levelFromXp(p.xp), Object.entries(byLoc).map(([locationId, coins]) => ({ type: "sell" as const, coins, locationId })));
   return { sold: rows.length, coins: total };
 }
 
@@ -775,6 +791,7 @@ export async function release(db: Db, id: number, catchId: unknown) {
   const fish = row ? FISH_BY_ID[row.fish_id as string] : undefined;
   const gain = fish ? karmaForRelease(fish, Number(row.weight_kg)) : 0;
   const karma = clampKarma(before + gain);
+  if (r.rowCount) await bumpQuests(db, id, levelFromXp(p.xp), [{ type: "release" }]);
   if (gain > 0) await saveKarma(db, id, karma);
   return { released: r.rowCount ?? 0, karmaGain: Math.round((karma - before) * 10) / 10, karma: Math.round(karma * 10) / 10 };
 }
