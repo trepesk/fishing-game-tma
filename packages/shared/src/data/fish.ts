@@ -31,6 +31,18 @@ export const FISH: Fish[] = [
   { id: "snakehead", name: { ru: "Змееголов", en: "Snakehead" }, minKg: 1, maxKg: 10, power: 0.85, rarity: 4 },
   { id: "sterlet", name: { ru: "Стерлядь", en: "Sterlet" }, minKg: 0.5, maxKg: 6, power: 0.55, rarity: 5 },
   { id: "sturgeon", name: { ru: "Осётр", en: "Sturgeon" }, minKg: 5, maxKg: 60, power: 0.9, rarity: 5 },
+  // Горный край
+  { id: "minnow", name: { ru: "Гольян", en: "Minnow" }, minKg: 0.01, maxKg: 0.1, power: 0.15, rarity: 1 },
+  { id: "trout", name: { ru: "Ручьевая форель", en: "Brook trout" }, minKg: 0.2, maxKg: 3, power: 0.6, rarity: 2 },
+  { id: "grayling", name: { ru: "Хариус", en: "Grayling" }, minKg: 0.2, maxKg: 2, power: 0.5, rarity: 2 },
+  { id: "whitefish", name: { ru: "Сиг", en: "Whitefish" }, minKg: 0.3, maxKg: 4, power: 0.45, rarity: 2 },
+  { id: "rainbow_trout", name: { ru: "Радужная форель", en: "Rainbow trout" }, minKg: 0.5, maxKg: 6, power: 0.65, rarity: 3 },
+  { id: "char", name: { ru: "Голец", en: "Arctic char" }, minKg: 0.5, maxKg: 8, power: 0.6, rarity: 3 },
+  { id: "lenok", name: { ru: "Ленок", en: "Lenok" }, minKg: 0.5, maxKg: 6, power: 0.65, rarity: 3 },
+  { id: "brown_trout", name: { ru: "Кумжа", en: "Sea trout" }, minKg: 1, maxKg: 12, power: 0.75, rarity: 4 },
+  { id: "lake_trout", name: { ru: "Озёрная форель", en: "Lake trout" }, minKg: 1, maxKg: 15, power: 0.7, rarity: 4 },
+  { id: "nelma", name: { ru: "Нельма", en: "Nelma" }, minKg: 2, maxKg: 20, power: 0.7, rarity: 4 },
+  { id: "taimen", name: { ru: "Таймень", en: "Taimen" }, minKg: 3, maxKg: 35, power: 0.9, rarity: 5 },
   // Морская рыба
   { id: "horse_mackerel", name: { ru: "Ставрида", en: "Horse mackerel" }, minKg: 0.1, maxKg: 1, power: 0.35, rarity: 1 },
   { id: "mullet", name: { ru: "Кефаль", en: "Mullet" }, minKg: 0.3, maxKg: 4, power: 0.45, rarity: 1 },

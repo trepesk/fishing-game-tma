@@ -16,6 +16,11 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   fairway: { coin: 15.2, xp: 19.2 },
   drowned_forest: { coin: 14.2, xp: 15.8 },
   reed_delta: { coin: 16.4, xp: 15.1 },
+  mountain_stream: { coin: 10.1, xp: 13.9 },
+  glacier_lake: { coin: 15.8, xp: 18.3 },
+  rapids_canyon: { coin: 17.9, xp: 17.3 },
+  taiga_river: { coin: 24.8, xp: 19.8 },
+  crater_lake: { coin: 32.4, xp: 17.5 },
   stone_cape: { coin: 34.7, xp: 30.5 },
   open_sea: { coin: 153, xp: 29.1 }
 };

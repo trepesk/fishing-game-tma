@@ -331,6 +331,124 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "mountain_stream",
+    name: { ru: "Горная речка", en: "Mountain Stream" },
+    description: {
+      ru: "Быстрая прозрачная вода между валунами. Форель стоит за камнями, хариус на перекатах.",
+      en: "Fast clear water among boulders. Trout hold behind the stones, grayling on the riffles."
+    },
+    minLevel: 28,
+    econLevel: 28,
+    reserve: false,
+    castDistance: 18,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "highlands", mapX: 0.5, mapY: 0.86,
+    spawns: [
+      { fishId: "trout", weight: 28 },
+      { fishId: "grayling", weight: 26 },
+      { fishId: "minnow", weight: 20 },
+      { fishId: "rainbow_trout", weight: 14 },
+      { fishId: "chub", weight: 8 },
+      { fishId: "burbot", weight: 4 }
+    ]
+  },
+  {
+    id: "glacier_lake",
+    name: { ru: "Ледниковое озеро", en: "Glacier Lake" },
+    description: {
+      ru: "Бирюзовая вода у подножия ледника. Сиг ходит стаями, в глубине держится голец.",
+      en: "Turquoise water at the foot of a glacier. Shoals of whitefish, char in the depths."
+    },
+    minLevel: 32,
+    econLevel: 32,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "highlands", mapX: 0.32, mapY: 0.7,
+    spawns: [
+      { fishId: "whitefish", weight: 28 },
+      { fishId: "char", weight: 26 },
+      { fishId: "trout", weight: 16 },
+      { fishId: "rainbow_trout", weight: 14 },
+      { fishId: "lake_trout", weight: 8 },
+      { fishId: "burbot", weight: 8 }
+    ]
+  },
+  {
+    id: "rapids_canyon",
+    name: { ru: "Порожистый каньон", en: "Rapids Canyon" },
+    description: {
+      ru: "Река ревёт между скал. Под порогами в ямах стоят ленок и кумжа.",
+      en: "The river roars between the cliffs. Lenok and sea trout hold in the pools below the rapids."
+    },
+    minLevel: 36,
+    econLevel: 36,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "highlands", mapX: 0.64, mapY: 0.57,
+    spawns: [
+      { fishId: "lenok", weight: 24 },
+      { fishId: "grayling", weight: 24 },
+      { fishId: "rainbow_trout", weight: 18 },
+      { fishId: "trout", weight: 14 },
+      { fishId: "brown_trout", weight: 14 },
+      { fishId: "char", weight: 6 }
+    ]
+  },
+  {
+    id: "taiga_river",
+    name: { ru: "Таёжная река", en: "Taiga River" },
+    description: {
+      ru: "Широкая холодная река в глухой тайге. Здесь живёт таймень, хозяин этих мест.",
+      en: "A wide cold river deep in the taiga. Home of the taimen, the master of these waters."
+    },
+    minLevel: 40,
+    econLevel: 40,
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "highlands", mapX: 0.36, mapY: 0.42,
+    spawns: [
+      { fishId: "lenok", weight: 20 },
+      { fishId: "grayling", weight: 16 },
+      { fishId: "pike", weight: 16 },
+      { fishId: "nelma", weight: 14 },
+      { fishId: "brown_trout", weight: 12 },
+      { fishId: "whitefish", weight: 10 },
+      { fishId: "taimen", weight: 8 },
+      { fishId: "burbot", weight: 4 }
+    ]
+  },
+  {
+    id: "crater_lake",
+    boat: 2,
+    name: { ru: "Озеро в кратере", en: "Crater Lake" },
+    description: {
+      ru: "Глубокое синее озеро в старом вулкане, только с моторной лодки. Крупная озёрная форель и голец.",
+      en: "A deep blue lake in an old volcano, motorboat only. Big lake trout and char."
+    },
+    minLevel: 44,
+    econLevel: 48,
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "highlands", mapX: 0.56, mapY: 0.23,
+    spawns: [
+      { fishId: "lake_trout", weight: 26 },
+      { fishId: "char", weight: 24 },
+      { fishId: "whitefish", weight: 18 },
+      { fishId: "rainbow_trout", weight: 14 },
+      { fishId: "burbot", weight: 10 },
+      { fishId: "brown_trout", weight: 8 }
+    ]
+  },
+  {
     id: "stone_cape",
     name: { ru: "Каменный мыс", en: "Stone Cape" },
     description: {
@@ -390,7 +508,7 @@ export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCAT
 export const REGIONS: Region[] = [
   { id: "lakeland", name: { ru: "Озёрный край", en: "Lake Country" }, worldX: 0.2, worldY: 0.68 },
   { id: "bigriver", name: { ru: "Большая река", en: "Big River" }, worldX: 0.335, worldY: 0.51 },
-  { id: "highlands", name: { ru: "Горный край", en: "Highlands" }, worldX: 0.235, worldY: 0.33, soon: [28, 44], tint: "#8d8f86" },
+  { id: "highlands", name: { ru: "Горный край", en: "Highlands" }, worldX: 0.235, worldY: 0.33, tint: "#8d8f86" },
   { id: "seaside", name: { ru: "Морское побережье", en: "Sea Coast" }, worldX: 0.455, worldY: 0.38, tint: "#4f97b6" },
   { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, soon: [48, 66], tint: "#3f8a4e" },
   { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, soon: [60, 76], tint: "#2a5f8a" },

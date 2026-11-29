@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -493,6 +493,84 @@ function GlobalMap() {
       <g transform="translate(118 114)" opacity=".8">
         <circle r="6" fill="none" stroke="#e8f6fb" strokeWidth=".5" /><path d="M0 -7.6 L1.5 0 L0 7.6 L-1.5 0Z" fill="#e8f6fb" /><path d="M0 -7.6 L1.5 0 H-1.5Z" fill="#ff5a4d" /><path d="M-7.6 0 L0 -1.2 L7.6 0 L0 1.2Z" fill="#e8f6fb" opacity=".6" />
       </g>
+    </svg>
+  );
+}
+
+/**
+ * Горный край: тропа поднимается от речки в долине к ледниковому озеру, каньону, таёжной реке
+ * и озеру в кратере на вершине. Координаты совпадают с mapX/mapY локаций (x*100, y*140).
+ */
+function HighlandsMap() {
+  const W = "#5aa3bd", SHORE = "#d9d6c4";
+  const water = { fill: W, stroke: SHORE, strokeWidth: 1.4, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const peaks: [number, number, number][] = [
+    [12, 18, 2.2], [28, 12, 1.8], [84, 16, 2.4], [94, 34, 1.8], [8, 44, 1.7], [90, 58, 1.6], [10, 76, 1.5], [88, 92, 1.4], [76, 30, 1.3], [22, 34, 1.3]
+  ];
+  const spruces: [number, number, number][] = [
+    [14, 56, 1.1], [22, 62, 1], [50, 52, 1], [56, 58, 1.1], [48, 66, .9], [20, 50, 1], [58, 48, .9], [24, 70, .9], [52, 72, 1], [14, 66, 1], [60, 66, .9], [44, 46, .9],
+    [10, 112, 1.1], [18, 122, 1], [26, 130, 1.1], [78, 118, 1], [86, 126, 1.1], [72, 130, 1], [90, 110, .9], [8, 128, 1], [66, 104, .9], [14, 98, .9], [80, 74, .9], [84, 104, 1]
+  ];
+  const rocks: [number, number][] = [[44, 118], [56, 123], [48, 127], [58, 113], [41, 110], [62, 106]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="hland" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#9db27a" /><stop offset=".45" stopColor="#8fa07a" /><stop offset=".8" stopColor="#a3a59c" /><stop offset="1" stopColor="#c9ced2" />
+        </linearGradient>
+        <radialGradient id="hvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#1b2c34" stopOpacity=".55" />
+        </radialGradient>
+        <radialGradient id="hcrater" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#1f5f8f" /><stop offset="1" stopColor="#3f8fb5" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#hland)" />
+      {/* тайга вокруг реки и луга в долине */}
+      <path d="M4 46 Q30 38 62 44 Q70 58 62 74 Q34 80 6 72Z" fill="#4f7350" opacity=".6" />
+      <path d="M-2 104 Q30 96 60 104 Q84 100 102 108 V142 H-2Z" fill="#a9c07c" opacity=".6" />
+      {/* вода: из кратера вниз через тайгу и каньон в долину */}
+      <g fill="none" strokeLinecap="round">
+        <path d="M54 40 Q48 48 40 54" stroke={SHORE} strokeWidth="3.4" /><path d="M54 40 Q48 48 40 54" stroke={W} strokeWidth="2.2" />
+        <path d="M60 78 Q62 92 56 104 Q50 114 50 126 Q50 134 54 143" stroke={SHORE} strokeWidth="4.6" /><path d="M60 78 Q62 92 56 104 Q50 114 50 126 Q50 134 54 143" stroke={W} strokeWidth="3.2" />
+        <path d="M36 100 Q46 104 54 106" stroke={SHORE} strokeWidth="2.8" /><path d="M36 100 Q46 104 54 106" stroke={W} strokeWidth="1.7" />
+      </g>
+      {/* Таёжная река: широкий плёс */}
+      <path d="M20 56 Q30 50 44 54 Q56 58 60 66 Q62 72 60 78 Q52 72 42 66 Q30 64 20 62Z" {...water} fill="#4a8fa8" />
+      {/* Порожистый каньон: скальные стены и белая вода */}
+      <path d="M52 70 L57 68 L60 76 L58 90 L53 92 L55 80Z" fill="#8a7466" /><path d="M66 68 L72 70 L70 82 L67 92 L62 90 L65 80Z" fill="#9a8272" />
+      <path d="M59 72 L64 72 L63 90 L59 90Z" fill="#6fb3c9" />
+      <path d="M60 76 h3 M60.2 80 h2.6 M60 84 h3 M60.4 88 h2.2" stroke="#fff" strokeWidth=".6" strokeLinecap="round" opacity=".85" />
+      {/* Ледниковое озеро с языком ледника */}
+      <path d="M12 84 L22 78 L32 82 L30 90 L16 92Z" fill="#e6f1f6" stroke="#bcd6e2" strokeWidth=".6" /><path d="M16 86 L22 82 M22 88 L28 84" stroke="#bcd6e2" strokeWidth=".5" />
+      <path d="M20 96 Q26 90 36 92 Q44 96 42 102 Q36 107 26 105 Q19 102 20 96Z" {...water} fill="#63c3c9" />
+      <path d="M25 96 l1.8 -.8 1 1.2 -1.8 .8Z M33 100 l1.4 -.6 .8 1 -1.4 .6Z" fill="#eef7fa" />
+      {/* Озеро в кратере: кольцо скал */}
+      <ellipse cx="56" cy="33" rx="15" ry="11" fill="#6d665f" /><ellipse cx="56" cy="32" rx="13.4" ry="9.6" fill="#857c72" />
+      <ellipse cx="56" cy="33" rx="10.6" ry="7.2" fill="url(#hcrater)" stroke="#4d463f" strokeWidth=".7" />
+      <path d="M43 28 l2 -3 2 2.6 M66 27 l2 -3.2 2 3 M50 23.5 l1.6 -2.4 1.6 2.2" fill="none" stroke="#f2f4f2" strokeWidth=".8" strokeLinecap="round" />
+      <path d="M59 31 l2.4 -1 1 1.6 -2.2 1Z" fill="#5d564f" />
+      {/* валуны на речке */}
+      {rocks.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="1.5" ry="1" fill="#8d8f86" stroke="#6f726a" strokeWidth=".3" />)}
+      {/* тропа: снизу вверх, на вершину серпантином */}
+      <g fill="none" strokeLinecap="round">
+        {["M46 116 Q38 112 35 106", "M40 94 Q50 88 57 84", "M60 74 Q52 66 43 62", "M40 52 Q38 44 46 40 Q52 42 50 38"].map((d) => (
+          <g key={d}><path d={d} stroke="#5b4a2c" strokeWidth="2.1" opacity=".25" /><path d={d} stroke="#f6ecc9" strokeWidth="1.4" strokeDasharray="2.6 1.9" /></g>
+        ))}
+      </g>
+      {peaks.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <ellipse cx="0" cy="4.4" rx="6.4" ry="1.2" fill="#000" opacity=".12" />
+          <path d="M-6 4 L0 -6 L6 4Z" fill="#8d8f86" /><path d="M0 -6 L6 4 H1Z" fill="#74776f" /><path d="M-1.6 -3.3 L0 -6 L1.7 -3.2 L0 -2.2Z" fill="#f2f4f2" />
+        </g>
+      ))}
+      {spruces.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <ellipse cx="0" cy="2.6" rx="2.6" ry="1" fill="#000" opacity=".15" />
+          <path d="M0 -4.5 L3 2 H-3Z" fill="#3f6245" /><path d="M0 -4.5 L0 2 H-3Z" fill="#547a53" />
+        </g>
+      ))}
+      <rect width="100" height="140" fill="url(#hvig)" />
     </svg>
   );
 }
