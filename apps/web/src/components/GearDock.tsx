@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, type Gear, type Loadout, type MsgKey, type RodKind, type Slot } from "@bite/shared";
+import { api } from "../api";
+import type { ScreenProps } from "../App";
+import { GearArt, RodStrip } from "./GearArt";
+import { bitesList, gearStats } from "../screens/ShopScreen";
+
+/**
+ * Снасти в руках на экране рыбалки: колонка стеклянных кнопок справа вверху, пока удочка на берегу.
+ * Нажатие открывает окно со снастями этого вида из рюкзака, там же их можно сменить.
+ * В турнире с выданным комплектом кнопки только показывают снасть.
+ */
+export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenProps, "state" | "t" | "run"> & {
+  inHands: Loadout; locked: boolean; bad: Slot | null;
+}) {
+  const [open, setOpen] = useState<Slot | null>(null);
+  const lang = state.player.lang;
+  const rod = GEAR_BY_ID[inHands.rod];
+  const rodKind: RodKind = rod?.slot === "rod" ? rod.kind : "float";
+  const left = (id: string) => state.inventory[id] ?? 0;
+
+  return <>
+    <div className="gdock">
+      {SLOTS.map((slot) => {
+        const g = GEAR_BY_ID[inHands[slot]];
+        if (!g) return null;
+        const n = slot === "bait" || isConsumable(g) ? left(g.id) : null;
+        return (
+          <button key={slot} className={`gdock-btn ${open === slot ? "on" : ""} ${bad === slot ? "bad" : ""} ${slot === "rod" ? "rod" : ""}`}
+            aria-label={`${t(`slot_${slot}` as MsgKey)}: ${g.name[lang]}`} disabled={locked} onClick={() => setOpen(open === slot ? null : slot)}>
+            {slot === "rod" && g.slot === "rod" ? <RodStrip look={g.look} /> : <GearArt gear={g} size={44} />}
+            {n !== null && !locked && <i className={n <= 3 ? "low" : ""}>{n}</i>}
+          </button>
+        );
+      })}
+    </div>
+    {open && <GearSheet slot={open} state={state} t={t} rodKind={rodKind} current={inHands[open]}
+      onClose={() => setOpen(null)} onPick={async (id) => { setOpen(null); await run(() => api.equip(id)); }} />}
+  </>;
+}
+
+function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
+  slot: Slot; state: ScreenProps["state"]; t: ScreenProps["t"]; rodKind: RodKind; current: string; onClose: () => void; onPick: (id: string) => void;
+}) {
+  const lang = state.player.lang;
+  const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
+  // Катушки и наживка: сначала то, что подходит к удилищу в руках
+  const fits = (g: Gear) => slot === "rod" || kindOf(g) === null || kindOf(g) === rodKind;
+  const owned = GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && !state.broken.includes(g.id))
+    .sort((a, b) => (a.id === current ? -1 : b.id === current ? 1 : Number(fits(b)) - Number(fits(a)) || b.minLevel - a.minLevel));
+  const note = (g: Gear) => g.slot === "bait"
+    ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, lang).slice(0, 3).join(", ")}`
+    : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t);
+  return (
+    <div className="gsheet-dim" onClick={onClose}>
+      <div className="gsheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <header><b>{t(`slot_${slot}` as MsgKey)}</b><button className="gsheet-x" onClick={onClose} aria-label={t("close")}>✕</button></header>
+        <div className="gsheet-list">
+          {owned.map((g) => {
+            const on = g.id === current, ok = fits(g);
+            return (
+              <button key={g.id} className={`gsheet-row ${on ? "on" : ""} ${ok ? "" : "misfit"}`} disabled={on || !ok} onClick={() => onPick(g.id)}>
+                <GearArt gear={g} size={44} />
+                <span className="grow"><b>{g.name[lang]}</b><small>{ok ? note(g) : t("wrongRodKind")}</small></span>
+                {on ? <span className="tagon">{t("equipped")}</span> : ok && <span className="gsheet-take">{t("equip")}</span>}
+              </button>
+            );
+          })}
+          {owned.length <= 1 && <p className="gsheet-empty">{t("gearOnlyOne")}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -62,3 +62,44 @@
 .sk-card { display: grid; gap: 10px; padding-top: 6px !important; padding-bottom: 6px !important; }
 /* Карточка загрузки на рыбалке исчезает плавно: картинка проявляется под ней */
 .fishing .locload-card { pointer-events: none; }
+
+/* Снасти в руках на рыбалке: колонка стеклянных кнопок справа вверху */
+.gdock { position: absolute; z-index: 3; top: calc(var(--top-h) + 2px); right: 10px; display: grid; gap: 6px; animation: rise .25s ease-out; }
+.fishing:has(.tourbar) .gdock { top: calc(var(--top-h) + 58px); }
+.gdock-btn { position: relative; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 15px; overflow: visible;
+  background: rgba(14, 22, 30, .42); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25); transition: transform .1s, border-color .15s; }
+.gdock-btn:active:not(:disabled) { transform: scale(.94); }
+.gdock-btn:disabled { opacity: 1; }
+.gdock-btn.on { border-color: #fff; background: rgba(255, 255, 255, .22); }
+.gdock-btn.bad { border-color: #ff6b5e; box-shadow: 0 0 0 2px rgba(255, 107, 94, .35), 0 4px 14px rgba(0, 0, 0, .25); }
+.gdock-btn .gearart { background: none; border: 0; width: 44px !important; height: 44px !important; border-radius: 14px; }
+/* Удилище: полоска удилища по диагонали кнопки */
+.gdock-btn.rod { overflow: hidden; background: radial-gradient(circle at 50% 30%, #2f4257, #1a2735); }
+.gdock-btn.rod .gearart.wide { position: absolute; left: 7px; bottom: 4px; width: 150px !important; height: auto !important; padding: 0; background: none; border-radius: 0; transform-origin: 0 50%; transform: rotate(-45deg); }
+.gdock-btn.rod .gearart.wide canvas { width: 150px; height: 7.5px; }
+.gdock-btn i { position: absolute; right: -5px; bottom: -5px; min-width: 19px; padding: 0 5px; border-radius: 10px; font-style: normal; font-size: 10px; font-weight: 700; line-height: 18px;
+  color: #0b1620; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); font-variant-numeric: tabular-nums; }
+.gdock-btn i.low { background: #ff6b5e; color: #fff; }
+
+/* Окно смены снасти: стеклянный лист снизу над меню */
+.gsheet-dim { position: absolute; inset: 0; z-index: 7; background: rgba(4, 8, 12, .35); display: grid; align-items: end; animation: mapin .2s ease-out; }
+.gsheet { margin: 0 10px calc(var(--dock-h) + 6px + env(safe-area-inset-bottom)); max-height: 62%; display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 24px; color: #fff;
+  background: rgba(14, 22, 30, .62); border: 1px solid rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .4); animation: rise .25s ease-out; overflow: hidden; }
+.gsheet header { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 6px 18px; font-size: 17px; }
+.gsheet-x { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .12); font-size: 13px; }
+.gsheet-list { overflow-y: auto; padding: 4px 8px 10px; display: grid; gap: 4px; }
+.gsheet-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 16px; background: none; text-align: left; flex-wrap: wrap; }
+.gsheet-row:has(.gearart.wide) .grow { flex: 1 1 0; }
+.gsheet-row .gearart.wide { flex: 0 0 100%; padding: 4px 8px; }
+.gsheet-row:active:not(:disabled) { background: rgba(255, 255, 255, .1); }
+.gsheet-row:disabled { opacity: 1; cursor: default; }
+.gsheet-row.on { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.gsheet-row.misfit > :not(.acts) { opacity: .45; }
+.gsheet-row .grow { flex: 1; display: grid; gap: 1px; }
+.gsheet-row b { font-size: 15px; font-weight: 600; }
+.gsheet-row small { font-size: 12px; color: rgba(255, 255, 255, .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gsheet-row .tagon { color: #4cd187; background: rgba(52, 199, 89, .16); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.gsheet-take { padding: 7px 14px; border-radius: 999px; background: #fff; color: #0b1620; font-size: 13px; font-weight: 600; }
+.gsheet-empty { margin: 4px 10px 6px; font-size: 13px; color: rgba(255, 255, 255, .6); }

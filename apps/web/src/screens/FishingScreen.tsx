@@ -12,6 +12,7 @@ import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
 import { useLocationBg } from "../loader";
 import { LocationLoading } from "../components/Loading";
+import { GearDock } from "../components/GearDock";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
 interface Result { key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
@@ -252,6 +253,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
       )}
 
+      {idle && !pickLoc && (
+        <GearDock state={state} t={t} run={run} inHands={inHands} locked={kit} bad={problem === "reel_mismatch" ? "reel" : problem === "bait_mismatch" ? "bait" : problem === "water_mismatch" ? "rod" : null} />
+      )}
       {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} />}
       {phase === "bite" && <BiteVignette />}
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
