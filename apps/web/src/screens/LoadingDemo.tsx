@@ -1,37 +1,14 @@
-import { FISH_BY_ID, LOCATION_BY_ID, REGIONS, t as tr, type MsgKey } from "@bite/shared";
+import { LOCATION_BY_ID, t as tr, type MsgKey } from "@bite/shared";
+import { LocationLoading, Sk, Splash } from "../components/Loading";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
 
 /**
  * Демо загрузок: /?demo=loading&s=splash|shop|bag|fish&theme=light|dark
- * Экран запуска, скелетоны меню и загрузка локации на рыбалке. Данные ненастоящие.
+ * Экран запуска, скелетоны меню и загрузка локации на рыбалке. Данные ненастоящие, проценты застывшие.
  */
 const T = (k: MsgKey) => tr("ru", k);
 const TABS: [IconName, MsgKey][] = [["fish", "tabFish"], ["keepnet", "tabKeepnet"], ["bag", "tabBag"], ["shop", "tabShop"], ["cup", "tabCup"], ["profile", "tabProfile"]];
-
-/** Экран запуска: поплавок качается на воде, под ним полоска загрузки и совет */
-export function Splash({ progress, step, tip }: { progress: number; step: string; tip: string }) {
-  return (
-    <div className="splash2">
-      <div className="splash2-scene" aria-hidden="true">
-        <div className="splash2-float">
-          <svg viewBox="0 0 40 120" width="48" height="144">
-            <line x1="20" y1="0" x2="20" y2="22" stroke="currentColor" strokeWidth="1.2" opacity=".5" />
-            <path d="M20 22c6 10 9 22 9 32 0 8-4 13-9 13s-9-5-9-13c0-10 3-22 9-32Z" fill="#ff5a4d" />
-            <path d="M11 54c0 8 4 13 9 13s9-5 9-13Z" fill="#fff" />
-            <rect x="19" y="67" width="2" height="16" rx="1" fill="#2b2b2b" />
-          </svg>
-        </div>
-        <i className="splash2-ring" /><i className="splash2-ring r2" /><i className="splash2-ring r3" />
-        <svg className="splash2-water" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M0 20 Q50 8 100 20 T200 20 T300 20 T400 20 T500 20 T600 20 T700 20 T800 20 V60 H0Z" /></svg>
-      </div>
-      <h1>{T("appName")}</h1>
-      <div className="splash2-bar"><i style={{ width: `${progress}%` }} /></div>
-      <p className="splash2-step">{step} · {progress}%</p>
-      <p className="splash2-tip"><b>Совет</b>{tip}</p>
-    </div>
-  );
-}
 
 /** Каркас приложения: верхняя полоса и меню, как в игре */
 function Shell({ tab, top = true, children }: { tab: string; top?: boolean; children: ReactNode }) {
@@ -59,9 +36,6 @@ function Shell({ tab, top = true, children }: { tab: string; top?: boolean; chil
     </div>
   );
 }
-
-const Sk = ({ w, h, r, style }: { w?: number | string; h: number; r?: number; style?: React.CSSProperties }) =>
-  <span className="sk" style={{ width: w ?? "100%", height: h, borderRadius: r, ...style }} />;
 
 /** Скелетон магазина: вкладки, крупная карточка снасти, сетка линейки */
 export function ShopSkeleton() {
@@ -102,34 +76,19 @@ export function BagSkeleton() {
   );
 }
 
-/** Загрузка локации на рыбалке: размытая миниатюра сразу, по центру стеклянная карточка с названием и полоской */
-export function LocationLoading({ id, progress }: { id: string; progress: number }) {
-  const loc = LOCATION_BY_ID[id]!;
-  const region = REGIONS.find((r) => r.id === loc.regionId);
-  const fish = [...loc.spawns].sort((a, b) => b.weight - a.weight).slice(0, 4).map((s) => FISH_BY_ID[s.fishId]?.name.ru).filter(Boolean);
-  return (
-    <div className="fishing">
-      <div className="locload-bg" style={{ backgroundImage: `url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.4) * 100)}%` }} />
-      <div className="locload-card">
-        <small>{region?.name.ru}</small>
-        <h2>{loc.name.ru}</h2>
-        <p>Здесь клюёт: {fish.join(", ")}</p>
-        <div className="locload-bar"><i style={{ width: `${progress}%` }} /></div>
-        <span>Загружаем локацию · {progress}%</span>
-      </div>
-      <div className="overlay">
-        <p className="hint">&nbsp;</p>
-        <button className="big" disabled>Загрузка…</button>
-      </div>
-    </div>
-  );
-}
-
 export function LoadingDemo() {
   const s = new URLSearchParams(location.search).get("s") ?? "splash";
-  if (s === "splash") return <Splash progress={64} step="Готовим снасти" tip="Подсекайте, когда поплавок уходит под воду, а не когда он только дрогнул." />;
+  if (s === "splash") return <Splash title={T("appName")} progress={64} step={T("loadLocation")} tipLabel={T("tipLabel")} tip={T("tip1")} />;
   if (s === "shop") return <Shell tab="shop"><ShopSkeleton /></Shell>;
   if (s === "bag") return <Shell tab="bag"><BagSkeleton /></Shell>;
   if (s === "boot") return <Shell tab="bag" top={false}><BagSkeleton /></Shell>;
-  return <Shell tab="fish"><LocationLoading id={new URLSearchParams(location.search).get("loc") ?? "reed_pond"} progress={58} /></Shell>;
+  const loc = LOCATION_BY_ID[new URLSearchParams(location.search).get("loc") ?? "reed_pond"]!;
+  return (
+    <Shell tab="fish">
+      <div className="fishing">
+        <LocationLoading loc={loc} lang="ru" progress={58} t={T} bg />
+        <div className="overlay"><p className="hint">&nbsp;</p><button className="big" disabled>{T("loadingShort")}</button></div>
+      </div>
+    </Shell>
+  );
 }

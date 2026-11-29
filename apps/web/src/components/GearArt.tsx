@@ -47,6 +47,7 @@ export function LineCanvas({ look, size }: { look: LineLook; size: number }) {
 
 export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
   const [noImg, setNoImg] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   if (gear.slot === "rod") return <RodStrip look={gear.look} />;
   if (gear.slot === "reel") {
     return <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}><ReelCanvas look={gear.look} size={Math.round(size * 0.92)} /></span>;
@@ -55,10 +56,11 @@ export function GearArt({ gear, size = 52 }: { gear: Gear; size?: number }) {
     return <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}><LineCanvas look={gear.look} size={Math.round(size * 0.92)} /></span>;
   }
   return (
-    <span className={`gearart ${gear.premium ? "premium" : ""}`} style={{ width: size, height: size }}>
+    <span className={`gearart ${gear.premium ? "premium" : ""} ${!noImg && !loaded ? "loading" : ""}`} style={{ width: size, height: size }}>
       {noImg
         ? <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{draw(gear)}</svg>
-        : <img src={`/gear/${gear.id}.png`} alt="" draggable={false} onError={() => setNoImg(true)} />}
+        : <img src={`/gear/${gear.id}.png`} alt="" draggable={false} onError={() => setNoImg(true)} onLoad={() => setLoaded(true)}
+            ref={(el) => { if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true); }} />}
     </span>
   );
 }
