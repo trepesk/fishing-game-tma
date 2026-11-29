@@ -11,6 +11,8 @@ import { paintSurface } from "./paintArt";
 
 const W = 1200;
 const X0 = 18, X1 = 1186;
+/** Тюльпан на кончике: центр кольца относительно конца бланка и оси, в пикселях холста */
+const TULIP_DX = 3, TULIP_DY = 4;
 
 function rgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -256,7 +258,10 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
   }
   // тюльпан на кончике
   ctx.strokeStyle = spec.metal; ctx.lineWidth = 1.8;
-  if (spec.guides > 0) { ctx.beginPath(); ctx.ellipse(X1 + 3, ay + 4, 2.4, 4.5, 0, 0, Math.PI * 2); ctx.stroke(); }
+  // Точка, откуда выходит леска: сцена крепит её сюда, а не к краю холста (справа от кончика пустые пиксели)
+  cv.dataset.tipX = String(spec.guides > 0 ? X1 + TULIP_DX : X1);
+  cv.dataset.tipY = String(spec.guides > 0 ? ay + TULIP_DY : ay);
+  if (spec.guides > 0) { ctx.beginPath(); ctx.ellipse(X1 + TULIP_DX, ay + TULIP_DY, 2.4, 4.5, 0, 0, Math.PI * 2); ctx.stroke(); }
 
   return cv;
 }

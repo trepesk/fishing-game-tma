@@ -3,6 +3,7 @@ import { RODS, type Rod, type RodKind } from "@bite/shared";
 import { RodStrip } from "../components/GearArt";
 import { Scene, type SceneView } from "../components/Scene";
 import { renderRod } from "../rodArt";
+import { FLOAT_BY_ID } from "../floatArt";
 import { PearlCard, PearlShelf } from "../components/PearlCard";
 
 const KINDS: { kind: RodKind; title: string }[] = [
@@ -60,7 +61,7 @@ function InHand({ rod }: { rod: Rod }) {
   return (
     <figure>
       <div className="demo-scene">
-        <Scene view={view} palette={0} locationId="reed_pond" bgHorizon={0.48} bottomInset={10} rodSource={source} />
+        <Scene view={view} palette={0} locationId="reed_pond" bgHorizon={0.48} bottomInset={10} rodSource={source} floatStyle={rod.premium ? FLOAT_BY_ID.pearl : FLOAT_BY_ID.classic} />
       </div>
       <figcaption>{rod.name.ru}<small>{rod.name.en} · уровень {rod.minLevel}</small></figcaption>
     </figure>
