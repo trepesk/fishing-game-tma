@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type MsgKey, type Slot } from "@bite/shared";
+import { GEAR, GEAR_BY_ID, SLOTS, isConsumable, repairPrice, type Gear, type MsgKey, type RodKind, type Slot } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
@@ -11,7 +11,11 @@ export function BagScreen({ state, t, run }: ScreenProps) {
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
   const [tab, setTab] = useState<Slot>("rod");
-  const has = (slot: Slot) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0);
+  // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
+  const [kind, setKind] = useState<RodKind>(rodKind);
+  const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
+  const grouped = tab === "rod" || tab === "reel" || tab === "bait";
+  const has = (slot: Slot, k?: RodKind) => GEAR.filter((g) => g.slot === slot && (state.inventory[g.id] ?? 0) > 0 && (!k || kindOf(g) === k));
   return (
     <div className="list bag">
       <div className="shop-tabs bag-tabs">
@@ -21,13 +25,20 @@ export function BagScreen({ state, t, run }: ScreenProps) {
           </button>
         ))}
       </div>
+      {grouped && (
+        <div className="shop-tabs sub bag-kinds">
+          {(["float", "spin", "sea"] as RodKind[]).map((k) => (
+            <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{t(`kind_${k}` as MsgKey)}<i>{has(tab, k).length}</i></button>
+          ))}
+        </div>
+      )}
       {[tab].map((slot) => {
         // Сверху то, что в руках, потом подходящее к удилищу, неподходящая наживка в конце
         const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
-        const owned = has(slot).sort((a, b) => fits(a) - fits(b));
+        const owned = has(slot, grouped ? kind : undefined).sort((a, b) => fits(a) - fits(b));
         return (
           <section key={slot}>
-            {GEAR.filter((g) => g.slot === slot && state.broken.includes(g.id)).map((g) => (
+            {GEAR.filter((g) => g.slot === slot && state.broken.includes(g.id) && (!grouped || kindOf(g) === kind)).map((g) => (
               <div className="row misfit" key={g.id}>
                 <GearArt gear={g} />
                 <span className="grow"><b>{g.name[lang]}</b><small>{t("broken")}</small></span>
