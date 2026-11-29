@@ -89,7 +89,7 @@ const SEA: Reel[] = [
 ];
 
 /**
- * Катушки за жемчуг: по две на вид. Буст доступен рано и тянет как монетная на 15–25 уровней старше.
+ * Катушки за жемчуг: по две на вид. Буст доступен рано и тянет как монетная на 25–30 уровней старше.
  * Топ лучше самой сильной монетной своего вида. Рисунок необычный: перламутр, градиент, чешуя, дамаск.
  * Жемчужные снасти не ломаются (этап 2 экономики).
  */
@@ -98,15 +98,15 @@ const pearl = (id: string, kind: RodKind, role: PearlRole, ru: string, en: strin
   ({ id, slot: "reel", kind, role, name: { ru, en }, price, premium: true, minLevel, reelSpeed, drag, maxKg, look });
 
 const PEARL: Reel[] = [
-  pearl("reel_otter", "float", "boost", "Катушка «Выдра»", "Otter Reel", 5, 300, 1.9, 0.7, 30,
+  pearl("reel_otter", "float", "boost", "Катушка «Выдра»", "Otter Reel", 5, 300, 2.1, 0.7, 35,
     lk("spin", "#6b4a2a", "#e9c46a", GOLD, "#e9c46a", 0.95, { knobShape: "t", tier: 3, paint: "gradient", second: "#d9a05a" })),
   pearl("reel_nacre", "float", "top", "Проводочная «Перламутр»", "Centrepin “Nacre”", 40, 1800, 2.6, 0.8, Math.round(maxKgFor("", "float", 50) * 1.3 / 5) * 5,
     lk("pin", "#f4f1ec", "#7fd0ff", GOLD, "#f4f1ec", 1.1, { tier: 4, paint: "pearl", knobShape: "t" })),
-  pearl("reel_kingfisher", "spin", "boost", "Катушка «Зимородок»", "“Kingfisher” Reel", 10, 450, 2.1, 0.66, maxKgFor("", "spin", 27),
+  pearl("reel_kingfisher", "spin", "boost", "Катушка «Зимородок»", "“Kingfisher” Reel", 10, 450, 2.4, 0.72, maxKgFor("", "spin", 40),
     lk("spin", "#1f8fd0", "#ff8a2b", "#e9eef2", "#ff8a2b", 1, { tier: 3, paint: "gradient", second: "#ff8a2b", knobShape: "t", line: "#ffb36a" })),
   pearl("reel_bulat", "spin", "top", "Катушка «Булат»", "“Bulat” Reel", 58, 3000, 3.3, 0.93, Math.round(maxKgFor("", "spin", 70) * 1.3 / 10) * 10,
     lk("spin", "#6d7480", "#c8322f", GOLD, "#1a1d22", 1.15, { tier: 4, paint: "damascus", knobShape: "t", line: "#c8322f" })),
-  pearl("reel_moray", "sea", "boost", "Мультипликатор «Мурена»", "Multiplier “Moray”", 32, 700, 3.0, 0.88, maxKgFor("", "sea", 55),
+  pearl("reel_moray", "sea", "boost", "Мультипликатор «Мурена»", "Multiplier “Moray”", 32, 700, 3.2, 0.9, maxKgFor("", "sea", 60),
     lk("multi", "#3d6b2a", "#ffd23a", "#d5dae0", "#1a2a14", 1.05, { tier: 3, paint: "scales", second: "#1f3315", line: "#ffd23a" })),
   pearl("reel_kraken", "sea", "top", "Морская катушка «Кракен»", "“Kraken” Sea Reel", 85, 4500, 4.3, 0.99, 1950,
     lk("lever", "#3b1a6b", "#37d6a0", GOLD, "#37d6a0", 1.35, { tier: 4, paint: "gradient", second: "#0f8a8a", line: "#37d6a0" }))
