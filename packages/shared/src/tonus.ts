@@ -19,7 +19,9 @@ export const TONUS = {
   /** Ниже этой доли шкалы в бою подсказка «мало сил» */
   lowHint: 0.2,
   /** Меньше этого забросить нельзя: нет сил */
-  minToCast: 1
+  minToCast: 1,
+  /** Множитель к ценам еды: при 2,5 еда на час непрерывной ловли стоит около 15–20% дохода */
+  priceMul: 2.5
 };
 
 /** Ёмкость шкалы на уровне */
@@ -97,5 +99,5 @@ export function snackRestore(s: Snack, level: number): number {
 }
 
 export function snackPrice(s: Snack, level: number): number {
-  return roundPrice((incomePerHour(level) * s.minutes) / 60);
+  return roundPrice((incomePerHour(level) * s.minutes * TONUS.priceMul) / 60);
 }
