@@ -12,7 +12,7 @@ export type Fx =
   /** Рябь отражений: вода под горизонтом колышется (перерисовываем полоски самой картинки со сдвигом) */
   | { k: "water"; r: R; amp?: number; speed?: number }
   /** Камыш, пальмы, листва: верх покачивается, низ на месте */
-  | { k: "sway"; r: R; amp?: number; speed?: number }
+  | { k: "sway"; r: R; amp?: number; speed?: number; hang?: boolean }
   /** Солнечные искры на воде */
   | { k: "glints"; r: R; n: number; color?: string; size?: number }
   /** Светлячки, искры, пыльца: светящиеся точки, плавают и мерцают; rise > 0 поднимаются вверх */
@@ -33,6 +33,10 @@ export type Fx =
   | { k: "rays"; r: R; n: number; colors: string[]; alpha?: number; width?: number; tilt?: number; speed?: number }
   /** Круги на воде: где-то плеснула рыба */
   | { k: "rings"; r: R; every: number; color?: string }
+  /** Дым из трубы: поднимается, расплывается и тает */
+  | { k: "smoke"; at: [number, number]; n?: number; color?: string; size?: number }
+  /** Летящие листья или лепестки */
+  | { k: "leaves"; r: R; n: number; colors: string[]; size?: number }
   /** Падающая звезда раз в every секунд */
   | { k: "meteor"; r: R; every: number };
 
@@ -125,7 +129,7 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         const amp = (e.amp ?? 2) * px, sp = e.speed ?? 1;
         const step = 2;
         for (let y = top; y < bot; y += step) {
-          const h = 1 - (y - top) / Math.max(1, bot - top);
+          const h = e.hang ? (y - top) / Math.max(1, bot - top) : 1 - (y - top) / Math.max(1, bot - top);
           const gust = 0.6 + 0.4 * Math.sin(t * 0.37 * sp);
           const dx = amp * h * h * gust * Math.sin(t * 1.4 * sp + h * 1.2);
           ctx.drawImage(img, sx, (y - rect.y) / k, sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
@@ -147,11 +151,11 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
           const a = Math.pow(Math.sin(Math.PI * f), 3);
           const s = sz * (3 + 5 * vv) * a;
           if (s < 0.3) continue;
-          ctx.globalAlpha = alpha * a;
+          ctx.globalAlpha = alpha * a * 0.75;
           const x = X(u), y = Y(v);
           ctx.drawImage(sp, x - s * 2, y - s, s * 4, s * 2);
           // Крестик-звёздочка у самых ярких
-          if (a > 0.6 && hash(i, cyc) > 0.55) {
+          if (a > 0.7 && hash(i, cyc) > 0.85) {
             ctx.strokeStyle = e.color ?? "#fff6dc"; ctx.lineWidth = 0.8;
             ctx.beginPath(); ctx.moveTo(x - s * 1.6, y); ctx.lineTo(x + s * 1.6, y); ctx.moveTo(x, y - s * 0.9); ctx.lineTo(x, y + s * 0.9); ctx.stroke();
           }
@@ -316,6 +320,37 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         }
         break;
       }
+      case "smoke": {
+        const sz = (e.size ?? 1) * rect.bw * 0.03;
+        const sp = blob(e.color ?? "rgba(225,220,215,1)");
+        const n = e.n ?? 7;
+        for (let i = 0; i < n; i++) {
+          const f = (t / 7 + i / n) % 1;
+          const x = X(e.at[0]) + f * sz * 3 + Math.sin(t * 0.8 + i * 2) * sz * 0.4 * f;
+          const y = Y(e.at[1]) - f * sz * 9;
+          const w = sz * (0.8 + 2.5 * f);
+          ctx.globalAlpha = alpha * 0.35 * Math.sin(Math.PI * Math.min(1, f * 1.3)) * (1 - f);
+          ctx.drawImage(sp, x - w, y - w * 0.6, w * 2, w * 1.2);
+        }
+        break;
+      }
+      case "leaves": {
+        const sz = (e.size ?? 1) * px;
+        for (let i = 0; i < e.n; i++) {
+          const per = 9 + 6 * hash(i, 101);
+          const tt = t / per + hash(i, 102);
+          const cyc = Math.floor(tt), f = tt - cyc;
+          const u = e.r[0] + (e.r[2] - e.r[0]) * hash(i, cyc + 103) + f * 0.12 + 0.03 * Math.sin(t * 1.3 + i);
+          const v = e.r[1] + (e.r[3] - e.r[1]) * f;
+          const rot = t * (1.5 + hash(i, 104)) + i;
+          ctx.globalAlpha = alpha * Math.min(1, Math.sin(Math.PI * f) * 2.5) * 0.9;
+          ctx.fillStyle = e.colors[i % e.colors.length]!;
+          ctx.save(); ctx.translate(X(u), Y(v)); ctx.rotate(rot); ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(rot * 1.7)));
+          ctx.beginPath(); ctx.ellipse(0, 0, 3.6 * sz, 1.7 * sz, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        break;
+      }
       case "meteor": {
         const cyc = Math.floor(t / e.every), f = (t - cyc * e.every) / 0.9;
         if (f >= 1) break;
@@ -343,17 +378,97 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "water", r: [0, 0.495, 1, 0.9], amp: 1.6, speed: 0.8 },
     { k: "sway", r: [0, 0.48, 0.24, 0.72], amp: 2.2, speed: 0.9 },
     { k: "sway", r: [0.82, 0.56, 1, 0.8], amp: 1.8, speed: 1.1 },
-    { k: "glints", r: [0.02, 0.5, 0.5, 0.7], n: 26, color: "#ffd9a8", size: 0.9 },
+    { k: "glints", r: [0.02, 0.5, 0.5, 0.7], n: 10, color: "#ffd9a8", size: 0.75 },
     { k: "mist", r: [0, 0.44, 1, 0.53], n: 7, color: "rgba(255,226,205,1)", alpha: 0.22, speed: 1 },
     { k: "rings", r: [0.25, 0.55, 0.8, 0.85], every: 7 },
     { k: "birds", r: [0.1, 0.25, 0.9, 0.38], every: 17, n: 3, color: "rgba(70,50,50,.8)", size: 0.9 },
     { k: "motes", r: [0, 0.45, 1, 0.8], n: 10, color: "#ffe2b8", size: 0.45 }
   ],
+  // Ольховая протока: течение, лучи сквозь листву, пыльца и падающие листья
+  alder_creek: [
+    { k: "water", r: [0, 0.63, 1, 0.93], amp: 1.6, speed: 1.2 },
+    { k: "rays", r: [0.15, 0.04, 0.85, 0.62], n: 7, colors: ["rgba(255,250,200,1)", "rgba(220,255,190,1)"], alpha: 0.09, width: 0.06, tilt: -0.18, speed: 0.7 },
+    { k: "motes", r: [0.1, 0.3, 0.9, 0.66], n: 12, color: "#f4ffb8", size: 0.4 },
+    { k: "leaves", r: [0.05, 0.1, 0.95, 0.75], n: 5, colors: ["#9cbf4a", "#c9a43a", "#6f9a3a"], size: 0.9 },
+    { k: "glints", r: [0.3, 0.64, 0.8, 0.76], n: 5, color: "#fffbe0", size: 0.6 },
+    { k: "rings", r: [0.15, 0.68, 0.85, 0.88], every: 8 }
+  ],
+  // Деревенская запруда: вечер, дым из трубы, птицы, трава на ветру
+  village_dam: [
+    { k: "water", r: [0, 0.49, 1, 0.88], amp: 1.6, speed: 0.8 },
+    { k: "glints", r: [0.05, 0.5, 0.7, 0.66], n: 7, color: "#ffe0b0", size: 0.7 },
+    { k: "smoke", at: [0.862, 0.29], n: 7 },
+    { k: "birds", r: [0.1, 0.06, 0.7, 0.24], every: 14, n: 4, color: "rgba(80,60,60,.8)", size: 0.85 },
+    { k: "sway", r: [0.8, 0.7, 1, 0.86], amp: 1.8 },
+    { k: "sway", r: [0, 0.82, 0.2, 0.9], amp: 1.4, speed: 1.2 },
+    { k: "rings", r: [0.15, 0.55, 0.85, 0.82], every: 7 }
+  ],
+  // Мельничный омут: закат, с колеса капает вода, светлячки, листва покачивается
+  mill_pool: [
+    { k: "water", r: [0, 0.555, 1, 0.86], amp: 1.6, speed: 0.8 },
+    { k: "fall", r: [0.37, 0.47, 0.46, 0.545], n: 10, color: "rgba(255,235,200,1)", speed: 1.1 },
+    { k: "glints", r: [0.0, 0.57, 0.7, 0.76], n: 7, color: "#ffd9a0", size: 0.7 },
+    { k: "sway", r: [0, 0, 0.3, 0.28], amp: 1.5, hang: true, speed: 0.8 },
+    { k: "birds", r: [0.15, 0.08, 0.7, 0.28], every: 16, n: 3, color: "rgba(60,45,50,.8)", size: 0.85 },
+    { k: "motes", r: [0.0, 0.45, 1, 0.62], n: 10, color: "#ffe680", size: 0.45 },
+    { k: "rings", r: [0.2, 0.6, 0.9, 0.85], every: 8 }
+  ],
+  // Мельничный плёс: сумерки, туман над водой, светлячки, дрожит закатная дорожка
+  mill_deep: [
+    { k: "water", r: [0, 0.45, 1, 0.95], amp: 2, speed: 0.8 },
+    { k: "glints", r: [0.3, 0.47, 0.65, 0.62], n: 7, color: "#ffe2c0", size: 0.65 },
+    { k: "mist", r: [0, 0.4, 1, 0.5], n: 7, color: "rgba(220,230,225,1)", alpha: 0.18 },
+    { k: "fall", r: [0.635, 0.395, 0.685, 0.44], n: 6, color: "rgba(230,240,240,1)", speed: 1 },
+    { k: "motes", r: [0.0, 0.3, 1, 0.55], n: 10, color: "#ffe680", size: 0.45 },
+    { k: "rings", r: [0.15, 0.55, 0.85, 0.9], every: 7 }
+  ],
+  // Лесное озеро: утренний туман, лучи сквозь ели, тихая вода
+  forest_lake: [
+    { k: "water", r: [0, 0.44, 1, 0.9], amp: 1.3, speed: 0.6 },
+    { k: "mist", r: [0, 0.38, 1, 0.76], n: 10, color: "rgba(215,235,235,1)", alpha: 0.2, speed: 0.8 },
+    { k: "rays", r: [0.35, 0.0, 0.95, 0.46], n: 6, colors: ["rgba(235,250,255,1)"], alpha: 0.09, width: 0.05, tilt: 0.12, speed: 0.6 },
+    { k: "birds", r: [0.2, 0.05, 0.8, 0.2], every: 19, n: 2, color: "rgba(30,40,45,.8)", size: 0.8 },
+    { k: "rings", r: [0.2, 0.5, 0.8, 0.85], every: 8 }
+  ],
+  // Рыбхоз: ясный день, рябь и блики, деревья на ветру, птицы
+  fish_farm: [
+    { k: "water", r: [0, 0.465, 1, 0.91], amp: 2, speed: 1 },
+    { k: "glints", r: [0, 0.48, 1, 0.85], n: 10, color: "#ffffff", size: 0.7 },
+    { k: "sway", r: [0, 0.25, 0.16, 0.45], amp: 1.3 },
+    { k: "sway", r: [0.84, 0.3, 1, 0.45], amp: 1.3, speed: 1.1 },
+    { k: "birds", r: [0.1, 0.06, 0.9, 0.25], every: 13, n: 3, color: "rgba(40,50,60,.75)", size: 0.85 },
+    { k: "rings", r: [0.15, 0.55, 0.85, 0.85], every: 7 }
+  ],
+  // Песчаная коса: ветреная река, блики, чайки
+  sand_spit: [
+    { k: "water", r: [0, 0.535, 1, 0.97], amp: 2.2, speed: 1.2 },
+    { k: "glints", r: [0, 0.56, 1, 0.82], n: 10, color: "#ffffff", size: 0.7 },
+    { k: "birds", r: [0.1, 0.04, 0.9, 0.26], every: 12, n: 2, color: "rgba(255,255,255,.95)", size: 1 },
+    { k: "sway", r: [0.82, 0.38, 1, 0.47], amp: 1.2 },
+    { k: "rings", r: [0.15, 0.6, 0.85, 0.85], every: 9 }
+  ],
+  // Старица: золотой туман, лучи, ивы качают ветвями, светлячки
+  oxbow: [
+    { k: "water", r: [0, 0.6, 1, 0.88], amp: 1.2, speed: 0.6 },
+    { k: "mist", r: [0, 0.48, 1, 0.64], n: 8, color: "rgba(255,245,200,1)", alpha: 0.28 },
+    { k: "rays", r: [0.3, 0.0, 1, 0.6], n: 6, colors: ["rgba(255,240,170,1)"], alpha: 0.1, width: 0.06, tilt: 0.15, speed: 0.6 },
+    { k: "sway", r: [0, 0, 0.45, 0.36], amp: 1.8, hang: true, speed: 0.7 },
+    { k: "sway", r: [0.84, 0.3, 1, 0.55], amp: 1.4, hang: true, speed: 0.9 },
+    { k: "motes", r: [0.0, 0.4, 1, 0.75], n: 14, color: "#fff2a0", size: 0.45 },
+    { k: "rings", r: [0.2, 0.64, 0.85, 0.85], every: 8 }
+  ],
+  // Плотина: шумит водосброс, водяная пыль, неспокойная вода
+  river_dam: [
+    { k: "fall", r: [0.37, 0.355, 0.63, 0.47], n: 40, color: "rgba(240,248,255,1)", speed: 1.4 },
+    { k: "mist", r: [0.2, 0.38, 0.95, 0.53], n: 9, color: "rgba(240,244,248,1)", alpha: 0.35, speed: 3 },
+    { k: "water", r: [0, 0.5, 1, 0.9], amp: 2.2, speed: 1.4 },
+    { k: "birds", r: [0.1, 0.03, 0.9, 0.18], every: 15, n: 3, color: "rgba(40,45,55,.8)", size: 0.85 }
+  ],
   // Атолл: бирюзовая вода играет, блики солнца, качаются пальмы, чайки
   coral_atoll: [
     { k: "water", r: [0, 0.37, 1, 1], amp: 2.6, speed: 1.1 },
     { k: "sway", r: [0.15, 0.22, 0.72, 0.34], amp: 1.2, speed: 0.8 },
-    { k: "glints", r: [0, 0.37, 1, 1], n: 60, color: "#ffffff", size: 0.9 },
+    { k: "glints", r: [0, 0.37, 1, 1], n: 22, color: "#ffffff", size: 0.8 },
     { k: "birds", r: [0.05, 0.08, 0.95, 0.22], every: 11, n: 2, color: "rgba(255,255,255,.95)", size: 1.1 },
     { k: "rings", r: [0.15, 0.5, 0.85, 0.85], every: 9 }
   ],
