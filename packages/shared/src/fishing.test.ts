@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FISH, FISH_BY_ID, LOCATIONS, STARTER_LOADOUT, GEAR_BY_ID,
   Fight, fightParams, resolveLoadout, rollCast, simulateFight, validToggles, Retrieve, retrieveParams, simulateRetrieve, playRetrieveLikeHuman,
-  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, landingReach, LANDING_MAX_M, MIN_FIGHT_M, type FightParams, type Landing
+  GEAR, RODS, LOCATION_BY_ID, tackleProblem, spinRetrieveMs, sellPrice, xpForCatch, catchValue, incomePerHour, hoursForLevel, grossBetween, ECON, BOATS, boatClass, boatForClass, rentPrice, repairPrice, roundPrice, isRepairable, breakChance, rollBreak, breakRisk, gearRisk, isBreakable, isConsumable, packSize, referenceLoadouts, bestReference, locationTargets, levelFromXp, xpForLevel, MAX_LEVEL, MESSAGES, TICK_MS, landingReach, spawnChances, RARITY_CAP, referenceLoadouts as refLoadouts, LANDING_MAX_M, MIN_FIGHT_M, type FightParams, type Landing
 } from "./index";
 
 const gear = resolveLoadout(STARTER_LOADOUT);
@@ -208,7 +208,8 @@ describe("tackle kinds", () => {
 
   it("fish only bite on bait that attracts them", () => {
     const corn = resolveLoadout({ ...STARTER_LOADOUT, bait: "bait_corn" });
-    const allowed = new Set(Object.keys(corn.bait.attracts));
+    // Обычная и необычная рыба изредка берёт и на чужую наживку, редкая только на свою
+    const allowed = new Set([...Object.keys(corn.bait.attracts), ...pond.spawns.filter((x) => FISH_BY_ID[x.fishId]!.rarity <= 2).map((x) => x.fishId)]);
     for (let s = 1; s <= 300; s++) {
       const r = rollCast(s, pond, corn);
       if (!r.noBite) expect(allowed.has(r.fishId)).toBe(true);
@@ -409,5 +410,27 @@ describe("landing gear", () => {
   });
   it("is priced and sold for every item", () => {
     for (const g of GEAR.filter((x) => x.slot === "landing")) expect(g.price).toBeGreaterThan(0);
+  });
+});
+
+describe("rarity caps", () => {
+  it("no rare, epic or legendary fish takes more than its cap on any ordinary bait", () => {
+    for (const loc of LOCATIONS) {
+      for (const g of refLoadouts(loc)) {
+        if (g.bait.trophy) continue;
+        const ch = spawnChances(loc, g);
+        const sum = ch.reduce((a, c) => a + c.p, 0);
+        expect(sum, loc.id).toBeLessThanOrEqual(1 + 1e-9);
+        for (const c of ch) expect(c.p, `${loc.id}:${g.bait.id}:${c.fishId}`).toBeLessThanOrEqual(RARITY_CAP[FISH_BY_ID[c.fishId]!.rarity]! + 1e-9);
+      }
+    }
+  });
+  it("rare fish never come as bycatch and a pearl trophy bait lifts the cap", () => {
+    const corn = resolveLoadout({ ...STARTER_LOADOUT, bait: "bait_corn" });
+    for (const c of spawnChances(pond, corn)) if (FISH_BY_ID[c.fishId]!.rarity >= 3) expect(corn.bait.attracts[c.fishId]).toBeGreaterThan(0);
+    const gold = resolveLoadout({ ...STARTER_LOADOUT, bait: "bait_goldworm" });
+    const plain = Math.max(...spawnChances(pond, resolveLoadout({ ...STARTER_LOADOUT, bait: "bait_pea" })).filter((c) => FISH_BY_ID[c.fishId]!.rarity === 3).map((c) => c.p), 0);
+    expect(plain).toBeLessThanOrEqual(0.4 + 1e-9);
+    for (const c of spawnChances(pond, gold)) if (FISH_BY_ID[c.fishId]!.rarity === 3) expect(c.p).toBeLessThanOrEqual(0.6 + 1e-9);
   });
 });
