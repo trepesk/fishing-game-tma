@@ -4,6 +4,7 @@
  * Координаты задаются в долях картинки локации (u слева направо, v сверху вниз), поэтому эффекты
  * остаются на своих местах при любой обрезке экрана.
  */
+import { animationsOn } from "./settings";
 
 /** Прямоугольник в долях картинки: [u0, v0, u1, v1] */
 type R = [number, number, number, number];
@@ -98,10 +99,10 @@ function blob(color: string): HTMLCanvasElement {
 const cloudBufs = new WeakMap<Fx, { buf: HTMLCanvasElement; mask: HTMLCanvasElement }>();
 
 let reduced: boolean | null = null;
-/** Если в системе включено «уменьшить движение», живой фон не рисуем */
+/** Живой фон не рисуем, если он выключен в профиле или в системе включено «уменьшить движение» */
 export function ambientOff(): boolean {
   if (reduced === null) reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return reduced;
+  return reduced || !animationsOn();
 }
 
 /**
