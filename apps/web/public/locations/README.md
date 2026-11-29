@@ -37,6 +37,7 @@
 | `volcano_isle.jpg` | Вулканический остров |
 | `shark_shoal.jpg` | Акулья отмель |
 | `ocean_edge.jpg` | Край океана (платная) |
+| `storm_cape.jpg` | Мыс Бурь |
 | `ghost_town.jpg` | Мёртвый город |
 | `zone_heart.jpg` | Сердце Зоны |
 | `meteor_crater.jpg` | Метеоритный кратер |
