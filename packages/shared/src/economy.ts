@@ -54,6 +54,9 @@ export const ECON = {
   branchLead: 5,
   /** Наживка: доля от того, что на неё поймаешь; расчётное число забросов в час */
   baitShare: 0.06,
+  /** С уровнем наживка забирает больше: к уровню baitShareTopLevel доля дорастает до baitShareTop */
+  baitShareTop: 0.25,
+  baitShareTopLevel: 100,
   castsPerHour: 100,
   /** Искусственная приманка стоит столько минут дохода */
   lureMinutes: 2,
@@ -75,6 +78,12 @@ export const AUTO = -1;
 /** Целевой доход в час на уровне */
 export function incomePerHour(level: number): number {
   return ECON.baseIncome * Math.pow(2, (level - 1) / ECON.doublingLevels);
+}
+
+/** Доля часового дохода, которая уходит на наживку, на уровне наживки */
+export function baitShareAt(level: number): number {
+  const t = Math.min(1, Math.max(0, (level - 1) / (ECON.baitShareTopLevel - 1)));
+  return ECON.baitShare + (ECON.baitShareTop - ECON.baitShare) * t;
 }
 
 /** Сколько часов игры занимает уровень */
@@ -120,7 +129,7 @@ export function priceGear<T extends Gear>(items: T[]): T[] {
     if (fixed != null) { price.set(g.id, fixed); continue; }
     const income = incomePerHour(g.minLevel);
     if (g.slot === "bait") {
-      price.set(g.id, roundPrice(g.lure ? (income / 60) * ECON.lureMinutes : (ECON.baitShare * income * g.pack) / ECON.castsPerHour));
+      price.set(g.id, roundPrice(g.lure ? (income / 60) * ECON.lureMinutes : (baitShareAt(g.minLevel) * income * g.pack) / ECON.castsPerHour));
       continue;
     }
     if (g.slot === "line" || g.slot === "hook") {
