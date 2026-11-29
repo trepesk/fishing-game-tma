@@ -40,8 +40,8 @@ async function localIsUp() {
   try { await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(3000) }); return true; } catch { return false; }
 }
 
-async function waitPublic(url) {
-  const deadline = Date.now() + 90_000;
+async function waitPublic(url, ms) {
+  const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -81,13 +81,14 @@ const onData = async (buf) => {
   if (!m || found) return;
   found = true;
   const url = m[0];
-  console.log(`Туннель: ${url}\nЖду, пока адрес откроется из интернета...`);
-  if (!(await waitPublic(url))) {
-    console.log("! Адрес так и не открылся за 90 секунд. Проверьте, что pnpm dev работает, и перезапустите pnpm tunnel.");
-    return;
-  }
+  console.log(`Туннель: ${url}`);
+  // Новый адрес появляется в DNS не сразу. Ждём до 30 секунд, но кнопку ставим в любом случае:
+  // проверка с этого компьютера может не пройти из-за VPN или кэша DNS, а у Telegram адрес откроется
+  console.log("Проверяю, открывается ли адрес (до 30 секунд)...");
+  if (await waitPublic(url, 30_000)) console.log("✓ Адрес открывается");
+  else console.log(`! С этого компьютера адрес пока не открылся. Откройте ${url} в браузере: если там игра, всё в порядке`);
   writeWebappUrl(url);
-  console.log("✓ Адрес открывается, записан в .env как WEBAPP_URL");
+  console.log("✓ Адрес записан в .env как WEBAPP_URL");
   const token = readEnv().BOT_TOKEN;
   if (!token) { console.log("! BOT_TOKEN в .env пустой, кнопку бота поставить не могу"); return; }
   try {
