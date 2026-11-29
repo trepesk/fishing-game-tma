@@ -17,5 +17,6 @@ export * from "./tonus";
 export * from "./crafting";
 export * from "./treasure";
 export * from "./karma";
+export * from "./buildings";
 export * from "./quests";
 export * from "./data/quests";
