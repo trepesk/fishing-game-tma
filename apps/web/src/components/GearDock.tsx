@@ -69,7 +69,7 @@ function GearSheet({ slot, state, t, rodKind, current, onClose, onPick }: {
     return { miss: false, text: `+ ${reel.name[lang]}, ${bait.name[lang]}` };
   };
   const note = (g: Gear) => g.slot === "bait"
-    ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, lang).slice(0, 3).join(", ")}`
+    ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, lang, state.trophies).slice(0, 3).join(", ")}`
     : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t);
   return (
     <div className="gsheet-dim" onClick={onClose}>

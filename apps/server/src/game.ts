@@ -65,6 +65,7 @@ export async function getState(db: Db, id: number) {
     permits.push(r.location_id as string);
   }
   const soldToday = await soldTodayBySpecies(db, id);
+  const trophies = await trophiesOf(db, id);
   const broken = await brokenOf(db, id);
   const rented = await rentedBoats(db, id);
   const level = levelFromXp(p.xp);
@@ -74,8 +75,24 @@ export async function getState(db: Db, id: number) {
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
       loadout: p.loadout, locationId: p.location_id
     },
-    inventory, keepnet, permits, passes, soldToday, broken, rentedBoats: rented
+    inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented
   };
+}
+
+/** Трофеи: по каждому пойманному виду рекордный вес, где он взят, сколько поймано, на какие наживки и в каких местах рыба уже попадалась */
+async function trophiesOf(db: Db, id: number): Promise<Record<string, { kg: number; locationId: string; count: number; baits: string[]; locations: string[] }>> {
+  const res = await db.query(
+    `SELECT c.fish_id, max(c.weight_kg)::float8 AS kg, count(*)::int AS n,
+            (array_agg(c.location_id ORDER BY c.weight_kg DESC))[1] AS best_loc,
+            array_agg(DISTINCT c.location_id) AS locs,
+            array_remove(array_agg(DISTINCT k.loadout->>'bait'), NULL) AS baits
+       FROM catches c JOIN casts k ON k.id = c.cast_id
+      WHERE c.player_id = $1 GROUP BY c.fish_id`,
+    [id]
+  );
+  return Object.fromEntries(res.rows.map((r) => [r.fish_id as string, {
+    kg: Number(r.kg), locationId: r.best_loc as string, count: r.n as number, baits: r.baits as string[], locations: r.locs as string[]
+  }]));
 }
 
 async function soldTodayBySpecies(db: Db, id: number): Promise<Record<string, number>> {

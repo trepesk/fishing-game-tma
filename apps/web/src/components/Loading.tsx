@@ -30,9 +30,9 @@ export function Splash({ title, progress, step, tipLabel, tip }: { title: string
 }
 
 /** Загрузка локации на рыбалке: стеклянная карточка с регионом, названием, рыбой и полоской поверх размытой миниатюры */
-export function LocationLoading({ loc, lang, progress, t, bg = false }: { loc: Location; lang: Lang; progress: number; t: (k: MsgKey) => string; bg?: boolean }) {
+export function LocationLoading({ loc, lang, progress, t, bg = false, known = {} }: { loc: Location; lang: Lang; progress: number; t: (k: MsgKey) => string; bg?: boolean; known?: Record<string, { locations: string[] }> }) {
   const region = REGIONS.find((r) => r.id === loc.regionId);
-  const fish = [...loc.spawns].sort((a, b) => b.weight - a.weight).slice(0, 4).map((s) => FISH_BY_ID[s.fishId]?.name[lang]).filter(Boolean);
+  const fish = [...loc.spawns].filter((s) => known[s.fishId]?.locations.includes(loc.id)).sort((a, b) => b.weight - a.weight).slice(0, 4).map((s) => FISH_BY_ID[s.fishId]?.name[lang]).filter(Boolean);
   return <>
     {bg && <div className="locload-bg" style={{ backgroundImage: `url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.4) * 100)}%` }} />}
     <div className="locload-card">

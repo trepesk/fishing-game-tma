@@ -16,7 +16,7 @@ import { LocationLoading } from "../components/Loading";
 import { GearDock } from "../components/GearDock";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
-interface Result { key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
+interface Result { badge?: MsgKey; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
 
 interface Props extends ScreenProps {
   setBusy: (b: boolean) => void;
@@ -182,11 +182,14 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     const s = fight.current;
     if (!s) return;
     go("finishing");
+    const before = state.trophies;
     const res = await run(() => api.finish(castId.current, s.toggles));
     if (!res) return end({ key: "error" });
     if (res.outcome === "landed") {
       if (res.tournament) setScore(res.tournament.score);
-      return end({ key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament });
+      const old = before[res.fishId];
+      const badge: MsgKey | undefined = !old ? "trophyNew" : res.weightKg > old.kg ? "trophyBest" : undefined;
+      return end({ badge, key: "landed", fishId: res.fishId, weightKg: res.weightKg, xp: res.xp, tournament: res.tournament });
     }
     const keys: Record<string, MsgKey> = { line_broke: "lineBroke", reel_broke: "reelBroke", rod_broke: "rodBroke", escaped: "escaped", timeout: "timeout", rejected: "error" };
     end({ key: keys[res.outcome] ?? "error", lost: res.lost });
@@ -257,7 +260,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
       {idle && !pickLoc && (
         <GearDock state={state} t={t} run={run} inHands={inHands} locked={kit} bad={problem === "reel_mismatch" ? "reel" : problem === "bait_mismatch" ? "bait" : problem === "water_mismatch" ? "rod" : null} />
       )}
-      {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} />}
+      {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} known={state.trophies} />}
       {phase === "bite" && <BiteVignette />}
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
 
@@ -269,6 +272,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           <div className={`result ${result.key === "landed" ? "good" : ""}`}>
             {result.key === "landed" && result.fishId && <FishArt id={result.fishId} width={150} />}
             <b>{t(result.key)}</b>
+            {result.badge && <em className="trophy-badge">{t(result.badge)}</em>}
             {result.lost?.some((id) => !state.broken.includes(id)) ? <span>{t("lostGear")}: {result.lost.filter((id) => !state.broken.includes(id)).map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
             {result.lost?.some((id) => state.broken.includes(id)) ? <span>{t("brokenGear")}</span> : null}
             {result.fishId && <span>{FISH_BY_ID[result.fishId]!.name[lang]}, {result.weightKg!.toFixed(2)} {t("kg")} · +{result.xp} {t("xp")}{result.tournament ? ` · ${t(result.tournament.counted ? "tCounted" : "tNotCounted")}` : ""}</span>}

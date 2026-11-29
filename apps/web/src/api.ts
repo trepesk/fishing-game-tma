@@ -2,6 +2,7 @@ import type { FightParams, Lang, Loadout, Text, TournamentDraft, TournamentRules
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
+export interface Trophy { kg: number; locationId: string; count: number; baits: string[]; locations: string[] }
 export interface GameState {
   player: {
     id: number; firstName: string; lang: Lang; coins: number; pearls: number;
@@ -14,6 +15,8 @@ export interface GameState {
   /** Действующие пропуски на платные локации: до какого времени (ISO) */
   passes: Record<string, string>;
   soldToday: Record<string, number>;
+  /** Трофеи: рекорд по каждому пойманному виду, на что и где он уже попадался */
+  trophies: Record<string, Trophy>;
   /** Сломанные удилища, которые можно починить */
   broken: string[];
   /** Лодки, взятые напрокат на сегодня */

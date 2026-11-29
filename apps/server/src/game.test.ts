@@ -91,6 +91,12 @@ describe("api", () => {
     }
     expect(landed).not.toBeNull();
     expect(landed.state.keepnet).toHaveLength(1);
+    // Трофей появляется с первой же рыбой: рекорд, место и наживка, на которую она взяла
+    const tr = landed.state.trophies[landed.result.fishId];
+    expect(tr.kg).toBeCloseTo(landed.result.weightKg, 3);
+    expect(tr.count).toBe(1);
+    expect(tr.locations).toHaveLength(1);
+    expect(tr.baits).toHaveLength(1);
     expect(landed.state.player.xp).toBe(landed.result.xp);
 
     const s = await api("POST", "/api/sell", { catchIds: "all" });

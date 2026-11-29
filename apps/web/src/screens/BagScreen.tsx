@@ -62,7 +62,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
                   <GearArt gear={g} />
                   <span className="grow">
                     <b>{g.name[lang]}</b>
-                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, state.player.lang).slice(0, 3).join(", ")}${bitesList(g, state.player.lang).length > 3 ? "…" : ""}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
+                    <small>{slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, state.player.lang, state.trophies).slice(0, 3).join(", ")}${bitesList(g, state.player.lang, state.trophies).length > 3 ? "…" : ""}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
                   </span>
                   <span className="acts">
                     {misfit
