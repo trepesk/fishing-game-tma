@@ -340,7 +340,7 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
 async function liveTournament(db: Db, id: number, tournamentId: unknown): Promise<{ id: number; rules: TournamentRules }> {
   if (!Number.isSafeInteger(tournamentId)) throw new GameError("bad_tournament");
   const row = (await db.query(
-    `SELECT t.id, t.rules, (now() >= t.starts_at AND now() < t.ends_at) AS live, e.player_id AS joined
+    `SELECT t.id, t.rules, (now() >= t.starts_at AND now() < t.ends_at AND NOT t.registration AND t.cancelled_at IS NULL) AS live, e.player_id AS joined
      FROM tournaments t LEFT JOIN tournament_entries e ON e.tournament_id = t.id AND e.player_id = $2
      WHERE t.id = $1`,
     [tournamentId, id]
@@ -552,7 +552,7 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   let tournament: { counted: boolean; score: number } | undefined;
   let released = false;
   if (row.tournament_id != null) {
-    const tr = (await db.query("SELECT rules, now() < ends_at AS live FROM tournaments WHERE id = $1", [row.tournament_id])).rows[0];
+    const tr = (await db.query("SELECT rules, now() < ends_at AND NOT registration AND cancelled_at IS NULL AS live FROM tournaments WHERE id = $1", [row.tournament_id])).rows[0];
     if (tr) {
       const rules = tr.rules as TournamentRules;
       // Рыбу, пойманную выданным комплектом, отпускаем: иначе турнир стал бы способом заработка сильной снастью
@@ -567,9 +567,11 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
         if (counted) {
           await db.query(
             `UPDATE tournament_entries SET score = $3, fish_count = fish_count + 1,
-               scored_at = CASE WHEN $3 > score THEN now() ELSE scored_at END
+               scored_at = CASE WHEN $3 > score THEN now() ELSE scored_at END,
+               best_fish_id = CASE WHEN $4 > best_weight_kg THEN $5 ELSE best_fish_id END,
+               best_weight_kg = GREATEST(best_weight_kg, $4)
              WHERE tournament_id = $1 AND player_id = $2`,
-            [row.tournament_id, id, score]
+            [row.tournament_id, id, score, roll.weightKg, fish.id]
           );
         }
         tournament = { counted, score };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { LOCATION_BY_ID, REGIONS, payoutFor, tournamentPhase, type Lang, type MsgKey, type TournamentCurrency, type TournamentRules } from "@bite/shared";
+import { FISH_BY_ID, LOCATION_BY_ID, REGIONS, payoutFor, tournamentPhase, type Lang, type MsgKey, type TournamentCurrency, type TournamentRules } from "@bite/shared";
 import { api, type GameState, type TournamentInfo, type TournamentList } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { TournamentsSkeleton } from "../components/Loading";
@@ -17,6 +17,16 @@ export function formatLeft(ms: number, lang: Lang): string {
 
 export function formatScore(rules: TournamentRules, score: number, t: (k: MsgKey) => string): string {
   return rules.scoring === "count" ? `${score} ${t("pcs")}` : `${score.toFixed(2)} ${t("kg")}`;
+}
+
+/** Фаза турнира с учётом регистрации */
+export const phaseOf = (x: TournamentInfo, serverNow: number) =>
+  tournamentPhase(Date.parse(x.startsAt), Date.parse(x.endsAt), serverNow, { registration: x.registration, cancelled: x.cancelled });
+
+/** «30 мин», «2 ч», «1 ч 30 мин» */
+export function formatDuration(min: number, t: (k: MsgKey) => string): string {
+  const h = Math.floor(min / 60), m = min % 60;
+  return [h > 0 && `${h} ${t("tHour")}`, m > 0 && `${m} ${t("tMin")}`].filter(Boolean).join(" ");
 }
 
 /** Вид турнира по взносу: бесплатный, за монеты или только за жемчуг */
@@ -78,8 +88,12 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
   const r = x.rules;
   const loc = LOCATION_BY_ID[r.locationId];
   const region = loc && REGIONS.find((g) => g.id === loc.regionId);
-  const phase = tournamentPhase(Date.parse(x.startsAt), Date.parse(x.endsAt), serverNow);
+  const phase = phaseOf(x, serverNow);
   const kind = tournamentKind(r);
+  const reg = phase === "registration";
+  const need = Math.max(0, (r.minPlayers ?? 0) - x.entrants);
+  // В турнире на самую крупную рыбу рядом с участником виден вид его рыбы
+  const showFish = r.scoring === "biggest_fish";
   // Места: гарантированный приз и/или доля от взносов
   const places = Math.max(r.prizes.length, r.poolShares?.length ?? 0);
   // Призы считаются от текущего числа участников: доли от взносов растут, пока люди вступают
@@ -93,9 +107,11 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
   return (
     <section className="tcard">
       <div className="thero" style={loc ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 35%, rgba(0,0,0,.7)), url(/locations/${loc.art ?? loc.id}.jpg), url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.45) * 100)}%` } : undefined}>
-        <span className={`badge ${phase === "live" ? "live" : ""}`}>
-          {phase === "upcoming" ? `${t("tStartsIn")} ${formatLeft(Date.parse(x.startsAt) - serverNow, lang)}`
-            : phase === "live" ? `${t("tEndsIn")} ${formatLeft(Date.parse(x.endsAt) - serverNow, lang)}` : t("tFinished")}
+        <span className={`badge ${phase === "live" ? "live" : reg ? "reg" : ""}`}>
+          {reg ? `${t("tReg")} · ${x.entrants} / ${r.minPlayers}`
+            : phase === "upcoming" ? `${t("tStartsIn")} ${formatLeft(Date.parse(x.startsAt) - serverNow, lang)}`
+            : phase === "live" ? `${t("tEndsIn")} ${formatLeft(Date.parse(x.endsAt) - serverNow, lang)}`
+            : phase === "cancelled" ? t("tCancelled") : t("tFinished")}
         </span>
         <div className="thero-foot">
           <h4>{x.title[lang]}</h4>
@@ -107,12 +123,22 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
       </div>
 
       <div className="tbody">
+        {reg && r.minPlayers !== undefined && (
+          <div className="treg">
+            <div className="treg-head"><b>{x.entrants} / {r.minPlayers}</b><span>{t("tRegNeed")}: {need}</span></div>
+            <span className="treg-bar"><i style={{ width: `${Math.min(100, (x.entrants / r.minPlayers) * 100)}%` }} /></span>
+            <small>{t("tRegCloses")} {formatLeft(Date.parse(x.endsAt) - serverNow, lang)}</small>
+          </div>
+        )}
+        {phase === "cancelled" && <p className="tcancel">{t("tCancelledNote")}</p>}
         <dl className="tfacts">
           <div><dt>{t("tfLocation")}</dt><dd>{loc?.name[lang] ?? r.locationId}{region && <small>{region.name[lang]}</small>}</dd></div>
           <div><dt>{t("tfCost")}</dt><dd>{r.entry.amount > 0 ? <Amount n={r.entry.amount} currency={r.entry.currency} t={t} /> : <span className="free">{t("tfFree")}</span>}</dd></div>
           <div><dt>{t("tfLevel")}</dt><dd>{levelLabel(r, t)}</dd></div>
           <div><dt>{t("tfGear")}</dt><dd>{t(`tGear_${r.gear}` as MsgKey)}</dd></div>
           <div><dt>{t("tfScoring")}</dt><dd>{t(`tScoring_${r.scoring}` as MsgKey)}</dd></div>
+          {r.minPlayers !== undefined && reg && <div><dt>{t("tfStart")}</dt><dd>{t("tfStartWhen")} {r.minPlayers} {t("tfPlayersGen")}</dd></div>}
+          {r.durationMin !== undefined && <div><dt>{t("tfDuration")}</dt><dd>{formatDuration(r.durationMin, t)}</dd></div>}
           <div><dt>{t("tfPlayers")}</dt><dd>{x.entrants}{r.maxPlayers ? ` / ${r.maxPlayers}` : ""}</dd></div>
         </dl>
 
@@ -148,10 +174,10 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
             <ol className="tplayers">
               {top.map((e) => (
                 <li key={e.playerId} className={e.playerId === state.player.id ? "me" : ""}>
-                  <b>{e.rank}</b><span>{e.name}</span><em>{e.score > 0 ? formatScore(r, e.score, t) : "—"}</em>
+                  <b>{e.rank}</b><span>{e.name}{showFish && e.bestFishId && <small>{FISH_BY_ID[e.bestFishId]?.name[lang]}</small>}</span><em>{e.score > 0 ? formatScore(r, e.score, t) : "—"}</em>
                 </li>
               ))}
-              {meOutside && <li className="me"><b>{meOutside.rank}</b><span>{meOutside.name}</span><em>{meOutside.score > 0 ? formatScore(r, meOutside.score, t) : "—"}</em></li>}
+              {meOutside && <li className="me"><b>{meOutside.rank}</b><span>{meOutside.name}{showFish && meOutside.bestFishId && <small>{FISH_BY_ID[meOutside.bestFishId]?.name[lang]}</small>}</span><em>{meOutside.score > 0 ? formatScore(r, meOutside.score, t) : "—"}</em></li>}
               {rest > 0 && <li className="more">{lang === "ru" ? `${t("tfMore")} ${rest}` : `+${rest} more`}</li>}
             </ol>
           )}
@@ -163,20 +189,20 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
               <span className="tagon">
                 {phase === "finished" && (x.me.prizeCoins > 0 || x.me.prizePearls > 0)
                   ? `${t("tPrizeWon")}: ${[x.me.prizeCoins > 0 && `${x.me.prizeCoins} ${t("coins").toLowerCase()}`, x.me.prizePearls > 0 && `${x.me.prizePearls} ${t("pearls").toLowerCase()}`].filter(Boolean).join(", ")}`
-                  : x.me.score > 0 ? `${t("tYourPlace")}: ${x.me.rank}` : t("tJoined")}
+                  : phase === "cancelled" ? t("tCancelled") : reg ? t("tRegistered") : x.me.score > 0 ? `${t("tYourPlace")}: ${x.me.rank}` : t("tJoined")}
               </span>
               {phase === "live" && <button className="mini" onClick={() => onFish({ id: x.id, title: x.title, rules: r, endsAt: x.endsAt })}>{t("tFish")}</button>}
             </>
-          ) : phase === "finished" ? null : !levelOk(r, state.player.level) ? (
+          ) : phase === "finished" || phase === "cancelled" ? null : !levelOk(r, state.player.level) ? (
             <span className="lock">{t("needLevel")} {r.minLevel}{r.maxLevel ? `–${r.maxLevel}` : ""}</span>
           ) : (
             <button className="mini" onClick={async () => {
               const join = async () => { await run(() => api.joinTournament(x.id)); await reload(); };
               // Платный вход подтверждается, бесплатный сразу
-              if (r.entry.amount > 0) setAsk({ title: "joinQ", name: x.title[lang], price: r.entry.amount, currency: r.entry.currency, ok: "tJoin", onOk: join });
+              if (r.entry.amount > 0) setAsk({ title: "joinQ", name: x.title[lang], price: r.entry.amount, currency: r.entry.currency, ok: reg ? "tRegister" : "tJoin", onOk: join });
               else await join();
             }}>
-              {t("tJoin")}{r.entry.amount > 0 ? ` · ${r.entry.amount} ${t(r.entry.currency).toLowerCase()}` : ""}
+              {t(reg ? "tRegister" : "tJoin")}{r.entry.amount > 0 ? ` · ${r.entry.amount} ${t(r.entry.currency).toLowerCase()}` : ""}
             </button>
           )}
         </div>

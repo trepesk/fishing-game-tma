@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { tournamentPhase, type MsgKey } from "@bite/shared";
+import type { MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { ConfirmBuy, type BuyAsk } from "./ConfirmBuy";
-import { TournamentCard, formatLeft, levelOk, tournamentKind, useTournaments } from "../screens/TournamentsScreen";
+import { TournamentCard, formatLeft, levelOk, phaseOf, tournamentKind, useTournaments } from "../screens/TournamentsScreen";
 
 /** Короткий обратный отсчёт для узкой плашки: «1:58:07», «04:32», больше суток «2 д 5 ч» */
 function countdown(ms: number, lang: "ru" | "en"): string {
@@ -32,10 +32,12 @@ export function TourRail({ state, t, run, hidden, onFish }: Props) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [ask, setAsk] = useState<BuyAsk | null>(null);
 
-  // Сверху те, что закончатся раньше
-  const live = (data?.tournaments ?? [])
-    .filter((x) => tournamentPhase(Date.parse(x.startsAt), Date.parse(x.endsAt), serverNow) === "live")
-    .sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt));
+  // Идущие сверху (раньше кончаются выше), под ними те, где идёт регистрация (ближе к набору выше)
+  const all = data?.tournaments ?? [];
+  const running = all.filter((x) => phaseOf(x, serverNow) === "live").sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt));
+  const registering = all.filter((x) => phaseOf(x, serverNow) === "registration")
+    .sort((a, b) => ((b.entrants / (b.rules.minPlayers ?? 1)) - (a.entrants / (a.rules.minPlayers ?? 1))));
+  const live = [...running, ...registering];
   const open = live.find((x) => x.id === openId) ?? data?.tournaments.find((x) => x.id === openId) ?? null;
   if (live.length === 0 && !open) return null;
 
@@ -47,9 +49,10 @@ export function TourRail({ state, t, run, hidden, onFish }: Props) {
             const r = x.rules;
             const kind = tournamentKind(r);
             const left = Date.parse(x.endsAt) - serverNow;
+            const reg = x.registration;
             const locked = !x.me && !levelOk(r, state.player.level);
             return (
-              <button key={x.id} className={`tchip k-${kind}${x.me ? " joined" : ""}${locked ? " locked" : ""}${left < 10 * 60_000 ? " soon" : ""}`} onClick={() => setOpenId(x.id)}>
+              <button key={x.id} className={`tchip k-${kind}${x.me ? " joined" : ""}${locked ? " locked" : ""}${!reg && left < 10 * 60_000 ? " soon" : ""}${reg ? " reg" : ""}`} onClick={() => setOpenId(x.id)}>
                 <span className="tchip-ico" aria-hidden="true">
                   {kind === "pearls" ? <i className="pearl-dot" /> : (
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -60,7 +63,9 @@ export function TourRail({ state, t, run, hidden, onFish }: Props) {
                 <span className="tchip-txt">
                   <b>{x.title[lang]}</b>
                   <small>
-                    <time>{countdown(left, lang)}</time>
+                    {reg
+                      ? <span className="tchip-reg"><i style={{ width: `${Math.min(100, (x.entrants / (r.minPlayers ?? 1)) * 100)}%` }} /><b>{x.entrants}/{r.minPlayers}</b></span>
+                      : <time>{countdown(left, lang)}</time>}
                     {r.minLevel > 1 && <em>{r.minLevel}+ {t("tLvl")}</em>}
                   </small>
                 </span>
