@@ -44,7 +44,7 @@ export function ReelsDemo() {
                     <span className="grow">
                       <b>{r.name.ru}</b>{r.premium && <small className="demo-en"> жемчуг</small>}
                       <small className="demo-en">{r.name.en}</small>
-                      <small>уровень {r.minLevel} · подмотка ×{r.reelSpeed} · фрикцион {Math.round(r.drag * 100)}%</small>
+                      <small>уровень {r.minLevel} · до {r.maxKg} кг · подмотка ×{r.reelSpeed} · фрикцион {Math.round(r.drag * 100)}%</small>
                     </span>
                     <span className="demo-price">{price(r)}</span>
                   </div>
@@ -55,7 +55,7 @@ export function ReelsDemo() {
               {reels.map((r) => (
                 <figure key={r.id}>
                   <ReelCanvas look={r.look} size={150} />
-                  <figcaption>{r.name.ru}<small>уровень {r.minLevel}</small></figcaption>
+                  <figcaption>{r.name.ru}<small>уровень {r.minLevel} · класс {r.look.tier}</small></figcaption>
                 </figure>
               ))}
             </div>
