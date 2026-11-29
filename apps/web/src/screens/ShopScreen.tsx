@@ -177,14 +177,14 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
 
       {pearlItems.length > 0 && (
         <div className="pearl-shelf">
-          <div className="pearl-shelf-head"><span className="pearl-dot" />{t("pearlShelf")}<small>{t("noBreak")}</small></div>
+          <div className="pearl-shelf-head"><span className="pearl-dot" />{t("pearlShelf")}<small>{t(slot === "chum" ? "chumPearlNote" : "noBreak")}</small></div>
           <div className="shop-ladder">{pearlItems.map(step)}</div>
         </div>
       )}
       <div className="shop-ladder">{coinItems.map(step)}</div>
       {slot === "line" && <p className="tip">{t("lineStrongNote")}</p>}
       {slot === "chum" && <p className="tip">{t("chumHere")} {t("chumReplace")}</p>}
-      <p className="tip">{t("premiumSoon")}</p>
+      {slot !== "chum" && <p className="tip">{t("premiumSoon")}</p>}
       </>}
 
       {ask && <ConfirmBuy ask={ask} wallet={coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
