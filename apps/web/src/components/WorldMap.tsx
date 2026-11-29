@@ -918,6 +918,12 @@ function ZoneMap() {
       <path d="M22 112 H78 L74 124 H26Z" {...water} />
       <g transform="translate(72 106)"><rect x="-5" y="-4" width="10" height="6" fill="#8a5a3a" /><rect x="-3.6" y="-9" width="2.2" height="5" fill="#6d4a34" /><rect x="1.4" y="-7.4" width="2" height="3.4" fill="#6d4a34" /><path d="M-2.5 -9.6 q1.4 -2.4 0 -4.6" fill="none" stroke="#c8e65a" strokeWidth=".7" strokeLinecap="round" opacity=".8" /></g>
       <path d="M30 108 v5 M36 108 v5" stroke="#a8643a" strokeWidth="1.6" strokeLinecap="round" /><path d="M30 114 v2 M36 114 v2" stroke="#d8ff7a" strokeWidth=".8" strokeLinecap="round" />
+      {/* Город-призрак: пустые дома у затона, вдали станция */}
+      <ellipse cx="70" cy="96" rx="13" ry="5.6" {...water} fill="#567a6a" />
+      <g transform="translate(60 86)">
+        <rect x="0" y="-7" width="4" height="9" fill="#8a8c84" /><rect x="5" y="-10" width="4.4" height="12" fill="#9a9c94" /><rect x="10.4" y="-6" width="4" height="8" fill="#7d7f78" /><rect x="15.4" y="-8.6" width="3.6" height="10.6" fill="#8a8c84" />
+        <path d="M1 -5 h2 M1 -2.6 h2 M6 -8 h2.4 M6 -5.4 h2.4 M6 -2.8 h2.4 M11.4 -4 h2 M11.4 -1.6 h2 M16.2 -6.6 h2 M16.2 -4 h2" stroke="#2c2a22" strokeWidth=".7" />
+      </g>
       {/* Затонувшая ярмарка: карусель и горка в воде */}
       <ellipse cx="33" cy="87" rx="15" ry="8" {...water} fill="#4f7f52" />
       <g transform="translate(26 82)"><path d="M-5 0 L0 -5 L5 0Z" fill="#d05a5a" /><path d="M-2.4 -2.4 L0 -5 L2.4 -2.4Z" fill="#f2e2a8" /><path d="M-4 0 v3 M0 0 v3.6 M4 0 v3" stroke="#e8d9a0" strokeWidth=".6" /><circle cx="0" cy="-5.6" r=".7" fill="#ffd65a" /></g>
@@ -940,7 +946,7 @@ function ZoneMap() {
       {sparks.map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".6" fill="#d8ff7a" opacity=".8" />)}
       {/* тропа */}
       <g fill="none" strokeLinecap="round">
-        {["M46 111 Q40 102 36 96", "M44 82 Q52 72 56 66", "M62 50 Q56 42 52 37"].map((d) => (
+        {["M66 100 Q62 106 58 111", "M46 111 Q40 102 36 96", "M44 82 Q52 72 56 66", "M62 50 Q56 42 52 37"].map((d) => (
           <g key={d}><path d={d} stroke="#14101e" strokeWidth="2" opacity=".3" /><path d={d} stroke="#c8b98a" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
         ))}
       </g>

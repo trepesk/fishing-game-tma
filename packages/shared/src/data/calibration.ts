@@ -54,6 +54,7 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   stargazer_hole: { coin: 112, xp: 19.2 },
   sleeping_ice: { coin: 428, xp: 24.9 },
   crystal_palace: { coin: 123, xp: 18.9 },
+  ghost_town: { coin: 33.4, xp: 33.8 },
   rusty_canal: { coin: 101, xp: 38.1 },
   drowned_funfair: { coin: 131, xp: 25 },
   meteor_crater: { coin: 261, xp: 23.4 },

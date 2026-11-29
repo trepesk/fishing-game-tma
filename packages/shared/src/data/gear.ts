@@ -14,7 +14,7 @@ const OTHER: Gear[] = [
   { id: "hook_sea", slot: "hook", name: { ru: "Морской крючок №12/0", en: "Sea Hook #12/0" }, price: AUTO, premium: false, minLevel: 52, minKg: 15, maxKg: 1000 },
   // Наживка и приманки. tackle: к какому удилищу подходит; lure: искусственная, не тратится на заброс
   { id: "bait_worm", slot: "bait", name: { ru: "Червь", en: "Worm" }, price: AUTO, premium: false, minLevel: 1, pack: 20, tackle: "float",
-    attracts: { crucian: 1.2, perch: 1.5, roach: 1, tench: 1.2, bream: 1, ide: 1, chub: 0.8, eel: 1.5, gudgeon: 1.3, rotan: 1.6, burbot: 1.2, vobla: 1.3, sabrefish: 1, nase: 1.2, volga_zander: 0.8, wild_carp: 1, sterlet: 1.6, sturgeon: 0.6, minnow: 1.5, trout: 1.3, grayling: 1.4, whitefish: 1.2, char: 1, lenok: 1, piranha: 1.2, pacu: 0.8 } },
+    attracts: { crucian: 1.2, perch: 1.5, roach: 1, tench: 1.2, bream: 1, ide: 1, chub: 0.8, eel: 1.5, gudgeon: 1.3, rotan: 1.6, burbot: 1.2, vobla: 1.3, sabrefish: 1, nase: 1.2, volga_zander: 0.8, wild_carp: 1, sterlet: 1.6, sturgeon: 0.6, minnow: 1.5, trout: 1.3, grayling: 1.4, whitefish: 1.2, char: 1, lenok: 1, piranha: 1.2, pacu: 0.8, rust_roach: 1.4, two_head_ruffe: 1.5, three_eyed_perch: 1.4, toothy_crucian: 1.2 } },
   { id: "bait_bread", slot: "bait", name: { ru: "Хлебный мякиш", en: "Bread" }, price: AUTO, premium: false, minLevel: 1, pack: 20, tackle: "float",
     attracts: { crucian: 1.5, roach: 1.4, rudd: 1.5, silverbream: 1.2, carp: 1, chub: 1.2, dace: 1, vobla: 1.2, nase: 1, grass_carp: 1.3, silver_carp: 1.4, minnow: 1 } },
   { id: "bait_maggot", slot: "bait", name: { ru: "Опарыш", en: "Maggots" }, price: AUTO, premium: false, minLevel: 3, pack: 20, tackle: "float",
@@ -42,7 +42,7 @@ const OTHER: Gear[] = [
   { id: "lure_swimbait", slot: "bait", name: { ru: "Большой свимбейт", en: "Big Swimbait" }, price: AUTO, premium: false, minLevel: 58, pack: 1, tackle: "spin", lure: true,
     attracts: { arapaima: 2, piraiba: 1.6, redtail: 2, tiger_catfish: 1.8, payara: 2, golden_dorado: 1.6, catfish: 1.6, taimen: 1.6 } },
   { id: "bait_bloodworm", slot: "bait", name: { ru: "Мотыль", en: "Bloodworm" }, price: AUTO, premium: false, minLevel: 22, pack: 20, tackle: "float",
-    attracts: { frost_ruffe: 1.8, snow_roach: 1.6, ice_perch: 1.6, moon_smelt: 1.6, icicle_fish: 1.4, rime_fish: 1.4, polar_whitefish: 1.2, snowman_perch: 0.8, roach: 1.4, perch: 1.2 } },
+    attracts: { frost_ruffe: 1.8, snow_roach: 1.6, ice_perch: 1.6, moon_smelt: 1.6, icicle_fish: 1.4, rime_fish: 1.4, polar_whitefish: 1.2, snowman_perch: 0.8, roach: 1.4, perch: 1.2, rust_roach: 1.8, two_head_ruffe: 1.6, three_eyed_perch: 1.6, toothy_crucian: 1.6, glow_bream: 1.4 } },
   { id: "lure_icespoon", slot: "bait", name: { ru: "Зимняя блесна", en: "Ice Spoon" }, price: AUTO, premium: false, minLevel: 30, pack: 1, tackle: "spin", lure: true,
     attracts: { snowman_perch: 2, crystal_pike: 2, blizzard_nelma: 1.8, glow_char: 1.6, ice_perch: 1.4, aurora_fish: 1.4 } },
   { id: "bait_glowgrub", slot: "bait", name: { ru: "Светящийся мормыш", en: "Glow Grub" }, price: AUTO, premium: false, minLevel: 35, pack: 20, tackle: "float",

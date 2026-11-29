@@ -2,7 +2,7 @@ import { permitPrice } from "../economy";
 import type { Location, Region } from "../types";
 
 /** free: путёвка не нужна. Остальным цену путёвки считает формула от econLevel. */
-const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
+const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[] = [
   {
     id: "reed_pond",
     free: true,
@@ -1277,6 +1277,29 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "ghost_town",
+    feeMult: 20,
+    name: { ru: "Город-призрак", en: "Ghost Town" },
+    description: {
+      ru: "Пустой город на краю Зоны. С набережной видна старая станция за рекой, а в затоне у домов уже клюёт первая рыба-мутант. Путёвка дорогая, зато улов здесь стоит заметно больше.",
+      en: "An empty city on the edge of the Zone. The old power station is visible across the river, and the first mutant fish already bite in the backwater by the houses. The permit is expensive, but the catch here is worth far more."
+    },
+    minLevel: 25,
+    econLevel: 35,
+    reserve: false,
+    castDistance: 20,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "zone", mapX: 0.7, mapY: 0.68,
+    spawns: [
+      { fishId: "rust_roach", weight: 30 },
+      { fishId: "two_head_ruffe", weight: 26 },
+      { fishId: "three_eyed_perch", weight: 24 },
+      { fishId: "toothy_crucian", weight: 14 },
+      { fishId: "glow_bream", weight: 6 }
+    ]
+  },
+  {
     id: "rusty_canal",
     free: true,
     pearlFee: 30,
@@ -1383,7 +1406,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   }
 ];
 
-export const LOCATIONS: Location[] = RAW.map(({ free, ...l }) => ({ ...l, dailyFee: free ? 0 : permitPrice(l.econLevel) }));
+export const LOCATIONS: Location[] = RAW.map(({ free, feeMult, ...l }) => ({ ...l, dailyFee: free ? 0 : permitPrice(l.econLevel) * (feeMult ?? 1) }));
 
 export const LOCATION_BY_ID: Record<string, Location> = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
 

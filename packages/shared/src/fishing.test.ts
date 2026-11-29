@@ -124,9 +124,13 @@ describe("economy", () => {
   });
   it("permits cost a few minutes of the location income; the first pond is free", () => {
     expect(LOCATION_BY_ID.reed_pond!.dailyFee).toBe(0);
-    for (const loc of LOCATIONS.filter((l) => l.id !== "reed_pond" && !l.pearlFee)) {
+    for (const loc of LOCATIONS.filter((l) => l.id !== "reed_pond" && l.id !== "ghost_town" && !l.pearlFee)) {
       expect(loc.dailyFee / (incomePerHour(loc.econLevel) / 60), loc.id).toBeCloseTo(ECON.permitMinutes, 0);
     }
+    // Город-призрак: дорогая путёвка за монеты, около часа дохода локации
+    const town = LOCATION_BY_ID.ghost_town!;
+    expect(town.dailyFee / incomePerHour(town.econLevel)).toBeGreaterThan(0.8);
+    expect(town.dailyFee / incomePerHour(town.econLevel)).toBeLessThan(1.2);
   });
   it("a pearl location charges pearls instead of coins and pays like a higher level", () => {
     const farm = LOCATION_BY_ID.fish_farm!;
