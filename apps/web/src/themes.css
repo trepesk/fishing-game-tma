@@ -260,3 +260,20 @@
 /* Перекус открывается поверх пейзажа: берём цвета меню, а не стеклянные цвета рыбалки */
 [data-ui] .snack-sheet { --ink: var(--m-ink); --mute: var(--m-mute); --line: var(--m-sep); --sep: var(--m-sep); color: var(--m-ink); }
 .tonus-slot.tour { top: calc(var(--top-h) + 58px); }
+
+/* ---------- Карма ---------- */
+.tonus-slot { display: grid; justify-items: start; gap: 6px; }
+.tonus.karma { --tn: #c99bff; }
+.tonus.karma .tn-track i { background: linear-gradient(90deg, #9b6bff, #e3b6ff); }
+.tonus.karma.empty { --tn: rgba(255, 255, 255, .45); }
+.tonus .km-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tn); color: #2a1450; }
+.km-big { --tn: #9b6bff; }
+.km-big .tn-track i { background: linear-gradient(90deg, #9b6bff, #d9a8ff); }
+.km-boosts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.km-boost { display: grid; gap: 2px; padding: 8px 4px; border-radius: 12px; text-align: center; background: var(--off-bg, rgba(255, 255, 255, .06)); font-size: 11px; color: var(--mute); }
+.km-boost b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.km-boost.r2 b { color: #4cc26a; } .km-boost.r3 b { color: #3d9bff; } .km-boost.r4 b { color: #b06bff; } .km-boost.r5 b { color: #f0a020; }
+.km-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--mute); text-align: left; }
+.list .tonus.karma { color: var(--ink); }
+.shop-confirm-btns.one { grid-template-columns: 1fr; }
+.lock.wrap { white-space: normal; line-height: 1.35; }

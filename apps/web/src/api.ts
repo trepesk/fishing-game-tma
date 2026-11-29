@@ -10,6 +10,8 @@ export interface GameState {
     loadout: Loadout; locationId: string;
     /** Тонус на момент ответа сервера и ёмкость шкалы на уровне; дальше сам растёт на 10% шкалы в час */
     tonus: number; tonusMax: number;
+    /** Карма на момент ответа сервера и размер шкалы; дальше сама тает */
+    karma: number; karmaMax: number;
   };
   inventory: Record<string, number>;
   keepnet: CatchItem[];
@@ -76,7 +78,7 @@ export const api = {
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
   useChum: (gearId: string) => call<R<null>>("/chum", { gearId }),
-  release: (catchId: number) => call<R<{ released: number }>>("/release", { catchId }),
+  release: (catchId: number) => call<R<{ released: number; karmaGain: number; karma: number }>>("/release", { catchId }),
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
   tournaments: () => call<TournamentList>("/tournaments", undefined, "GET"),
   joinTournament: (tournamentId: number) => call<R<null>>("/tournaments/join", { tournamentId }),
