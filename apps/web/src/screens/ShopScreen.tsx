@@ -21,6 +21,8 @@ export { stats as gearStats };
 /** Рыба, которая клюёт на наживку: сначала та, что берёт охотнее всего */
 export function bitesList(g: Gear, lang: Lang): string[] {
   if (g.slot !== "bait") return [];
+  // Трофейная наживка берёт всю рыбу раздела, список был бы на полэкрана
+  if (g.trophy) return [lang === "ru" ? "вся рыба, редкая берёт охотнее, вес крупнее" : "all fish, rare ones bite more often and come heavier"];
   return Object.entries(g.attracts).sort((a, b) => b[1] - a[1]).map(([id]) => FISH_BY_ID[id]?.name[lang]).filter((n): n is string => !!n);
 }
 

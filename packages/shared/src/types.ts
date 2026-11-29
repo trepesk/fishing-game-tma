@@ -303,6 +303,8 @@ export interface Bait extends GearBase {
   attracts: Record<string, number>;
   /** Сколько штук в пачке */
   pack: number;
+  /** Трофейная наживка за жемчуг: рыба берёт крупнее. 1 обычная, 2 заметно крупнее. */
+  trophy?: number;
 }
 
 export type Gear = Rod | Reel | Line | Hook | Bait;

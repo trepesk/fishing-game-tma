@@ -346,7 +346,8 @@ async function applyLosses(db: Db, id: number, loadout: Loadout, gear: ReturnTyp
   if (outcome === "line_broke" && isConsumable(gear.line)) lose.push(gear.line);
   if (outcome === "line_broke" || outcome === "reel_broke" || outcome === "rod_broke") {
     if (isConsumable(gear.hook)) lose.push(gear.hook);
-    if (gear.bait.lure) lose.push(gear.bait);
+    // Жемчужная приманка не теряется
+    if (gear.bait.lure && !gear.bait.premium) lose.push(gear.bait);
   }
   if (outcome === "reel_broke" && isBreakable(gear.reel)) lose.push(gear.reel);
   if (outcome === "rod_broke" && isBreakable(gear.rod)) lose.push(gear.rod);

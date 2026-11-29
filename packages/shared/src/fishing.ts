@@ -86,7 +86,7 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear): CastR
   const waitMs = spin ? spinRetrieveMs(loc) : Math.round(14000 * (1 + gear.line.visibility * 0.3));
   if (!spawn || (spin && re < SPIN_EMPTY_CHANCE)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: waitMs, fightSeed: 0 };
   const fish = FISH_BY_ID[spawn.fishId]!;
-  const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4);
+  const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / (gear.bait.trophy ?? 1));
   const weightKg = Math.round(w * 1000) / 1000;
   const biteDelayMs = spin ? Math.round(1500 + rd * (waitMs - 2500)) : Math.round((2500 + rd * 9000) * (1 + gear.line.visibility * 0.3));
   const fightSeed = Math.floor(rs * 2 ** 31);

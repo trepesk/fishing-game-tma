@@ -1,5 +1,6 @@
-import type { Gear, Loadout } from "../types";
+import type { Bait, Gear, Loadout } from "../types";
 import { AUTO, priceGear } from "../economy";
+import { FISH } from "./fish";
 import { LINES } from "./lines";
 import { REELS } from "./reels";
 import { RODS } from "./rods";
@@ -164,7 +165,37 @@ const OTHER: Gear[] = [
     attracts: { halibut: 2.4, grouper: 2.2, opah: 2.2, anglerfish: 2, abyss_eel: 1.8, lava_grouper: 2, greenland_shark: 1.6, oarfish: 1.6, bone_tuna: 1.4 } }
 ];
 
-export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER)];
+/**
+ * Трофейные наживки за жемчуг, по две в каждый раздел. Берут всю рыбу своего раздела до уровня upTo,
+ * но редкая клюёт намного охотнее обычной, а вес выходит крупнее (trophy).
+ * Наживка продаётся пачкой, приманка одна и не теряется при обрыве.
+ */
+const RARITY_PULL = [0.3, 0.6, 1.6, 2.4, 3];
+const RARITY_OF: Record<string, number> = Object.fromEntries(FISH.map((f) => [f.id, f.rarity]));
+function trophyAttracts(tackle: Bait["tackle"], upTo: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const g of OTHER) {
+    if (g.slot !== "bait" || g.tackle !== tackle || g.minLevel > upTo) continue;
+    for (const id of Object.keys(g.attracts)) out[id] = RARITY_PULL[(RARITY_OF[id] ?? 1) - 1] ?? 1;
+  }
+  return out;
+}
+const pearlBait = (id: string, ru: string, en: string, tackle: Bait["tackle"], lure: boolean, role: "boost" | "top", minLevel: number, price: number, upTo: number): Bait => ({
+  id, slot: "bait", name: { ru, en }, price, premium: true, role, minLevel, pack: lure ? 1 : 10, tackle, ...(lure ? { lure: true } : {}),
+  trophy: role === "top" ? 2 : 1.5, attracts: trophyAttracts(tackle, upTo)
+});
+const PEARL_BAITS: Bait[] = [
+  pearlBait("bait_goldworm", "Золотой мотыль", "Golden Bloodworm", "float", false, "boost", 4, 15, 45),
+  pearlBait("bait_pearlboilie", "Бойл «Жемчужина»", "Pearl Boilie", "float", false, "top", 30, 40, 100),
+  pearlBait("lure_pearlspinner", "Перламутровая вертушка", "Mother-of-Pearl Spinner", "spin", true, "boost", 9, 150, 45),
+  pearlBait("lure_phoenix", "Воблер «Феникс»", "Phoenix Wobbler", "spin", true, "top", 45, 600, 100),
+  pearlBait("bait_pearlshrimp", "Жемчужная креветка", "Pearl Shrimp", "sea", false, "boost", 32, 20, 70),
+  pearlBait("bait_goldsquid", "Золотой кальмар", "Golden Squid", "sea", false, "top", 70, 50, 100),
+  pearlBait("lure_pearlpilker", "Жемчужный пилькер", "Pearl Pilker", "sea", true, "boost", 34, 200, 70),
+  pearlBait("lure_kraken", "Тиза «Кракен»", "Kraken Skirt Lure", "sea", true, "top", 80, 800, 100)
+];
+
+export const GEAR: Gear[] = [...RODS, ...REELS, ...LINES, ...priceGear(OTHER), ...PEARL_BAITS];
 
 export const GEAR_BY_ID: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 
