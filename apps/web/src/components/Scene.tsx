@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { drawFloat, type FloatStyle } from "../floatArt";
-import { AMBIENT, ambientOff, drawAmbient, type Rect } from "../ambient";
+import { AMBIENT, WATER, ambientOff, drawAmbient, type Rect } from "../ambient";
 
 export interface SceneView {
   /** idle: ничего в воде; float: поплавок; bite: поплавок ныряет; fight: рыба на леске */
@@ -99,7 +99,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         ctx.imageSmoothingQuality = "high";
         if (thumb && fade < 1) drawBg(thumb, 1);
         if (full) drawBg(full, thumb ? fade : 1);
-        if (full && ambient) drawAmbient(ctx, ambient, full, bgRect, W, H, time, thumb ? fade : 1);
+        if (full && ambient) drawAmbient(ctx, ambient, full, bgRect, W, H, time, thumb ? fade : 1, WATER[locationId]);
       } else if (missing < 2) {
         ctx.fillStyle = "#0e161e"; ctx.fillRect(0, 0, W, H);
       } else {
