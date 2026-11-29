@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Retrieve, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
+import { Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
@@ -9,6 +9,7 @@ import { WorldMap } from "../components/WorldMap";
 import { Gauge } from "../components/Gauge";
 import { BiteVignette, StrikeZone } from "../components/StrikeZone";
 import { RetrieveMeter } from "../components/RetrieveMeter";
+import { CastPower } from "../components/CastPower";
 import { renderRod } from "../rodArt";
 import { FLOAT_BY_ID } from "../floatArt";
 import { haptic } from "../telegram";
@@ -56,6 +57,9 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
   /** Проводка приманкой: модель, журнал нажатий от начала проводки */
   const retr = useRef<{ r: Retrieve; start: number; toggles: number[]; cur: { i: number }; pressed: boolean } | null>(null);
   const [retrHud, setRetrHud] = useState({ speed: 0, dist: 0 });
+  // Сила заброса приманкой: пока кнопку держат, метка ходит 0→1→0 по кругу
+  const charge = useRef<{ start: number; raf: number } | null>(null);
+  const [chargePower, setChargePower] = useState<number | null>(null);
   const phaseRef = useRef<Phase>("idle");
   const hookWindow = useRef(0);
   const go = (p: Phase) => { phaseRef.current = p; setPhase(p); };
@@ -74,13 +78,37 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
     if (r.key === "landed") haptic.ok(); else haptic.fail();
   };
 
-  const cast = async () => {
+  const startCharge = (e: React.PointerEvent) => {
+    if (charge.current) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    const c = { start: performance.now(), raf: 0 };
+    const tick = () => {
+      setChargePower(castPowerAt(performance.now() - c.start));
+      c.raf = requestAnimationFrame(tick);
+    };
+    charge.current = c;
+    setChargePower(0);
+    haptic.tap?.();
+    c.raf = requestAnimationFrame(tick);
+  };
+  const releaseCharge = () => {
+    const c = charge.current;
+    if (!c) return;
+    cancelAnimationFrame(c.raf);
+    charge.current = null;
+    setChargePower(null);
+    void cast(castPowerAt(performance.now() - c.start));
+  };
+  useEffect(() => () => { if (charge.current) cancelAnimationFrame(charge.current.raf); }, []);
+
+  const cast = async (power?: number) => {
     setResult(null);
     // Анимация заброса начинается сразу по нажатию, ответ сервера её не ждёт
     const castAt = performance.now();
     view.current = { mode: "idle", far: kind === "spin" || lureMode ? 1 : 0, bare: kind !== "float", tension: 0, surging: false, castAt };
     go("casting");
-    const res = await run(() => api.cast(tour?.id));
+    const res = await run(() => api.cast(tour?.id, power));
     if (!res) {
       // Турнир мог закончиться, пока игрок был на экране
       if (tour && Date.parse(tour.endsAt) <= Date.now() + 2000) setTour(null);
@@ -306,7 +334,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           </div>
           <button className="mini ghost" disabled={!idle} onClick={() => setTour(null)}>{t("tLeave")}</button>
         </div>
-      ) : idle && (
+      ) : idle && chargePower == null && (
         // Кнопка локации видна, только пока удочка на берегу: во время ловли она не мешает и сменить место нельзя
         <button className="locbtn" onClick={() => setPickLoc((v) => !v)}>
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
@@ -319,10 +347,14 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
           onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
       )}
 
-      {idle && !pickLoc && (
+      {idle && !pickLoc && chargePower == null && (
         <GearDock state={state} t={t} run={run} inHands={inHands} locked={kit} bad={problem === "reel_mismatch" ? "reel" : problem === "bait_mismatch" ? "bait" : problem === "water_mismatch" ? "rod" : null} />
       )}
       {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} known={state.trophies} />}
+      {idle && chargePower != null && (
+        <CastPower low={Boolean(tour)} power={chargePower} meters={`${castMeters(kind, chargePower)} ${t("m")}`}
+          label={t(chargePower > 0.92 ? "castPowerMax" : "castPowerLabel")} />
+      )}
       {phase === "bite" && <BiteVignette />}
       {phase === "waiting" && retr.current && (
         <RetrieveMeter low={Boolean(tour)} speed={retrHud.speed} lo={retr.current.r.p.lo} hi={retr.current.r.p.hi} meters={`${Math.round(retrHud.dist)} ${t("m")}`}
@@ -366,7 +398,14 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
         {idle && (bgLoading
           ? <button className="big" disabled>{t("loadingShort")}</button>
-          : <button className="big" onClick={cast} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>)}
+          : lureMode
+            // Приманка: зажали — метка силы бежит по шкале сверху, отпустили — заброс на эту дальность
+            ? <button className={`big ${chargePower != null ? "charging" : ""}`} disabled={baitLeft <= 0 || Boolean(problem)}
+                onPointerDown={startCharge} onPointerUp={releaseCharge} onPointerCancel={releaseCharge}
+                onClick={(e) => { if (e.detail === 0) void cast(1); }} onContextMenu={(e) => e.preventDefault()}>
+                {baitLeft <= 0 ? t("noBait") : chargePower != null ? t("castRelease") : result ? t("castAgain") : t("castHold")}
+              </button>
+            : <button className="big" onClick={() => void cast()} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>)}
         {phase === "casting" && <button className="big" disabled>…</button>}
         {/* Удочка в воде: вместо кнопки зона-подсказка. Подсекают тапом в любом месте экрана, достать можно маленькой кнопкой. */}
         {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
