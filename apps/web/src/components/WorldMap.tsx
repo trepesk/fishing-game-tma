@@ -42,7 +42,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
             const locked = state.player.level < l.minLevel;
             const here = l.id === current.id;
             return (
-              <button key={l.id} className={`spot ${locked ? "locked" : ""} ${here ? "here" : ""} ${selId === l.id ? "sel" : ""}`}
+              <button key={l.id} className={`spot ${locked ? "locked" : ""} ${here ? "here" : ""} ${selId === l.id ? "sel" : ""} ${l.pearlFee ? "pearl" : ""}`}
                 style={{ left: `${l.mapX * 100}%`, top: `${l.mapY * 100}%` }}
                 onClick={(e) => { e.stopPropagation(); setSelId(l.id); }}>
                 <LocImg id={l.art ?? l.id} className="spotimg" />
@@ -55,12 +55,13 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
 
       {sel && (() => {
         const locked = state.player.level < sel.minLevel;
-        const paid = sel.dailyFee === 0 || state.permits.includes(sel.id);
+        const paid = (sel.dailyFee === 0 && !sel.pearlFee) || state.permits.includes(sel.id);
         const here = sel.id === current.id;
         return (
           <article className="spotcard" key={sel.id}>
             <LocImg key={sel.id} id={sel.art ?? sel.id} className="locimg" posY={Math.round((sel.bgHorizon ?? 0.4) * 100)}>
               {sel.reserve && <em>{t("reserve")}</em>}
+              {sel.pearlFee && <em className="pearl">{t("pearlSpot")}</em>}
             </LocImg>
             <div className="locbody">
               <h3>{sel.name[lang]}</h3>
@@ -78,9 +79,13 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
               ) : sel.boat && myBoat < sel.boat ? (
                 <span className="lock">{t("needBoat")}: {boatForClass(sel.boat)?.name[lang]}</span>
               ) : (
-                <button className="mini" onClick={() => onGo(sel.id)}>
-                  {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
-                </button>
+                !paid && sel.pearlFee && state.player.pearls < sel.pearlFee ? (
+                  <span className="lock">{t("dailyFee")}: {sel.pearlFee} {t("pearlUnit")}. {t("notEnough")} {sel.pearlFee - state.player.pearls}</span>
+                ) : (
+                  <button className={`mini ${sel.pearlFee && !paid ? "pearl" : ""}`} onClick={() => onGo(sel.id)}>
+                    {t("go")}{paid ? "" : sel.pearlFee ? ` · ${t("dailyFee").toLowerCase()} ${sel.pearlFee} ${t("pearlUnit")}` : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
+                  </button>
+                )
               )}
             </div>
           </article>

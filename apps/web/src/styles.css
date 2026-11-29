@@ -282,3 +282,6 @@ section > .row:first-of-type { border-top: 0; }
   background: linear-gradient(120deg, #ffd6e8, #cdeffd, #e3d4ff, #fff3cc, #d4fff0, #ffd6e8); background-size: 300% 100%; animation: pearl-flow 6s linear infinite;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .shop-hero.pearl[data-role="top"]::before { background: linear-gradient(120deg, #d9b25a, #fff3cc, #e3d4ff, #cdeffd, #d9b25a); background-size: 300% 100%; }
+.spot.pearl .spotimg { border-color: var(--pearl); box-shadow: 0 0 0 3px rgba(185, 199, 255, .35), 0 4px 12px rgba(0, 0, 0, .45); }
+.spot.pearl span { border-color: rgba(185, 199, 255, .6); color: #e6ebff; }
+.locimg em.pearl { color: #0b1020; background: var(--pearl); }

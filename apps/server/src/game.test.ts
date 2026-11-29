@@ -157,6 +157,21 @@ describe("api", () => {
     expect((await api("POST", "/api/cast")).status).toBe(200);
   });
 
+  it("a pearl location takes pearls for the day permit, once", async () => {
+    const fee = LOCATION_BY_ID.fish_farm!.pearlFee!;
+    const me = (await api("GET", "/api/me")).json.player;
+    await pool.query("UPDATE players SET xp = 50000, pearls = 0 WHERE id = $1", [UID]);
+    expect((await api("POST", "/api/location", { locationId: "fish_farm" })).json.error).toBe("not_enough_pearls");
+    await pool.query("UPDATE players SET pearls = $2 WHERE id = $1", [UID, fee + 3]);
+    const l1 = await api("POST", "/api/location", { locationId: "fish_farm" });
+    expect(l1.json.state.player.pearls).toBe(3);
+    expect(l1.json.state.player.coins).toBe((await api("GET", "/api/me")).json.player.coins);
+    await api("POST", "/api/location", { locationId: "reed_pond" });
+    expect((await api("POST", "/api/location", { locationId: "fish_farm" })).json.state.player.pearls).toBe(3);
+    await api("POST", "/api/location", { locationId: "reed_pond" });
+    await pool.query("UPDATE players SET xp = $2, pearls = $3 WHERE id = $1", [UID, me.xp ?? 5000, me.pearls]);
+  });
+
   it("no bait means no cast", async () => {
     await pool.query("UPDATE inventory SET qty = 0 WHERE player_id = $1 AND gear_id LIKE 'bait_%'", [UID]);
     expect((await api("POST", "/api/cast")).json.error).toBe("no_bait");

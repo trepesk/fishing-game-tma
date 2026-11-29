@@ -1,3 +1,6 @@
+// Скрипт Telegram Mini Apps входит в сборку: загрузка с telegram.org блокировала страницу, если тот не открывается
+import "@twa-dev/sdk";
+
 interface TgWebApp {
   initData: string;
   initDataUnsafe?: { user?: { language_code?: string } };
