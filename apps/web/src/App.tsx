@@ -5,6 +5,7 @@ import { TournamentsScreen } from "./screens/TournamentsScreen";
 import { FishingScreen } from "./screens/FishingScreen";
 import { KeepnetScreen } from "./screens/KeepnetScreen";
 import { ShopScreen } from "./screens/ShopScreen";
+import { BuildScreen } from "./screens/BuildScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { BagScreen } from "./screens/BagScreen";
 import { Icon } from "./components/Icon";
@@ -12,11 +13,11 @@ import { Splash } from "./components/Loading";
 import { loadImage } from "./loader";
 
 
-type Tab = "fish" | "keepnet" | "bag" | "shop" | "cup" | "profile";
+type Tab = "fish" | "keepnet" | "bag" | "shop" | "build" | "cup" | "profile";
 /** Турнир, в зачёт которого игрок сейчас ловит */
 export type ActiveTournament = Pick<TournamentInfo, "id" | "title" | "rules" | "endsAt">;
 /** Нижняя панель: «Рыбалка» в центре и выделена, профиль открывается из шапки */
-const TABS: { id: Exclude<Tab, "profile">; label: MsgKey }[] = [
+const TABS: { id: Exclude<Tab, "profile" | "build">; label: MsgKey }[] = [
   { id: "keepnet", label: "tabKeepnet" },
   { id: "bag", label: "tabBag" },
   { id: "fish", label: "tabFish" },
@@ -98,6 +99,10 @@ export function App() {
         <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "fish" : "profile")} aria-label={t("tabProfile")}>
           <Icon name="profile" />
         </button>
+        <button className={`me build-btn${tab === "build" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "build" ? "fish" : "build")} aria-label={t("tabBuild")}>
+          <Icon name="build" />
+          {state.buildings.list.reduce((s, b) => s + b.pending, 0) >= 1 && <b className="dot" />}
+        </button>
         <span className="pill">{t("level")} {p.level}</span>
         <span className="xpbar" aria-label={t("xp")}>
           <i style={{ width: `${Math.min(100, ((p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart)) * 100)}%` }} />
@@ -111,11 +116,12 @@ export function App() {
         {tab === "keepnet" && <KeepnetScreen {...props} />}
         {tab === "bag" && <BagScreen {...props} />}
         {tab === "shop" && <ShopScreen {...props} startTab={shopTab} />}
+        {tab === "build" && <BuildScreen {...props} />}
         {tab === "cup" && <TournamentsScreen {...props} onFish={(t) => { setTour(t); setTab("fish"); }} />}
         {tab === "profile" && <ProfileScreen {...props} />}
       </main>
 
-      {error && <div className="toast" role="alert">{errText[error] ? t(errText[error]!) : `${t("error")}: ${error}`}</div>}
+      {error && <div className="toast" role="alert">{errText[error] ? t(errText[error]!) : t(`err_${error}` as MsgKey) !== `err_${error}` ? t(`err_${error}` as MsgKey) : `${t("error")}: ${error}`}</div>}
 
       <nav className="tabs">
         {TABS.map((x) => (

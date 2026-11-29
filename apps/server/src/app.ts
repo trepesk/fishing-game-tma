@@ -9,6 +9,7 @@ import { config } from "./config";
 import { pool, tx } from "./db";
 import * as game from "./game";
 import * as tournaments from "./tournaments";
+import * as buildings from "./buildings";
 
 function userId(req: FastifyRequest): number {
   const h = req.headers.authorization ?? "";
@@ -71,6 +72,9 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.post("/api/craft", withState((db, id, b) => game.craft(db, id, b.recipeId)));
   app.post("/api/artifact/sell", withState((db, id, b) => game.sellArtifact(db, id, b.itemId)));
   app.post("/api/ticket", withState((db, id, b) => game.useTicket(db, id, b.itemId)));
+  app.post("/api/build", withState((db, id, b) => buildings.build(db, id, b.buildingId)));
+  app.post("/api/build/upgrade", withState((db, id, b) => buildings.upgrade(db, id, b.id)));
+  app.post("/api/build/collect", withState((db, id) => buildings.collect(db, id)));
   app.post("/api/order", withState((db, id, b) => game.deliverOrder(db, id, b.idx, b.catchIds)));
   app.post("/api/cast", withState((db, id, b) => game.cast(db, id, b.tournamentId, b.power)));
   app.post("/api/hook", withState((db, id, b) => game.hook(db, id, b.castId, b.retrieve)));
@@ -78,6 +82,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.get("/api/tournaments", async (req) => { const id = userId(req); return tx((db) => tournaments.listTournaments(db, id)); });
   app.post("/api/tournaments/join", withState((db, id, b) => tournaments.joinTournament(db, id, b.tournamentId)));
+  app.post("/api/admin/fund", withState((db, id, b) => buildings.adminFund(db, id, b)));
   app.post("/api/admin/tournaments", withState((db, id, b) => tournaments.createTournament(db, id, b)));
 
   // В продакшене сервер сам раздаёт собранный клиент
