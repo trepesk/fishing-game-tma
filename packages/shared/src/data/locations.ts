@@ -475,13 +475,13 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
-    id: "trout_lodge",
+    id: "stone_abbey",
     free: true,
     pearlFee: 20,
-    name: { ru: "Форелевый приют", en: "Trout Lodge" },
+    name: { ru: "Каменная обитель", en: "Stone Hermitage" },
     description: {
-      ru: "Частное шале у горного озера с каскадом прудов. Крупная форель, голец и хариус. Путёвка за жемчуг.",
-      en: "A private chalet by an alpine lake with a cascade of ponds. Big trout, char and grayling. The permit costs pearls."
+      ru: "Древняя обитель, вырубленная в скале у высокого водопада. В чаше под ним стоит крупная форель, голец и хариус. Путёвка за жемчуг.",
+      en: "An ancient hermitage carved into the cliff by a tall waterfall. Big trout, char and grayling hold in the pool below. The permit costs pearls."
     },
     minLevel: 34,
     econLevel: 44,

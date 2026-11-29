@@ -573,9 +573,11 @@ function HighlandsMap() {
           <path d="M0 -4.5 L3 2 H-3Z" fill="#3f6245" /><path d="M0 -4.5 L0 2 H-3Z" fill="#547a53" />
         </g>
       ))}
-      {/* Форелевый приют: пруд и шале */}
-      <ellipse cx="70" cy="57" rx="6.5" ry="3.6" fill="#63c3c9" stroke="#d9d6c4" strokeWidth="1.2" />
-      <g transform="translate(78 52)"><rect x="-3" y="-1" width="6" height="4" fill="#d9b77a" /><path d="M-4.2 -1 L0 -5 L4.2 -1Z" fill="#7a3f2c" /><rect x="-.8" y=".6" width="1.6" height="2.4" fill="#5b3a26" /></g>
+      {/* Каменная обитель: скала с водопадом, башня и чаша */}
+      <path d="M72 44 L84 42 L86 56 L74 57Z" fill="#8d8f86" /><path d="M79 43 L84 42 L86 56 L80 56.5Z" fill="#74776f" />
+      <path d="M75.4 46 V56" stroke="#eaf6f8" strokeWidth="1.6" strokeLinecap="round" />
+      <g transform="translate(81 46)"><rect x="-1.6" y="-3" width="3.2" height="6" fill="#cfc8b4" /><path d="M-2.2 -3 L0 -6 L2.2 -3Z" fill="#7a5a3a" /><rect x="-.5" y="-1.4" width="1" height="1.4" fill="#4a4338" /></g>
+      <ellipse cx="71" cy="58" rx="6.5" ry="3.4" fill="#63c3c9" stroke="#d9d6c4" strokeWidth="1.2" />
       <rect width="100" height="140" fill="url(#hvig)" />
     </svg>
   );
