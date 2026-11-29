@@ -6,14 +6,17 @@ import { GearArt } from "../components/GearArt";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 import { bitesList, gearStats } from "./ShopScreen";
 import { BagPasses } from "./PassShop";
-import { passGroups } from "@bite/shared";
+import { passGroups, SNACKS, TONUS } from "@bite/shared";
+import { SnackArt, TonusChip, useTonus } from "../components/Tonus";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
 export function BagScreen({ state, t, run }: ScreenProps) {
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<GearSlot | "pass">("rod");
+  const [tab, setTab] = useState<GearSlot | "pass" | "food">("rod");
+  const tonus = useTonus(state);
+  const snacks = SNACKS.filter((x) => (state.inventory[x.id] ?? 0) > 0);
   const [ask, setAsk] = useState<BuyAsk | null>(null);
   const passCount = passGroups().filter((g) => g.some((l) => Date.parse(state.passes?.[l.id] ?? "") > Date.now())).length;
   // Удилища, катушки и наживка делятся ещё и по виду ловли; по умолчанию вид удилища в руках
@@ -31,8 +34,22 @@ export function BagScreen({ state, t, run }: ScreenProps) {
           </button>
         ))}
         <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}>{t("slot_pass")}<i>{passCount}</i></button>
+        <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}>{t("slot_food")}<i>{snacks.length}</i></button>
       </div>
       {tab === "pass" && <BagPasses state={state} t={t} />}
+      {tab === "food" && (
+        <section>
+          <div className="row"><span className="grow"><b>{t("tonus")}</b><small>{t("tonusRegen")}</small></span><TonusChip value={tonus} t={t} /></div>
+          {snacks.length === 0 && <div className="row"><span className="lock">{t("snacksNone")}</span></div>}
+          {snacks.map((x) => (
+            <div className="row" key={x.id}>
+              <SnackArt snack={x} />
+              <span className="grow"><b>{x.name[lang]}</b><small>{t("tonus")} +{x.restore} · {state.inventory[x.id]} {t("pcs")}</small></span>
+              <span className="acts"><button className="mini" disabled={tonus >= TONUS.max - 0.5} onClick={() => run(() => api.eat(x.id))}>{t(x.drink ? "drink" : "eat")}</button></span>
+            </div>
+          ))}
+        </section>
+      )}
       {grouped && (
         <div className="shop-tabs sub bag-kinds">
           {(["float", "spin", "sea"] as RodKind[]).map((k) => (
@@ -40,7 +57,7 @@ export function BagScreen({ state, t, run }: ScreenProps) {
           ))}
         </div>
       )}
-      {(tab === "pass" ? [] : [tab]).map((slot) => {
+      {(tab === "pass" || tab === "food" ? [] : [tab]).map((slot) => {
         // Сверху то, что в руках, потом подходящее к удилищу, неподходящая наживка в конце
         const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
         const owned = has(slot, grouped ? kind : undefined).sort((a, b) => fits(a) - fits(b));

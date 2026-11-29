@@ -212,3 +212,52 @@
 [data-ui="light"] .app:not([data-tab="fish"]) .tabs button.main { background: #0f1c2a; color: #fff; box-shadow: 0 4px 12px rgba(15, 28, 42, .22); }
 /* Выбранная вкладка на рыбалке: полупрозрачная подложка */
 .tabs button:not(.main).on { background: rgba(255, 255, 255, .14); }
+
+/* ---------- Тонус ---------- */
+.tonus { --tn: #37d67a; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px 0 6px; border-radius: 999px; color: #fff; font-size: 13px;
+  background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-variant-numeric: tabular-nums; }
+.tonus.ok { --tn: #a6dd4a; } .tonus.low { --tn: #ffb02e; } .tonus.tired { --tn: #ff5a4d; }
+.tonus .tn-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--tn); color: #0b1620; }
+.tonus .tn-track { width: 74px; }
+.tonus b { min-width: 22px; text-align: right; font-weight: 700; }
+.tonus .tn-plus { display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; border-radius: 50%; background: rgba(255, 255, 255, .18); font-weight: 700; line-height: 1; }
+.tonus.tired .tn-ico { animation: tnpulse 1.2s ease-in-out infinite; }
+@keyframes tnpulse { 50% { box-shadow: 0 0 0 5px rgba(255, 90, 77, .25); } }
+.tn-track { position: relative; display: block; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.tn-track i { display: block; height: 100%; border-radius: inherit; background: var(--tn, #37d67a); transition: width .4s ease; }
+.tonus.live .tn-track i { transition: none; }
+.tonus-slot { position: absolute; z-index: 2; left: 12px; top: calc(var(--top-h) + 48px); }
+.tonus-slot.fight { top: calc(var(--top-h) + 58px); }
+.hint.tn-hint { justify-self: center; margin: 0 auto 10px; padding: 6px 12px; border-radius: 14px; font-size: 13px; text-shadow: none; background: rgba(14, 22, 30, .5); border: 1px solid rgba(255, 255, 255, .18); }
+.hint.tn-hint.low { color: #ffd0a0; border-color: rgba(255, 176, 46, .6); }
+.hint.tn-hint.high { color: #bff0cf; border-color: rgba(55, 214, 122, .55); }
+
+/* Перекус: шкала крупно и еда из рюкзака */
+.tn-big { --tn: #37d67a; display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--off-bg, rgba(255, 255, 255, .06)); text-align: left; }
+.tn-big.ok { --tn: #8bc934; } .tn-big.low { --tn: #f29b12; } .tn-big.tired { --tn: #ec4c3f; }
+.tn-big-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.tn-big-head span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--tn); }
+.tn-big-head b { font-variant-numeric: tabular-nums; }
+.tn-big .tn-track { height: 8px; background: rgba(127, 140, 155, .22); }
+.tn-big small { font-size: 12px; color: var(--mute); line-height: 1.35; }
+.snack-list { display: grid; gap: 2px; text-align: left; }
+.snack-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--sep, var(--line)); }
+.snack-row:first-child { border-top: none; }
+.snack-row .grow { flex: 1; display: grid; }
+.snack-row small { color: var(--mute); font-size: 12px; }
+.snack-empty { margin: 0; font-size: 13px; color: var(--mute); }
+.snackart { background: var(--tile-bg, rgba(255, 255, 255, .07)); border-color: var(--tile-line, rgba(255, 255, 255, .12)); }
+.shop-ladder.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-ladder.three .shop-step { justify-items: center; text-align: center; }
+.shop-ladder.three .shop-step span { max-width: 100%; }
+.tn-plus-val { color: var(--tag-ink, #4cd08a); }
+.shop-hero .tn-now dd { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.tn-mini { --tn: #37d67a; position: relative; display: inline-block; width: 70px; height: 6px; border-radius: 999px; background: rgba(127, 140, 155, .22); overflow: hidden; }
+.tn-mini.ok { --tn: #8bc934; } .tn-mini.low { --tn: #f29b12; } .tn-mini.tired { --tn: #ec4c3f; }
+.tn-mini i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--tn); }
+.tn-mini em { position: absolute; top: 0; bottom: 0; background: var(--tn); opacity: .35; }
+/* В рюкзаке и меню шкала тонуса лежит на карточке, а не на пейзаже */
+.list .tonus { background: var(--off-bg, rgba(255, 255, 255, .06)); border-color: transparent; color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.list .tonus .tn-track { background: rgba(127, 140, 155, .22); }
+/* Перекус открывается поверх пейзажа: берём цвета меню, а не стеклянные цвета рыбалки */
+[data-ui] .snack-sheet { --ink: var(--m-ink); --mute: var(--m-mute); --line: var(--m-sep); --sep: var(--m-sep); color: var(--m-ink); }

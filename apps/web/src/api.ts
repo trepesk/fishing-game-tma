@@ -8,6 +8,8 @@ export interface GameState {
     id: number; firstName: string; lang: Lang; coins: number; pearls: number;
     xp: number; level: number; xpLevelStart: number; xpNextLevel: number;
     loadout: Loadout; locationId: string;
+    /** Тонус 0..100 на момент ответа сервера; дальше сам растёт на 10 в час */
+    tonus: number;
   };
   inventory: Record<string, number>;
   keepnet: CatchItem[];
@@ -67,6 +69,7 @@ export const api = {
   buyPass: (locationId: string, pass: string) => call<R<null>>("/pass", { locationId, pass }),
   equip: (gearId: string) => call<R<null>>("/equip", { gearId }),
   buy: (gearId: string) => call<R<null>>("/shop/buy", { gearId }),
+  eat: (snackId: string) => call<R<{ tonus: number }>>("/eat", { snackId }),
   repair: (gearId: string) => call<R<null>>("/shop/repair", { gearId }),
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),

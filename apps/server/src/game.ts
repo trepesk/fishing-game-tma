@@ -4,6 +4,7 @@ import {
   BOAT_BY_ID, FISH_BY_ID, GEAR, GEAR_BY_ID, LOCATION_BY_ID, LOCATIONS, SLOTS, STARTER_INVENTORY, STARTER_LOADOUT, START_COINS,
   HOOK_WINDOW_MS, MIN_REACTION_MS,
   activeSlots, castPowerClamp, isRetrieve, retrieveParams, simulateRetrieve, boatClass, countsForScore, fightParams, gearAllowed, isBreakable, isConsumable, isRepairable, packSize, rentPrice, repairPrice, levelFromXp, nextScore, pickLang, resolveLoadout, rollCast, sellPrice, simulateFight, tackleProblem, validToggles, xpForCatch, xpForLevel,
+  SNACK_BY_ID, TONUS, clampTonus, snackPrice, tonusDrain, tonusNow,
   type Gear, type Lang, type Loadout, type Slot, type TournamentRules
 } from "@bite/shared";
 import type { Db } from "./db";
@@ -22,6 +23,16 @@ const FIGHT_LATE_GRACE_MS = 20_000;
 interface PlayerRow {
   id: number; username: string | null; first_name: string; lang: Lang;
   coins: number; pearls: number; xp: number; loadout: Loadout; location_id: string;
+  tonus: number; tonus_at: Date;
+}
+
+/** Тонус игрока прямо сейчас, с учётом отдыха */
+function currentTonus(p: Pick<PlayerRow, "tonus" | "tonus_at">): number {
+  return tonusNow(Number(p.tonus), Date.now() - new Date(p.tonus_at).getTime());
+}
+
+async function saveTonus(db: Db, id: number, tonus: number): Promise<void> {
+  await db.query("UPDATE players SET tonus = $2, tonus_at = now() WHERE id = $1", [id, clampTonus(tonus)]);
 }
 
 export async function upsertPlayer(db: Db, u: TgUser): Promise<void> {
@@ -73,7 +84,8 @@ export async function getState(db: Db, id: number) {
     player: {
       id: p.id, firstName: p.first_name, lang: p.lang, coins: p.coins, pearls: p.pearls,
       xp: p.xp, level, xpLevelStart: xpForLevel(level), xpNextLevel: xpForLevel(level + 1),
-      loadout: p.loadout, locationId: p.location_id
+      loadout: p.loadout, locationId: p.location_id,
+      tonus: Math.round(currentTonus(p) * 10) / 10
     },
     inventory, keepnet, permits, passes, soldToday, trophies, broken, rentedBoats: rented
   };
@@ -241,8 +253,37 @@ export async function repair(db: Db, id: number, gearId: unknown): Promise<void>
   await db.query("UPDATE inventory SET qty = 1, broken = false WHERE player_id = $1 AND gear_id = $2", [id, g.id]);
 }
 
+/** Еда и напитки: цена от уровня игрока, ложатся в рюкзак, съесть можно в любой момент */
+async function buySnack(db: Db, id: number, snackId: string): Promise<void> {
+  const s = SNACK_BY_ID[snackId]!;
+  const p = await lockPlayer(db, id);
+  const price = snackPrice(s, levelFromXp(p.xp));
+  if (p.coins < price) throw new GameError("not_enough_coins");
+  await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, price]);
+  await db.query(
+    `INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, $2, 1)
+     ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = inventory.qty + 1`,
+    [id, s.id]
+  );
+}
+
+/** Съесть или выпить из рюкзака: тонус растёт, но не выше максимума */
+export async function eat(db: Db, id: number, snackId: unknown): Promise<{ tonus: number }> {
+  const s = typeof snackId === "string" ? SNACK_BY_ID[snackId] : undefined;
+  if (!s) throw new GameError("bad_snack");
+  const p = await lockPlayer(db, id);
+  const now = currentTonus(p);
+  if (now >= TONUS.max) throw new GameError("tonus_full");
+  const r = await db.query("UPDATE inventory SET qty = qty - 1 WHERE player_id = $1 AND gear_id = $2 AND qty > 0", [id, s.id]);
+  if (!r.rowCount) throw new GameError("not_owned");
+  const tonus = clampTonus(now + s.restore);
+  await saveTonus(db, id, tonus);
+  return { tonus };
+}
+
 export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   if (typeof gearId === "string" && BOAT_BY_ID[gearId]) return buyBoat(db, id, gearId);
+  if (typeof gearId === "string" && SNACK_BY_ID[gearId]) return buySnack(db, id, gearId);
   const g = typeof gearId === "string" ? GEAR_BY_ID[gearId] : undefined;
   if (!g) throw new GameError("bad_gear");
   const p = await lockPlayer(db, id);
@@ -346,7 +387,7 @@ export async function cast(db: Db, id: number, tournamentId?: unknown, power?: u
 async function loadCast(db: Db, id: number, castId: unknown, status: string) {
   if (typeof castId !== "string" || !/^[0-9a-f-]{36}$/i.test(castId)) throw new GameError("bad_cast");
   const row = (await db.query(
-    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m, cast_power,
+    `SELECT id, location_id, loadout, seed, status, tournament_id, start_m, cast_power, vigor,
             EXTRACT(EPOCH FROM (now() - created_at)) * 1000 AS since_cast_ms,
             EXTRACT(EPOCH FROM (now() - hooked_at)) * 1000 AS since_hook_ms
      FROM casts WHERE id = $1 AND player_id = $2 FOR UPDATE`,
@@ -383,8 +424,15 @@ export async function hook(db: Db, id: number, castId: unknown, retrieve?: unkno
     await db.query("UPDATE casts SET status = 'lost' WHERE id = $1", [row.id]);
     return { ok: false as const, reason: "missed" as const };
   }
-  await db.query("UPDATE casts SET status = 'fighting', hooked_at = now(), start_m = $2 WHERE id = $1", [row.id, startM ?? null]);
-  return { ok: true as const, fight: fightParams(roll, loc, gear, startM) };
+  // Тонус запоминаем на момент подсечки: по нему сервер потом повторит бой. В турнире у всех равные условия.
+  // Храним целым числом: клиент и сервер получают одинаковое vigor = pct / 100 до последнего бита
+  let pct: number | null = null;
+  if (row.tournament_id == null) {
+    const pl = (await db.query("SELECT tonus, tonus_at FROM players WHERE id = $1", [id])).rows[0] as Pick<PlayerRow, "tonus" | "tonus_at">;
+    pct = Math.round(currentTonus(pl));
+  }
+  await db.query("UPDATE casts SET status = 'fighting', hooked_at = now(), start_m = $2, vigor = $3 WHERE id = $1", [row.id, startM ?? null, pct]);
+  return { ok: true as const, fight: fightParams(roll, loc, gear, startM, pct == null ? undefined : pct / TONUS.max) };
 }
 
 async function castUsesKit(db: Db, tournamentId: unknown): Promise<boolean> {
@@ -446,8 +494,10 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
   if (!validToggles(toggles)) throw new GameError("bad_toggles");
   const p = await lockPlayer(db, id);
   const { row, loc, gear, roll } = await loadCast(db, id, castId, "fighting");
-  const params = fightParams(roll, loc, gear, row.start_m == null ? undefined : Number(row.start_m));
+  const params = fightParams(roll, loc, gear, row.start_m == null ? undefined : Number(row.start_m), row.vigor == null ? undefined : Number(row.vigor) / TONUS.max);
   const result = simulateFight(params, toggles);
+  // Тонус тратится на сам бой, чем бы он ни кончился. Турнирный бой его не тратит.
+  if (row.vigor != null) await saveTonus(db, id, currentTonus(p) - tonusDrain(roll.weightKg, result.t));
   const real = Number(row.since_hook_ms);
   const timingOk = real >= result.t - FIGHT_EARLY_GRACE_MS && real <= result.t + FIGHT_LATE_GRACE_MS;
   if (result.done !== "landed" || !timingOk) {

@@ -411,3 +411,34 @@ describe("landing gear", () => {
     for (const g of GEAR.filter((x) => x.slot === "landing")) expect(g.price).toBeGreaterThan(0);
   });
 });
+
+describe("tonus", () => {
+  it("high tonus lands fish faster, low tonus slower; 75 is neutral", async () => {
+    const { LOCATION_BY_ID, referenceLoadouts, rollCast, fightParams, Fight, playLikeHuman, vigorEffect, tonusDrain, tonusNow, snackPrice, SNACKS } = await import("./index");
+    const loc = LOCATION_BY_ID.reed_pond!;
+    const gear = referenceLoadouts(loc)[0]!;
+    const avg = (v?: number) => {
+      let ms = 0, n = 0;
+      for (let i = 0; i < 200; i++) {
+        const roll = rollCast(i * 7919 + 3, loc, gear);
+        if (roll.noBite) continue;
+        const f = new Fight(fightParams(roll, loc, gear, undefined, v));
+        playLikeHuman(f);
+        ms += f.state.t; n++;
+      }
+      return ms / n;
+    };
+    expect(avg(0.75)).toBe(avg(undefined));
+    expect(avg(1)).toBeLessThan(avg(0.75) * 0.92);
+    expect(avg(0)).toBeGreaterThan(avg(0.75) * 1.3);
+    expect(vigorEffect(undefined)).toEqual({ reel: 1, pull: 1 });
+    // Крупная рыба отнимает больше тонуса за то же время
+    expect(tonusDrain(20, 30_000)).toBeGreaterThan(tonusDrain(0.3, 30_000) * 2);
+    expect(tonusNow(95, 3_600_000)).toBe(100);
+    // Еда дорожает вместе с доходом, энергетик дороже кофе, кофе дороже бутерброда
+    for (const lv of [1, 50, 100]) {
+      const p = SNACKS.map((s) => snackPrice(s, lv));
+      expect(p[0]! < p[1]! && p[1]! < p[2]!).toBe(true);
+    }
+  });
+});

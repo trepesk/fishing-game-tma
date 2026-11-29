@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, STARTER_LOADOUT, snackPrice, tonusDrain, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
 import { pool } from "./db";
 import { migrate } from "./migrate";
@@ -492,3 +492,59 @@ function GEAR_KIND(baitId: string): string {
   const g = GEAR_BY_ID[baitId]!;
   return g.slot === "bait" ? g.tackle : "";
 }
+
+describe("tonus", () => {
+  const me = async () => (await api("GET", "/api/me")).json;
+
+  it("a fight snapshots tonus, the server replays it and drains tonus by fight time and fish weight", async () => {
+    await pool.query("UPDATE casts SET status = 'lost' WHERE player_id = $1", [UID]);
+    await pool.query("UPDATE players SET xp = 0, coins = 1000, location_id = 'reed_pond', loadout = $2, tonus = 30, tonus_at = now() WHERE id = $1",
+      [UID, JSON.stringify(STARTER_LOADOUT)]);
+    await pool.query("INSERT INTO inventory (player_id, gear_id, qty) VALUES ($1, 'bait_worm', 30) ON CONFLICT (player_id, gear_id) DO UPDATE SET qty = 30", [UID]);
+    expect(Math.round((await me()).player.tonus)).toBe(30);
+    let done = false;
+    for (let i = 0; i < 10 && !done; i++) {
+      const c = await api("POST", "/api/cast");
+      const castId = c.json.result.castId;
+      if (c.json.result.noBite) continue;
+      await ageCast(castId, c.json.result.biteDelayMs + 400);
+      const h = await api("POST", "/api/hook", { castId });
+      const fp = h.json.result.fight as FightParams;
+      expect(fp.vigor).toBe(0.3);
+      const game = play(fp);
+      await ageHook(castId, game.ms);
+      const before = (await me()).player.tonus as number;
+      const f = await api("POST", "/api/fight/finish", { castId, toggles: game.toggles });
+      if (game.done === "landed") expect(f.json.result.outcome).toBe("landed");
+      const w = f.json.result.weightKg ?? 0.1;
+      const after = f.json.state.player.tonus as number;
+      expect(after).toBeLessThan(before);
+      if (game.done === "landed") expect(before - after).toBeCloseTo(tonusDrain(w, game.ms), 0);
+      done = true;
+    }
+    expect(done).toBe(true);
+  });
+
+  it("snacks are bought by level price, kept in the bag and eaten to restore tonus up to the max", async () => {
+    await pool.query("UPDATE players SET xp = 0, coins = 1000, tonus = 10, tonus_at = now() WHERE id = $1", [UID]);
+    await pool.query("DELETE FROM inventory WHERE player_id = $1 AND gear_id LIKE 'snack_%'", [UID]);
+    const coffee = SNACK_BY_ID.snack_coffee!;
+    const b = await api("POST", "/api/shop/buy", { gearId: coffee.id });
+    expect(b.json.state.inventory.snack_coffee).toBe(1);
+    expect(b.json.state.player.coins).toBe(1000 - snackPrice(coffee, 1));
+    const e = await api("POST", "/api/eat", { snackId: coffee.id });
+    expect(Math.round(e.json.result.tonus)).toBe(10 + coffee.restore);
+    expect(e.json.state.inventory.snack_coffee).toBeUndefined();
+    expect((await api("POST", "/api/eat", { snackId: coffee.id })).json.error).toBe("not_owned");
+    await api("POST", "/api/shop/buy", { gearId: "snack_energy" });
+    await api("POST", "/api/shop/buy", { gearId: "snack_energy" });
+    expect((await api("POST", "/api/eat", { snackId: "snack_energy" })).json.result.tonus).toBe(100);
+    expect((await api("POST", "/api/eat", { snackId: "snack_energy" })).json.error).toBe("tonus_full");
+    expect((await api("POST", "/api/eat", { snackId: "nope" })).json.error).toBe("bad_snack");
+  });
+
+  it("tonus slowly comes back on its own", async () => {
+    await pool.query("UPDATE players SET tonus = 20, tonus_at = now() - interval '2 hours' WHERE id = $1", [UID]);
+    expect(Math.round((await me()).player.tonus)).toBe(40);
+  });
+});
