@@ -154,7 +154,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "fish_farm",
     free: true,
-    pearlFee: 10,
+    pearlFee: 15,
     name: { ru: "Зеркальные пруды", en: "Mirror Ponds" },
     description: {
       ru: "Платные пруды рыбхоза: ухоженные мостки и откормленный карп. Путёвка за жемчуг.",
@@ -333,7 +333,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "merchant_wharf",
     free: true,
-    pearlFee: 15,
+    pearlFee: 22,
     name: { ru: "Купеческая пристань", en: "Merchant's Wharf" },
     description: {
       ru: "Частная пристань с резным теремом и прикормленными ямами. Стерлядь, сазан и судак. Путёвка за жемчуг.",
@@ -477,7 +477,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "stone_abbey",
     free: true,
-    pearlFee: 20,
+    pearlFee: 30,
     name: { ru: "Каменная обитель", en: "Stone Hermitage" },
     description: {
       ru: "Древняя обитель, вырубленная в скале у высокого водопада. В чаше под ним стоит крупная форель, голец и хариус. Путёвка за жемчуг.",
@@ -652,7 +652,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "pearl_lagoon",
     free: true,
-    pearlFee: 25,
+    pearlFee: 38,
     name: { ru: "Жемчужная лагуна", en: "Pearl Lagoon" },
     description: {
       ru: "Скрытая бухта за каменной аркой, где на сваях живут ловцы жемчуга. Дорадо, сибас и групер. Путёвка за жемчуг.",
@@ -778,7 +778,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "jaguar_temple",
     free: true,
-    pearlFee: 28,
+    pearlFee: 42,
     name: { ru: "Храм ягуара", en: "Jaguar Temple" },
     description: {
       ru: "Затерянный в джунглях древний храм над изумрудной лагуной. Рыбу здесь не тревожили веками. Путёвка за жемчуг.",
@@ -805,7 +805,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "glow_lagoon",
     free: true,
-    pearlFee: 32,
+    pearlFee: 48,
     name: { ru: "Светящаяся лагуна", en: "Glowing Lagoon" },
     description: {
       ru: "Скрытый ночной грот, где вода сама светится бирюзой под гигантскими грибами. На свет выходит редкая рыба. Путёвка за жемчуг.",
@@ -956,7 +956,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
   {
     id: "ocean_edge",
     free: true,
-    pearlFee: 30,
+    pearlFee: 45,
     name: { ru: "Край океана", en: "Ocean's Edge" },
     description: {
       ru: "Море здесь срывается в бездонный провал, и над ним стоит столб тумана. У самой кромки кружат тунец и ваху. Путёвка за жемчуг.",

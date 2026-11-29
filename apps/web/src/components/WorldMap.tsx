@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, REGIONS, boatClass, boatForClass, type Lang, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, PEARL_PASSES, REGIONS, boatClass, boatForClass, pearlPassPrice, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 
 interface Props {
   state: GameState;
   lang: Lang;
   t: (k: MsgKey) => string;
-  onGo: (locationId: string) => void;
+  onGo: (locationId: string, pass?: string) => void;
   onClose: () => void;
 }
 
@@ -90,7 +90,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
 
       {sel && (() => {
         const locked = state.player.level < sel.minLevel;
-        const paid = (sel.dailyFee === 0 && !sel.pearlFee) || state.permits.includes(sel.id);
+        const paid = sel.pearlFee ? !!state.passes?.[sel.id] : sel.dailyFee === 0 || state.permits.includes(sel.id);
         const here = sel.id === current.id;
         return (
           <article className="spotcard" key={sel.id}>
@@ -114,11 +114,33 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
               ) : sel.boat && myBoat < sel.boat ? (
                 <span className="lock">{t("needBoat")}: {boatForClass(sel.boat)?.name[lang]}</span>
               ) : (
-                !paid && sel.pearlFee && state.player.pearls < sel.pearlFee ? (
-                  <span className="lock">{t("dailyFee")}: {sel.pearlFee} {t("pearlUnit")}. {t("notEnough")} {sel.pearlFee - state.player.pearls}</span>
+                sel.pearlFee ? (
+                  <>
+                    {paid && (() => {
+                      const min = Math.max(1, Math.round((Date.parse(state.passes[sel.id] ?? "") - Date.now()) / 60000));
+                      const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+                      return <span className="tagon">{t("passLeft")} {d ? `${d} ${t("dShort")} ` : ""}{h ? `${h} ${t("hShort")} ` : ""}{d ? "" : `${m} ${t("mShort")}`}</span>;
+                    })()}
+                    {paid && <button className="mini" onClick={() => onGo(sel.id)}>{t("go")}</button>}
+                    {!paid && (
+                      <div className="passrow">
+                        {PEARL_PASSES.map((ps) => {
+                          const price = pearlPassPrice(sel.pearlFee!, ps.id);
+                          return (
+                            <button key={ps.id} className="mini pearl pass" disabled={state.player.pearls < price} onClick={() => onGo(sel.id, ps.id)}>
+                              <b>{t(`pass_${ps.id}`)}</b><small>{price} {t("pearlUnit")}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {!paid && state.player.pearls < pearlPassPrice(sel.pearlFee, "h4") && (
+                      <span className="lock">{t("notEnough")} {pearlPassPrice(sel.pearlFee, "h4") - state.player.pearls} {t("pearlUnit")}</span>
+                    )}
+                  </>
                 ) : (
-                  <button className={`mini ${sel.pearlFee && !paid ? "pearl" : ""}`} onClick={() => onGo(sel.id)}>
-                    {t("go")}{paid ? "" : sel.pearlFee ? ` · ${t("dailyFee").toLowerCase()} ${sel.pearlFee} ${t("pearlUnit")}` : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
+                  <button className="mini" onClick={() => onGo(sel.id)}>
+                    {t("go")}{paid ? "" : ` · ${t("dailyFee").toLowerCase()} ${sel.dailyFee}`}
                   </button>
                 )
               )}

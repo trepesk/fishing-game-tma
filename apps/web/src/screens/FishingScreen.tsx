@@ -241,7 +241,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour }: Props) 
 
       {pickLoc && idle && !tour && (
         <WorldMap state={state} lang={lang} t={t} onClose={() => setPickLoc(false)}
-          onGo={async (id) => { setPickLoc(false); await run(() => api.location(id)); }} />
+          onGo={async (id, pass) => { setPickLoc(false); await run(() => api.location(id, pass)); }} />
       )}
 
       {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} />}
