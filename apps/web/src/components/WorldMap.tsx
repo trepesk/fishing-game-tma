@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : region.id === "tropics" ? <TropicsMap /> : region.id === "winter" ? <WinterMap /> : region.id === "zone" ? <ZoneMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : region.id === "tropics" ? <TropicsMap /> : region.id === "winter" ? <WinterMap /> : region.id === "zone" ? <ZoneMap /> : region.id === "worldsend" ? <WorldsendMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -923,7 +923,7 @@ function ZoneMap() {
       <path d="M22 112 H78 L74 124 H26Z" {...water} />
       <g transform="translate(72 106)"><rect x="-5" y="-4" width="10" height="6" fill="#8a5a3a" /><rect x="-3.6" y="-9" width="2.2" height="5" fill="#6d4a34" /><rect x="1.4" y="-7.4" width="2" height="3.4" fill="#6d4a34" /><path d="M-2.5 -9.6 q1.4 -2.4 0 -4.6" fill="none" stroke="#c8e65a" strokeWidth=".7" strokeLinecap="round" opacity=".8" /></g>
       <path d="M30 108 v5 M36 108 v5" stroke="#a8643a" strokeWidth="1.6" strokeLinecap="round" /><path d="M30 114 v2 M36 114 v2" stroke="#d8ff7a" strokeWidth=".8" strokeLinecap="round" />
-      {/* Город-призрак: пустые дома у затона, вдали станция */}
+      {/* Мёртвый город: пустые дома у затона, вдали станция */}
       <ellipse cx="70" cy="96" rx="13" ry="5.6" {...water} fill="#567a6a" />
       <g transform="translate(60 86)">
         <rect x="0" y="-7" width="4" height="9" fill="#8a8c84" /><rect x="5" y="-10" width="4.4" height="12" fill="#9a9c94" /><rect x="10.4" y="-6" width="4" height="8" fill="#7d7f78" /><rect x="15.4" y="-8.6" width="3.6" height="10.6" fill="#8a8c84" />
@@ -956,6 +956,63 @@ function ZoneMap() {
         ))}
       </g>
       <rect width="100" height="140" fill="url(#zvig)" />
+    </svg>
+  );
+}
+
+function WorldsendMap() {
+  const ROCK = "#2b2633", RIM = "#8f86a8";
+  const rock = { fill: ROCK, stroke: RIM, strokeWidth: .7, strokeLinejoin: "round" as const };
+  const waves: [number, number][] = [[10, 126], [84, 132], [22, 104], [86, 96], [12, 78], [60, 88], [88, 70], [14, 48], [70, 40], [22, 22], [86, 26], [50, 60], [30, 130]];
+  const stars: [number, number][] = [[8, 6], [20, 12], [34, 5], [48, 10], [64, 4], [78, 11], [92, 6], [14, 20], [88, 18], [70, 16], [28, 16]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="esea" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#3b5873" /><stop offset=".5" stopColor="#2a3a5c" /><stop offset="1" stopColor="#15132b" />
+        </linearGradient>
+        <radialGradient id="elava" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#ffb45a" stopOpacity=".9" /><stop offset="1" stopColor="#ff5a2a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="evig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#07060f" stopOpacity=".65" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#esea)" />
+      {stars.map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".45" fill="#fff6c9" opacity=".9" />)}
+      {waves.map(([x, y], i) => <path key={i} d={`M${x - 3} ${y} q1.5 -1.4 3 0 q1.5 1.4 3 0`} fill="none" stroke="#9fb4d6" strokeWidth=".5" opacity=".5" />)}
+      {/* Мыс Бурь: чёрные скалы и молния */}
+      <path d="M28 128 L34 112 L42 120 L50 106 L60 118 L66 110 L74 128Z" {...rock} />
+      <path d="M62 96 L59 102 H62 L59.4 108" fill="none" stroke="#ffe98a" strokeWidth=".9" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M52 92 q8 -5 16 0 q-2 4 -8 4 q-6 0 -8 -4Z" fill="#4a4a66" opacity=".9" />
+      {/* Кладбище китов: рёбра в тумане */}
+      <ellipse cx="33" cy="96" rx="15" ry="4" fill="#c9d3e6" opacity=".25" />
+      <g fill="none" stroke="#e8e2d0" strokeWidth="1" strokeLinecap="round">
+        <path d="M24 96 Q23 86 28 84" /><path d="M29 96 Q28 84 33 82" /><path d="M34 96 Q34 84 38 83" /><path d="M39 96 Q40 87 43 86" />
+        <path d="M22 97 H45" strokeWidth=".8" />
+      </g>
+      {/* Последний маяк: башня с лучом в небо */}
+      <path d="M62 82 L66 76 L72 78 L76 82Z" {...rock} />
+      <g transform="translate(69 76)"><path d="M-1.8 0 L-1.2 -10 H1.2 L1.8 0Z" fill="#e8e2d0" /><path d="M-1.5 -5 H1.5 M-1.3 -8 H1.3" stroke="#c2413a" strokeWidth="1" /><rect x="-1.5" y="-12" width="3" height="2" fill="#ffe98a" /><path d="M-1.9 -12 L0 -14 L1.9 -12Z" fill="#3a3350" /></g>
+      <path d="M69 64 L60 40 L78 40Z" fill="#ffe98a" opacity=".18" />
+      {/* Огненный остров: вулкан и лава */}
+      <circle cx="38" cy="52" r="10" fill="url(#elava)" />
+      <path d="M26 62 L34 48 H42 L50 62Z" {...rock} />
+      <path d="M35 48 Q38 50 41 48 L42.4 54 L40 52 L38.6 58 L37 52 L35 55Z" fill="#ff7a2a" />
+      <path d="M38 47 q-2 -4 0 -7 q2 -3 0 -6" fill="none" stroke="#8a8494" strokeWidth="1.4" strokeLinecap="round" opacity=".7" />
+      {/* Бездна: водоворот */}
+      <g fill="none" stroke="#bcd0ee" strokeLinecap="round">
+        <ellipse cx="56" cy="28" rx="15" ry="7.4" strokeWidth=".7" opacity=".5" /><ellipse cx="56" cy="28" rx="10.4" ry="5" strokeWidth=".8" opacity=".7" /><ellipse cx="56" cy="28" rx="6" ry="2.8" strokeWidth=".9" />
+      </g>
+      <ellipse cx="56" cy="28" rx="3" ry="1.4" fill="#07060f" />
+      <path d="M70 26 q3 -5 1 -9 q-1 -2 1 -3" fill="none" stroke="#7a4a8a" strokeWidth="1.4" strokeLinecap="round" />
+      {/* курс */}
+      <g fill="none" strokeLinecap="round">
+        {["M46 112 Q40 106 36 100", "M40 90 Q52 84 62 80", "M62 74 Q52 66 46 60", "M42 46 Q46 38 52 33"].map((d) => (
+          <g key={d}><path d={d} stroke="#07060f" strokeWidth="2" opacity=".3" /><path d={d} stroke="#e8e2d0" strokeWidth="1.1" strokeDasharray="2.4 1.9" opacity=".85" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#evig)" />
     </svg>
   );
 }

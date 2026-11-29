@@ -1279,7 +1279,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
   {
     id: "ghost_town",
     feeMult: 20,
-    name: { ru: "Город-призрак", en: "Ghost Town" },
+    name: { ru: "Мёртвый город", en: "Dead City" },
     description: {
       ru: "Пустой город на краю Зоны. С набережной видна старая станция за рекой, а в затоне у домов уже клюёт первая рыба-мутант. Путёвка дорогая, зато улов здесь стоит заметно больше.",
       en: "An empty city on the edge of the Zone. The old power station is visible across the river, and the first mutant fish already bite in the backwater by the houses. The permit is expensive, but the catch here is worth far more."
@@ -1289,7 +1289,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
     reserve: false,
     castDistance: 20,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.453,
     regionId: "zone", mapX: 0.7, mapY: 0.68,
     spawns: [
       { fishId: "rust_roach", weight: 30 },
@@ -1403,6 +1403,133 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
       { fishId: "anomaly_fish", weight: 8 },
       { fishId: "zone_leviathan", weight: 4 }
     ]
+  },
+  {
+    id: "storm_cape",
+    boat: 5,
+    name: { ru: "Мыс Бурь", en: "Cape of Storms" },
+    description: {
+      ru: "Последний мыс на карте. Чёрные скалы, волны с дом и гроза, которая не кончается. Под скалами стоит палтус и ходит полярная акула.",
+      en: "The last cape on the map. Black cliffs, waves as tall as houses and a storm that never ends. Halibut lie under the rocks and the polar shark patrols."
+    },
+    minLevel: 90,
+    econLevel: 98,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.508,
+    regionId: "worldsend", mapX: 0.5, mapY: 0.84,
+    spawns: [
+      { fishId: "cod", weight: 24 },
+      { fishId: "wolffish", weight: 22 },
+      { fishId: "halibut", weight: 18 },
+      { fishId: "tuna", weight: 14 },
+      { fishId: "anglerfish", weight: 12 },
+      { fishId: "mako", weight: 6 },
+      { fishId: "greenland_shark", weight: 4 }
+    ]
+  },
+  {
+    id: "whale_graveyard",
+    boat: 5,
+    name: { ru: "Кладбище китов", en: "Whale Graveyard" },
+    description: {
+      ru: "Из тумана поднимаются рёбра древних китов размером с собор. Между костями плавает рыба-призрак.",
+      en: "Ribs of ancient whales the size of cathedrals rise from the fog. Ghostfish drift between the bones."
+    },
+    minLevel: 94,
+    econLevel: 101,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.5,
+    regionId: "worldsend", mapX: 0.34, mapY: 0.66,
+    spawns: [
+      { fishId: "anglerfish", weight: 24 },
+      { fishId: "abyss_eel", weight: 22 },
+      { fishId: "ghost_fish", weight: 18 },
+      { fishId: "bone_tuna", weight: 16 },
+      { fishId: "oarfish", weight: 10 },
+      { fishId: "greenland_shark", weight: 6 },
+      { fishId: "giant_squid", weight: 4 }
+    ]
+  },
+  {
+    id: "last_lighthouse",
+    free: true,
+    pearlFee: 66,
+    name: { ru: "Последний маяк", en: "The Last Lighthouse" },
+    description: {
+      ru: "Исполинский маяк на скале, за которой карта кончается. Его луч уходит в звёзды и собирает рыбу со всех морей. Вход по пропуску за жемчуг.",
+      en: "A colossal lighthouse on the rock where the map ends. Its beam reaches the stars and gathers fish from every sea. Entry by a pearl pass."
+    },
+    minLevel: 95,
+    econLevel: 108,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.5,
+    regionId: "worldsend", mapX: 0.68, mapY: 0.54,
+    spawns: [
+      { fishId: "star_ray", weight: 22 },
+      { fishId: "ghost_fish", weight: 18 },
+      { fishId: "bone_tuna", weight: 16 },
+      { fishId: "oarfish", weight: 14 },
+      { fishId: "swordfish", weight: 12 },
+      { fishId: "giant_squid", weight: 8 },
+      { fishId: "great_white", weight: 6 },
+      { fishId: "lighthouse_keeper", weight: 4 }
+    ]
+  },
+  {
+    id: "fire_island",
+    boat: 5,
+    name: { ru: "Огненный остров", en: "Fire Island" },
+    description: {
+      ru: "Вулкан посреди океана льёт лаву прямо в воду. В тёплом течении у его подножия держится лавовый групер и большая белая акула.",
+      en: "A volcano in the middle of the ocean pours lava straight into the water. Lava grouper and the great white keep to the warm current at its foot."
+    },
+    minLevel: 97,
+    econLevel: 104,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.5,
+    regionId: "worldsend", mapX: 0.38, mapY: 0.4,
+    spawns: [
+      { fishId: "ember_fish", weight: 26 },
+      { fishId: "lava_grouper", weight: 24 },
+      { fishId: "swordfish", weight: 16 },
+      { fishId: "tuna", weight: 14 },
+      { fishId: "mako", weight: 10 },
+      { fishId: "tiger_shark", weight: 6 },
+      { fishId: "great_white", weight: 4 }
+    ]
+  },
+  {
+    id: "the_abyss",
+    boat: 5,
+    name: { ru: "Бездна", en: "The Abyss" },
+    description: {
+      ru: "Гигантский водоворот в конце всех морей. Тот, кто живёт в его глубине, топил корабли ещё до первых карт.",
+      en: "A giant maelstrom at the end of all seas. What lives in its depths sank ships before the first maps were drawn."
+    },
+    minLevel: 100,
+    econLevel: 107,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.5,
+    regionId: "worldsend", mapX: 0.56, mapY: 0.2,
+    spawns: [
+      { fishId: "abyss_eel", weight: 24 },
+      { fishId: "ghost_fish", weight: 20 },
+      { fishId: "oarfish", weight: 18 },
+      { fishId: "giant_squid", weight: 14 },
+      { fishId: "swordfish", weight: 12 },
+      { fishId: "great_white", weight: 8 },
+      { fishId: "kraken", weight: 4 }
+    ]
   }
 ];
 
@@ -1422,5 +1549,5 @@ export const REGIONS: Region[] = [
   { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, tint: "#e0b45a" },
   { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, tint: "#bfe0f2" },
   { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, tint: "#7a8a52" },
-  { id: "worldsend", name: { ru: "Край света", en: "World's End" }, worldX: 0.915, worldY: 0.7, soon: [90, 100], tint: "#5a4a6a" }
+  { id: "worldsend", name: { ru: "Край света", en: "World's End" }, worldX: 0.915, worldY: 0.7, tint: "#5a4a6a" }
 ];
