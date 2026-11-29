@@ -300,3 +300,26 @@
 .app[data-nav="d3"] { --mb: #fff; --mi: #0f1c2a; --ms: 0 4px 12px rgba(0, 0, 0, .25); }
 [data-ui="light"] .app[data-nav="d3"]:not([data-tab="fish"]) { --mb: #0f1c2a; --mi: #fff; --ms: 0 4px 12px rgba(15, 28, 42, .18); }
 [data-ui="dark"] .app[data-nav="d3"]:not([data-tab="fish"]) { --mb: #eef3f8; --mi: #0f1620; --ms: 0 4px 12px rgba(0, 0, 0, .4); }
+
+/* ---------- Д1–Д2: как в примере. Круг внутри панели, без подписи, однотонный значок ---------- */
+.app[data-nav^="e"] .tabs { grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; }
+.app[data-nav^="e"] .tabs button.main, [data-ui] .app[data-nav^="e"]:not([data-tab="fish"]) .tabs button.main {
+  justify-self: center; width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 50%; place-content: center; gap: 0;
+  background: #fff; color: #0b1620; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); transition: transform .15s; }
+.app[data-nav^="e"] .tabs button.main:active { transform: scale(.94); }
+.app[data-nav^="e"] .tabs button.main .lbl { display: none; }
+.app[data-nav^="e"] .tabs button.main .ico { height: 32px; }
+.app[data-nav^="e"] .tabs button.main .ico svg { width: 32px; height: 32px; stroke-width: 2; }
+/* В светлой теме белый круг теряется на белой панели: круг тёмный, значок белый */
+[data-ui="light"] .app[data-nav^="e"]:not([data-tab="fish"]) .tabs button.main { background: #0f1c2a; color: #fff; box-shadow: 0 4px 12px rgba(15, 28, 42, .22); }
+/* Выбранная вкладка: полупрозрачная подложка, как в примере */
+.app[data-nav^="e"] .tabs button:not(.main).on { background: rgba(255, 255, 255, .14); }
+
+/* Д2: только значки, без подписей; панель ниже, значки крупнее */
+.app[data-nav="e2"] { --dock-h: 72px; }
+.app[data-nav="e2"] .tabs button .lbl { display: none; }
+.app[data-nav="e2"] .tabs { padding: 5px; }
+.app[data-nav="e2"] .tabs button:not(.main) { min-height: 54px; align-content: center; }
+.app[data-nav="e2"] .tabs button:not(.main) .ico { height: 26px; }
+.app[data-nav="e2"] .tabs button:not(.main) .ico svg { width: 26px; height: 26px; }
+.app[data-nav="e2"] .tabs button.main { width: 54px; height: 54px; }

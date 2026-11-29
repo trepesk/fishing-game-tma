@@ -23,8 +23,8 @@ const TABS: { id: Exclude<Tab, "profile">; label: MsgKey }[] = [
   { id: "shop", label: "tabShop" },
   { id: "cup", label: "tabCup" }
 ];
-/** Вид главной кнопки (демо, выбирается ?nav=a|b|c|c1|c2|c3|d1|d2|d3) */
-const NAV = (() => { const v = new URLSearchParams(location.search).get("nav") ?? ""; return ["b", "c", "c1", "c2", "c3", "d1", "d2", "d3"].includes(v) ? v : "a"; })();
+/** Вид главной кнопки (демо, выбирается ?nav=a|b|c|c1|c2|c3|d1|d2|d3|e1|e2) */
+const NAV = (() => { const v = new URLSearchParams(location.search).get("nav") ?? ""; return ["b", "c", "c1", "c2", "c3", "d1", "d2", "d3", "e1", "e2"].includes(v) ? v : "a"; })();
 
 export interface ScreenProps {
   state: GameState;
@@ -119,9 +119,9 @@ export function App() {
 
       <nav className="tabs">
         {TABS.map((x) => (
-          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
+          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} aria-label={t(x.label)} disabled={busy && x.id !== "fish"} onClick={() => setTab(x.id)}>
             <span className="ico"><Icon name={x.id} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
-            {t(x.label)}
+            <span className="lbl">{t(x.label)}</span>
           </button>
         ))}
       </nav>
