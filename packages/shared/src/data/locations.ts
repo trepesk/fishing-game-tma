@@ -475,6 +475,32 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "trout_lodge",
+    free: true,
+    pearlFee: 20,
+    name: { ru: "Форелевый приют", en: "Trout Lodge" },
+    description: {
+      ru: "Частное шале у горного озера с каскадом прудов. Крупная форель, голец и хариус. Путёвка за жемчуг.",
+      en: "A private chalet by an alpine lake with a cascade of ponds. Big trout, char and grayling. The permit costs pearls."
+    },
+    minLevel: 34,
+    econLevel: 44,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "highlands", mapX: 0.7, mapY: 0.4,
+    spawns: [
+      { fishId: "rainbow_trout", weight: 26 },
+      { fishId: "brown_trout", weight: 20 },
+      { fishId: "char", weight: 18 },
+      { fishId: "grayling", weight: 14 },
+      { fishId: "lake_trout", weight: 12 },
+      { fishId: "whitefish", weight: 8 },
+      { fishId: "taimen", weight: 2 }
+    ]
+  },
+  {
     id: "stone_cape",
     name: { ru: "Каменный мыс", en: "Stone Cape" },
     description: {

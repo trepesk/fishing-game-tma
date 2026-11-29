@@ -573,6 +573,9 @@ function HighlandsMap() {
           <path d="M0 -4.5 L3 2 H-3Z" fill="#3f6245" /><path d="M0 -4.5 L0 2 H-3Z" fill="#547a53" />
         </g>
       ))}
+      {/* Форелевый приют: пруд и шале */}
+      <ellipse cx="70" cy="57" rx="6.5" ry="3.6" fill="#63c3c9" stroke="#d9d6c4" strokeWidth="1.2" />
+      <g transform="translate(78 52)"><rect x="-3" y="-1" width="6" height="4" fill="#d9b77a" /><path d="M-4.2 -1 L0 -5 L4.2 -1Z" fill="#7a3f2c" /><rect x="-.8" y=".6" width="1.6" height="2.4" fill="#5b3a26" /></g>
       <rect width="100" height="140" fill="url(#hvig)" />
     </svg>
   );
