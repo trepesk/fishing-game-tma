@@ -20,7 +20,9 @@ export type ReelType =
   /** Троллинговая катушка с рычажным фрикционом */
   | "lever";
 
-export interface ReelLook {
+import { paintSurface, type PaintSpec } from "./paintArt";
+
+export interface ReelLook extends PaintSpec {
   type: ReelType;
   body: string;
   accent: string;
@@ -239,6 +241,13 @@ function gem(ctx: Ctx, x: number, y: number, r: number, color: string) {
   ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, Math.PI * 2); ctx.fill();
 }
 
+/** Объём поверх раскраски: свет сверху слева, тень снизу справа */
+function shadeDisc(ctx: Ctx, x: number, y: number, r: number, ry: number) {
+  const g = ctx.createRadialGradient(x - r * 0.35, y - ry * 0.4, r * 0.05, x, y, Math.max(r, ry) * 1.05);
+  g.addColorStop(0, "rgba(255,255,255,.3)"); g.addColorStop(0.55, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.45)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, ry, 0, 0, Math.PI * 2); ctx.fill();
+}
+
 /** Блик по дуге: полировка */
 function shine(ctx: Ctx, cx: number, cy: number, r: number, ry = r) {
   ctx.save();
@@ -325,6 +334,8 @@ function drawPin(ctx: Ctx, s: ReelLook) {
   }
   ctx.clip("evenodd");
   disc(ctx, cx, cy, R, s.body);
+  paintSurface(ctx, s, s.body, cx - R, cy - R, 2 * R, 2 * R);
+  if (s.paint) shadeDisc(ctx, cx, cy, R, R);
   if (s.wood) {
     ctx.strokeStyle = tone(s.body, -0.28); ctx.lineWidth = 1.2;
     for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(cx + 18, cy - 10, 8 + i * 9, 0, Math.PI * 2); ctx.stroke(); }
@@ -489,10 +500,17 @@ function drawSpin(ctx: Ctx, s: ReelLook) {
   g.addColorStop(0, tone(s.body, t === 0 ? 0.2 : 0.4)); g.addColorStop(0.55, s.body); g.addColorStop(1, tone(s.body, -0.55));
   ctx.fillStyle = g; ctx.fill();
   ctx.clip();
+  if (s.paint) {
+    paintSurface(ctx, s, s.body, bx - 42, by - 32, 72, 74);
+    const sh = ctx.createRadialGradient(bx - 12, by - 14, 4, bx, by, 42);
+    sh.addColorStop(0, "rgba(255,255,255,.3)"); sh.addColorStop(0.55, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.45)");
+    ctx.fillStyle = sh; ctx.fillRect(bx - 42, by - 32, 72, 74);
+  }
   // боковая крышка: у дорогих отдельная пластина (у премиум карбон)
   if (t >= 2) {
     ctx.beginPath(); ctx.ellipse(bx - 2, by + 2, 26, 23, 0, 0, Math.PI * 2);
-    if (t >= 4) { ctx.save(); ctx.clip(); carbon(ctx, bx - 30, by - 22, 56, 50); ctx.restore(); }
+    if (t >= 4 && !s.paint) { ctx.save(); ctx.clip(); carbon(ctx, bx - 30, by - 22, 56, 50); ctx.restore(); }
+    else if (s.paint) { ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fill(); }
     else { ctx.fillStyle = tone(s.body, -0.18); ctx.fill(); }
     ctx.strokeStyle = t >= 4 ? GOLDEN : "rgba(255,255,255,.25)"; ctx.lineWidth = t >= 4 ? 1.6 : 1; ctx.stroke();
     for (const a of [-2.3, -0.6, 1.2, 2.6]) screw(ctx, bx - 2 + Math.cos(a) * 21, by + 2 + Math.sin(a) * 18, 1.8, trim);
@@ -560,8 +578,10 @@ function drawBait(ctx: Ctx, s: ReelLook) {
   ctx.save();
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
   disc(ctx, cx, cy, rx, s.body, ry);
+  paintSurface(ctx, s, s.body, cx - rx, cy - ry, 2 * rx, 2 * ry);
+  if (s.paint) shadeDisc(ctx, cx, cy, rx, ry);
   // у дорогих карбоновая вставка в щеке
-  if (t >= 3) {
+  if (t >= 3 && !s.paint) {
     ctx.save(); ctx.beginPath(); ctx.ellipse(cx - rx * 0.28, cy, rx * 0.48, ry * 0.7, 0, 0, Math.PI * 2); ctx.clip();
     carbon(ctx, cx - rx, cy - ry, rx * 1.2, ry * 2); ctx.restore();
     ctx.strokeStyle = trim; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(cx - rx * 0.28, cy, rx * 0.48, ry * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
@@ -647,9 +667,11 @@ function drawMulti(ctx: Ctx, s: ReelLook, lever: boolean) {
   }
   ctx.clip("evenodd");
   disc(ctx, cx, cy, R, s.body);
+  paintSurface(ctx, s, s.body, cx - R, cy - R, 2 * R, 2 * R);
+  if (s.paint) shadeDisc(ctx, cx, cy, R, R);
   if (t >= 4) {
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.clip();
-    carbon(ctx, cx - R * 0.5, cy - R * 0.5, R, R); ctx.restore();
+    if (!s.paint) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.clip();
+    carbon(ctx, cx - R * 0.5, cy - R * 0.5, R, R); ctx.restore(); }
     engrave(ctx, cx, cy, R * 0.84, s.accent === GOLDEN ? "#fff" : GOLDEN, 12);
   }
   ctx.restore();

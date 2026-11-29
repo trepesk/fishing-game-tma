@@ -3,6 +3,8 @@ import { RODS, type Rod, type RodKind } from "@bite/shared";
 import { RodStrip } from "../components/GearArt";
 import { Scene, type SceneView } from "../components/Scene";
 import { renderRod } from "../rodArt";
+import { PearlCard, PearlShelf } from "../components/PearlCard";
+import { PEARL_RODS } from "../demo/pearlRods";
 
 const KINDS: { kind: RodKind; title: string }[] = [
   { kind: "float", title: "Поплавочные" }, { kind: "spin", title: "Спиннинги" }, { kind: "sea", title: "Морские" }
@@ -14,17 +16,24 @@ export function RodsDemo() {
   return (
     <div className="rodsdemo">
       <header>
-        <h1>Удилища: {RODS.length}</h1>
+        <h1>Удилища: {RODS.filter((r) => !r.premium).length + PEARL_RODS.length}</h1>
         <p>Одна база, вид задаётся параметрами в данных: бланк, рукоять, обмотки, кольца, толщина. Катушки отдельно.</p>
       </header>
 
       {KINDS.map(({ kind, title }) => {
-        const rods = RODS.filter((r) => r.kind === kind);
-        // в руках показываем первое, среднее и последнее удилище вида
-        const picks = [rods[0]!, rods[Math.floor(rods.length / 2)]!, rods[rods.length - 1]!];
+        const rods = RODS.filter((r) => r.kind === kind && !r.premium);
+        const pearls = PEARL_RODS.filter((r) => r.kind === kind);
+        // в руках: последнее монетное и оба жемчужных
+        const picks: Rod[] = [rods[rods.length - 1]!, ...pearls];
         return (
           <section className="demo-kind" key={kind} data-kind={kind}>
-            <h2>{title} · {rods.length}</h2>
+            <h2>{title} · {rods.length} + {pearls.length} за жемчуг</h2>
+            <PearlShelf>
+              {pearls.map((r) => (
+                <PearlCard key={r.id} wide role={r.role} name={r.name.ru} en={r.name.en} level={r.minLevel} price={r.price}
+                  stats={`до ${r.maxKg} кг`} art={<RodStrip look={r.look} />} />
+              ))}
+            </PearlShelf>
             <div className="list demo-list">
               <section>
                 {rods.map((r) => (

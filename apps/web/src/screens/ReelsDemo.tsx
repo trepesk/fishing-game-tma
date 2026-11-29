@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { RodKind } from "@bite/shared";
 import { DEMO_REELS, type DemoReel } from "../demo/reels";
 import { renderReel, type ReelLook } from "../reelArt";
+import { PearlCard, PearlShelf } from "../components/PearlCard";
 
 const KINDS: { kind: RodKind; title: string; note: string }[] = [
   { kind: "float", title: "Поплавочные", note: "Проводочные (инерционные) и лёгкие безынерционные. Ставятся на поплавочные удилища." },
@@ -31,11 +32,19 @@ export function ReelsDemo() {
         <p>Нарисованы кодом, как удилища: тип катушки и цвета заданы параметрами в данных. Пока только демо, в игру не встроены.</p>
       </header>
       {KINDS.map(({ kind, title, note }) => {
-        const reels = DEMO_REELS.filter((r) => r.kind === kind);
+        const reels = DEMO_REELS.filter((r) => r.kind === kind && !r.premium);
+        const pearls = DEMO_REELS.filter((r) => r.kind === kind && r.premium);
         return (
           <section className="demo-kind" key={kind} data-kind={kind}>
-            <h2>{title} · {reels.length}</h2>
+            <h2>{title} · {reels.length} + {pearls.length} за жемчуг</h2>
             <p className="demo-note">{note}</p>
+            <PearlShelf>
+              {pearls.map((r) => (
+                <PearlCard key={r.id} role={r.role!} name={r.name.ru} en={r.name.en} level={r.minLevel} price={r.price}
+                  stats={`до ${r.maxKg} кг · ×${r.reelSpeed} · ${Math.round(r.drag * 100)}%`}
+                  art={<ReelCanvas look={r.look} size={96} stub={false} />} />
+              ))}
+            </PearlShelf>
             <div className="list demo-list">
               <section>
                 {reels.map((r) => (
@@ -52,8 +61,8 @@ export function ReelsDemo() {
               </section>
             </div>
             <div className="reel-grid">
-              {reels.map((r) => (
-                <figure key={r.id}>
+              {[...pearls, ...reels].map((r) => (
+                <figure key={r.id} className={r.premium ? "pearl-fig" : ""}>
                   <ReelCanvas look={r.look} size={150} />
                   <figcaption>{r.name.ru}<small>уровень {r.minLevel} · класс {r.look.tier}</small></figcaption>
                 </figure>

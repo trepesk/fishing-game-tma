@@ -7,7 +7,9 @@
 import { AUTO, priceGear, type Reel, type RodKind } from "@bite/shared";
 import type { ReelLook, ReelType } from "../reelArt";
 
-export interface DemoReel extends Reel { kind: RodKind; look: ReelLook }
+/** Роль снасти за жемчуг: буст на ранней и средней стадии или топ своего вида */
+export type PearlRole = "boost" | "top";
+export interface DemoReel extends Reel { kind: RodKind; look: ReelLook; role?: PearlRole }
 
 const STEEL = "#b9bec6", GOLD = "#d9b25a", GUN = "#5d646e", MONO = "#e6eef2";
 
@@ -16,16 +18,23 @@ const lk = (type: ReelType, body: string, accent: string, metal: string, knob: s
 
 /**
  * Предел катушки в кг. Опорные точки взяты у катушек, которые уже есть в игре (data/gear.ts),
- * между ними плавно по уровню. Поплавочные слабее: рыба там мельче.
+ * между ними плавно по уровню, у каждого вида своя кривая. Поплавочные слабее: рыба там мельче.
  */
-const KG_POINTS: [number, number][] = [[1, 4], [4, 10], [12, 25], [27, 60], [42, 160], [60, 450], [80, 900], [100, 1500]];
+const KG_POINTS: Record<RodKind, [number, number][]> = {
+  // пресная вода: рыба мельче, предел растёт медленно
+  float: [[1, 4], [4, 10], [12, 25], [50, 45], [100, 60]],
+  spin: [[1, 6], [8, 12], [27, 30], [48, 60], [70, 130], [100, 160]],
+  // море: опорные точки морских катушек из игры
+  sea: [[1, 4], [27, 60], [42, 160], [60, 450], [80, 900], [100, 1500]]
+};
 const KG_FIXED: Record<string, number> = { reel_simple: 4, reel_spin: 10, reel_otter: 14, reel_rapids: 25, reel_multi: 60, reel_squall: 160, reel_biggame: 450, reel_narwhal: 900 };
 function maxKgFor(id: string, kind: RodKind, level: number): number {
   if (KG_FIXED[id] != null) return KG_FIXED[id]!;
+  const pts = KG_POINTS[kind];
   let i = 0;
-  while (i < KG_POINTS.length - 2 && level > KG_POINTS[i + 1]![0]) i++;
-  const [l0, k0] = KG_POINTS[i]!, [l1, k1] = KG_POINTS[i + 1]!;
-  const kg = Math.exp(Math.log(k0) + ((level - l0) / (l1 - l0)) * (Math.log(k1) - Math.log(k0))) * (kind === "float" ? 0.7 : 1);
+  while (i < pts.length - 2 && level > pts[i + 1]![0]) i++;
+  const [l0, k0] = pts[i]!, [l1, k1] = pts[i + 1]!;
+  const kg = Math.exp(Math.log(k0) + ((level - l0) / (l1 - l0)) * (Math.log(k1) - Math.log(k0)));
   return kg < 20 ? Math.round(kg) : kg < 100 ? Math.round(kg / 5) * 5 : Math.round(kg / 10) * 10;
 }
 
@@ -82,11 +91,29 @@ const SEA: DemoReel[] = [
   r("reel_wolf", "sea", "«Морской волк»", "“Sea Wolf”", 100, 3.8, 0.98, lk("lever", "#f2f4f6", GOLD, GOLD, "#2a1a12", 1.35))
 ];
 
-/** Катушка за жемчуг */
-const OTTER: DemoReel = {
-  id: "reel_otter", slot: "reel", kind: "float", name: { ru: "Катушка «Выдра»", en: "Otter Reel" }, price: 90, premium: true, minLevel: 5,
-  reelSpeed: 1.9, drag: 0.7, maxKg: 14, look: lk("spin", "#6b4a2a", "#e9c46a", GOLD, "#e9c46a", 0.95, { knobShape: "t", tier: 3 })
-};
+/**
+ * Катушки за жемчуг: по две на вид. Буст доступен рано и тянет как монетная на 15–25 уровней старше.
+ * Топ лучше самой сильной монетной своего вида. Рисунок необычный: перламутр, градиент, чешуя, дамаск.
+ * Жемчужные снасти не ломаются (этап 2 экономики).
+ */
+const pearl = (id: string, kind: RodKind, role: PearlRole, ru: string, en: string, minLevel: number, price: number,
+  reelSpeed: number, drag: number, maxKg: number, look: ReelLook): DemoReel =>
+  ({ id, slot: "reel", kind, role, name: { ru, en }, price, premium: true, minLevel, reelSpeed, drag, maxKg, look });
+
+const PEARL: DemoReel[] = [
+  pearl("reel_otter", "float", "boost", "Катушка «Выдра»", "Otter Reel", 5, 300, 1.9, 0.7, 14,
+    lk("spin", "#6b4a2a", "#e9c46a", GOLD, "#e9c46a", 0.95, { knobShape: "t", tier: 3, paint: "gradient", second: "#d9a05a" })),
+  pearl("reel_nacre", "float", "top", "Проводочная «Перламутр»", "Centrepin “Nacre”", 40, 1800, 2.5, 0.8, Math.round(maxKgFor("", "float", 50) * 1.3 / 5) * 5,
+    lk("pin", "#f4f1ec", "#7fd0ff", GOLD, "#f4f1ec", 1.1, { tier: 4, paint: "pearl", knobShape: "t" })),
+  pearl("reel_kingfisher", "spin", "boost", "Катушка «Зимородок»", "“Kingfisher” Reel", 10, 450, 2.1, 0.66, maxKgFor("", "spin", 27),
+    lk("spin", "#1f8fd0", "#ff8a2b", "#e9eef2", "#ff8a2b", 1, { tier: 3, paint: "gradient", second: "#ff8a2b", knobShape: "t", line: "#ffb36a" })),
+  pearl("reel_bulat", "spin", "top", "Катушка «Булат»", "“Bulat” Reel", 58, 3000, 3.3, 0.93, Math.round(maxKgFor("", "spin", 70) * 1.3 / 10) * 10,
+    lk("spin", "#6d7480", "#c8322f", GOLD, "#1a1d22", 1.15, { tier: 4, paint: "damascus", knobShape: "t", line: "#c8322f" })),
+  pearl("reel_moray", "sea", "boost", "Мультипликатор «Мурена»", "Multiplier “Moray”", 32, 700, 2.7, 0.87, maxKgFor("", "sea", 55),
+    lk("multi", "#3d6b2a", "#ffd23a", "#d5dae0", "#1a2a14", 1.05, { tier: 3, paint: "scales", second: "#1f3315", line: "#ffd23a" })),
+  pearl("reel_kraken", "sea", "top", "Морская катушка «Кракен»", "“Kraken” Sea Reel", 85, 4500, 4.1, 0.99, 1950,
+    lk("lever", "#3b1a6b", "#37d6a0", GOLD, "#37d6a0", 1.35, { tier: 4, paint: "gradient", second: "#0f8a8a", line: "#37d6a0" }))
+];
 
 /** Каждый вид считается своей веткой цен */
-export const DEMO_REELS: DemoReel[] = [...priceGear(withTiers(FLOAT)), OTTER, ...priceGear(withTiers(SPIN)), ...priceGear(withTiers(SEA, 1))];
+export const DEMO_REELS: DemoReel[] = [...priceGear(withTiers(FLOAT)), ...priceGear(withTiers(SPIN)), ...priceGear(withTiers(SEA, 1)), ...PEARL];

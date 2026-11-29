@@ -7,6 +7,10 @@
  * и его же сцена рыбалки выкладывает вдоль изогнутой оси, поэтому удилище гнётся.
  */
 import type { RodLook } from "@bite/shared";
+import { paintSurface, type PaintSpec } from "./paintArt";
+
+/** Удилище с необычной раскраской (снасти за жемчуг): paint ложится на бланк */
+export type PaintedRodLook = RodLook & PaintSpec;
 
 const W = 1200;
 const X0 = 18, X1 = 1186;
@@ -74,10 +78,13 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
   };
   const ring = (x: number, w: number, d: number, color = spec.metal) => cyl(x, x + w, d, d, color);
 
+  const painted = (spec as PaintedRodLook).paint;
   const grip = (x0: number, x1: number, d0: number, d1: number) => {
     const c = spec.gripColor;
     cyl(x0, x1, d0, d1, c, () => {
       const d = Math.max(d0, d1);
+      // у жемчужных раскраска идёт и на рукоять, иначе на тонком бланке её не видно
+      if (painted) { paintSurface(ctx, spec as PaintedRodLook, spec.blank, x0, ay - d / 2, x1 - x0, d, true); return; }
       if (spec.grip === "cork") {
         ctx.fillStyle = tone(c, -0.3);
         for (let i = 0; i < (x1 - x0) * 0.5; i++) ctx.fillRect(x0 + rnd() * (x1 - x0), ay - d / 2 + rnd() * d, 1 + rnd() * 3, 1 + rnd() * 1.6);
@@ -153,6 +160,7 @@ function paint(spec: RodLook, centered: boolean): HTMLCanvasElement {
       for (let px = bx0; px < bx0 + bLen * 0.45; px += 16) { ctx.beginPath(); ctx.moveTo(px, ay - blankD0); ctx.lineTo(px + 12, ay + blankD0); ctx.stroke(); }
       ctx.globalAlpha = 1;
     }
+    paintSurface(ctx, spec as PaintedRodLook, spec.blank, bx0, ay - blankD0, bLen, blankD0 * 2, true);
   });
   if (spec.tip) cyl(bx0 + bLen * 0.86, X1, dAt(bx0 + bLen * 0.86), tipD, spec.tip);
   for (let j = 1; j <= (spec.joints ?? 0); j++) {
