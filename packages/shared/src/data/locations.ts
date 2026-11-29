@@ -689,14 +689,140 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     castDistance: 60,
     water: "sea",
     bgHorizon: 0.4,
-    regionId: "deepsea", mapX: 0.5, mapY: 0.5,
+    regionId: "deepsea", mapX: 0.5, mapY: 0.86,
     spawns: [
-      { fishId: "cod", weight: 24 },
+      { fishId: "mackerel", weight: 20 },
       { fishId: "bluefish", weight: 20 },
-      { fishId: "mackerel", weight: 16 },
+      { fishId: "bonito", weight: 18 },
+      { fishId: "cod", weight: 14 },
       { fishId: "tuna", weight: 12 },
+      { fishId: "blue_shark", weight: 6 },
       { fishId: "swordfish", weight: 5 },
       { fishId: "marlin", weight: 3 }
+    ]
+  },
+  {
+    id: "tuna_bank",
+    boat: 4,
+    name: { ru: "Тунцовая банка", en: "Tuna Bank" },
+    description: {
+      ru: "Подводная гора, над которой кипит вода от тунцовых стай.",
+      en: "A seamount where the water boils with tuna schools."
+    },
+    minLevel: 64,
+    econLevel: 72,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "deepsea", mapX: 0.33, mapY: 0.71,
+    spawns: [
+      { fishId: "bonito", weight: 26 },
+      { fishId: "albacore", weight: 24 },
+      { fishId: "yellowfin", weight: 22 },
+      { fishId: "mackerel", weight: 12 },
+      { fishId: "tuna", weight: 10 },
+      { fishId: "wahoo", weight: 6 }
+    ]
+  },
+  {
+    id: "sargasso",
+    boat: 4,
+    name: { ru: "Море водорослей", en: "Sea of Weeds" },
+    description: {
+      ru: "Плавучие поля золотых водорослей. Под ними прячутся махи-махи и огромная рыба-луна.",
+      en: "Floating fields of golden weed. Mahi-mahi and the huge sunfish hide beneath."
+    },
+    minLevel: 68,
+    econLevel: 76,
+    reserve: false,
+    castDistance: 60,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "deepsea", mapX: 0.64, mapY: 0.56,
+    spawns: [
+      { fishId: "flying_fish", weight: 24 },
+      { fishId: "mahi", weight: 26 },
+      { fishId: "bonito", weight: 16 },
+      { fishId: "wahoo", weight: 14 },
+      { fishId: "yellowfin", weight: 12 },
+      { fishId: "sunfish", weight: 4 },
+      { fishId: "blue_shark", weight: 4 }
+    ]
+  },
+  {
+    id: "volcano_isle",
+    boat: 4,
+    name: { ru: "Вулканический остров", en: "Volcano Isle" },
+    description: {
+      ru: "Чёрные скалы и дымящийся конус. У рифа охотятся каранксы и барракуды.",
+      en: "Black rocks and a smoking cone. Trevally and barracuda hunt along the reef."
+    },
+    minLevel: 72,
+    econLevel: 80,
+    reserve: false,
+    castDistance: 55,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "deepsea", mapX: 0.36, mapY: 0.4,
+    spawns: [
+      { fishId: "red_snapper", weight: 28 },
+      { fishId: "barracuda", weight: 24 },
+      { fishId: "trevally", weight: 18 },
+      { fishId: "mahi", weight: 12 },
+      { fishId: "wahoo", weight: 10 },
+      { fishId: "grouper", weight: 8 }
+    ]
+  },
+  {
+    id: "shark_shoal",
+    boat: 4,
+    name: { ru: "Акулья отмель", en: "Shark Shoal" },
+    description: {
+      ru: "Мелководье посреди океана, куда сходятся акулы со всей округи.",
+      en: "A shallow in the middle of the ocean where sharks gather from all around."
+    },
+    minLevel: 76,
+    econLevel: 84,
+    reserve: false,
+    castDistance: 55,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "deepsea", mapX: 0.6, mapY: 0.22,
+    spawns: [
+      { fishId: "blue_shark", weight: 26 },
+      { fishId: "barracuda", weight: 20 },
+      { fishId: "trevally", weight: 16 },
+      { fishId: "hammerhead", weight: 14 },
+      { fishId: "mako", weight: 12 },
+      { fishId: "yellowfin", weight: 8 },
+      { fishId: "tiger_shark", weight: 4 }
+    ]
+  },
+  {
+    id: "neptune_rig",
+    free: true,
+    pearlFee: 30,
+    name: { ru: "Платформа «Нептун»", en: "Neptune Platform" },
+    description: {
+      ru: "Старая морская платформа, которую рыбаки превратили в клуб. Под опорами стоит тунец и ваху. Путёвка за жемчуг.",
+      en: "An old sea platform turned into an anglers' club. Tuna and wahoo hold under its legs. The permit costs pearls."
+    },
+    minLevel: 66,
+    econLevel: 78,
+    reserve: false,
+    castDistance: 40,
+    water: "sea",
+    bgHorizon: 0.45,
+    regionId: "deepsea", mapX: 0.3, mapY: 0.55,
+    spawns: [
+      { fishId: "yellowfin", weight: 24 },
+      { fishId: "mahi", weight: 20 },
+      { fishId: "bonito", weight: 18 },
+      { fishId: "wahoo", weight: 14 },
+      { fishId: "barracuda", weight: 12 },
+      { fishId: "albacore", weight: 8 },
+      { fishId: "swordfish", weight: 4 }
     ]
   }
 ];
