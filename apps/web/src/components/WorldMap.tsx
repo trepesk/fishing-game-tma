@@ -918,7 +918,7 @@ function ZoneMap() {
       <path d="M22 112 H78 L74 124 H26Z" {...water} />
       <g transform="translate(72 106)"><rect x="-5" y="-4" width="10" height="6" fill="#8a5a3a" /><rect x="-3.6" y="-9" width="2.2" height="5" fill="#6d4a34" /><rect x="1.4" y="-7.4" width="2" height="3.4" fill="#6d4a34" /><path d="M-2.5 -9.6 q1.4 -2.4 0 -4.6" fill="none" stroke="#c8e65a" strokeWidth=".7" strokeLinecap="round" opacity=".8" /></g>
       <path d="M30 108 v5 M36 108 v5" stroke="#a8643a" strokeWidth="1.6" strokeLinecap="round" /><path d="M30 114 v2 M36 114 v2" stroke="#d8ff7a" strokeWidth=".8" strokeLinecap="round" />
-      {/* Город-призрак: пустые дома у затона, вдали станция */}
+      {/* Мёртвый город: пустые дома у затона, вдали станция */}
       <ellipse cx="70" cy="96" rx="13" ry="5.6" {...water} fill="#567a6a" />
       <g transform="translate(60 86)">
         <rect x="0" y="-7" width="4" height="9" fill="#8a8c84" /><rect x="5" y="-10" width="4.4" height="12" fill="#9a9c94" /><rect x="10.4" y="-6" width="4" height="8" fill="#7d7f78" /><rect x="15.4" y="-8.6" width="3.6" height="10.6" fill="#8a8c84" />

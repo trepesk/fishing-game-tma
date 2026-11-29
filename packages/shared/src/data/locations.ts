@@ -1279,7 +1279,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
   {
     id: "ghost_town",
     feeMult: 20,
-    name: { ru: "Город-призрак", en: "Ghost Town" },
+    name: { ru: "Мёртвый город", en: "Dead City" },
     description: {
       ru: "Пустой город на краю Зоны. С набережной видна старая станция за рекой, а в затоне у домов уже клюёт первая рыба-мутант. Путёвка дорогая, зато улов здесь стоит заметно больше.",
       en: "An empty city on the edge of the Zone. The old power station is visible across the river, and the first mutant fish already bite in the backwater by the houses. The permit is expensive, but the catch here is worth far more."
@@ -1289,7 +1289,7 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean; feeMult?: number })[]
     reserve: false,
     castDistance: 20,
     water: "fresh",
-    bgHorizon: 0.5,
+    bgHorizon: 0.453,
     regionId: "zone", mapX: 0.7, mapY: 0.68,
     spawns: [
       { fishId: "rust_roach", weight: 30 },
