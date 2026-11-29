@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, PEARL_PASSES, REGIONS, boatClass, boatForClass, pearlPassPrice, type Lang, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, GEAR_BY_ID, LOCATIONS, LOCATION_BY_ID, PEARL_PASSES, REGIONS, boatClass, boatForClass, groupPassPrice, passGroup, type Lang, type MsgKey } from "@bite/shared";
 import type { GameState } from "../api";
 
 interface Props {
@@ -125,7 +125,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                     {!paid && (
                       <div className="passrow">
                         {PEARL_PASSES.map((ps) => {
-                          const price = pearlPassPrice(sel.pearlFee!, ps.id);
+                          const price = groupPassPrice(sel.id, state.player.level, ps.id);
                           return (
                             <button key={ps.id} className="mini pearl pass" disabled={state.player.pearls < price} onClick={() => onGo(sel.id, ps.id)}>
                               <b>{t(`pass_${ps.id}`)}</b><small>{price} {t("pearlUnit")}</small>
@@ -134,9 +134,10 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
                         })}
                       </div>
                     )}
-                    {!paid && state.player.pearls < pearlPassPrice(sel.pearlFee, "h4") && (
-                      <span className="lock">{t("notEnough")} {pearlPassPrice(sel.pearlFee, "h4") - state.player.pearls} {t("pearlUnit")}</span>
+                    {!paid && state.player.pearls < groupPassPrice(sel.id, state.player.level, "h4") && (
+                      <span className="lock">{t("notEnough")} {groupPassPrice(sel.id, state.player.level, "h4") - state.player.pearls} {t("pearlUnit")}</span>
                     )}
+                    {passGroup(sel).length > 1 && <p className="pass-note">{t("passGroupNote")}: {passGroup(sel).map((l) => l.name[lang]).join(", ")}</p>}
                   </>
                 ) : (
                   <button className="mini" onClick={() => onGo(sel.id)}>
