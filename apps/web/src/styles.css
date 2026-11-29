@@ -150,15 +150,47 @@ section > .row:first-of-type { border-top: 0; }
 .seg button.on { background: var(--accent); color: var(--accent-ink); }
 
 /* Турниры */
-.tcard h4 { margin: 6px 0 2px; font-size: 17px; font-weight: 600; }
-.tcard .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--line); font-variant-numeric: tabular-nums; margin-top: 8px; }
-.tcard .badge.live { background: var(--float); color: #fff; }
-.tcard ul { margin: 6px 0; padding: 0; list-style: none; font-size: 13px; color: var(--mute); display: grid; gap: 2px; }
-.tcard ol { margin: 6px 0; padding: 0; list-style: none; font-size: 14px; }
-.tcard ol li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.tcard ol li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tcard ol li.me { font-weight: 700; }
-.tcard .acts { padding: 6px 0 8px; flex-wrap: wrap; }
+.list section.tcard, .tcard { padding: 0; overflow: hidden; }
+.thero { position: relative; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px; color: #fff; background-color: #20303d; background-size: cover; background-position-x: center; }
+.tcard .badge { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #fff; font-variant-numeric: tabular-nums; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.tcard .badge.live { background: var(--float); }
+.thero h4 { margin: 0 0 6px; font-size: 20px; font-weight: 700; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+.tbody { padding: 4px 14px 12px; }
+.tfacts { margin: 0; display: grid; }
+.tfacts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.tfacts dt { color: var(--mute); }
+.tfacts dd { margin: 0; font-weight: 600; text-align: right; display: grid; }
+.tfacts dd small { font-weight: 500; font-size: 12px; color: var(--mute); }
+.tfacts .free { color: var(--ok); }
+.amt { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+.amt i { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a6, var(--gold) 60%, #b97a0a); }
+.amt.pearls i { background: radial-gradient(circle at 35% 30%, #fff, #c9d3ff 55%, #7f8fe0); }
+.tblock { margin-top: 14px; }
+.tblock h5 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); }
+.tprizes, .tplayers { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.tprizes li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.tprizes li span { flex: 1; color: var(--mute); }
+.tprizes li em { font-style: normal; font-weight: 600; }
+.tpool { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(240, 180, 41, .14); border: 1px solid rgba(240, 180, 41, .35); }
+.tpool > span:first-child { display: grid; }
+.tpool b { font-size: 14px; }
+.tpool small { font-size: 12px; color: var(--mute); }
+.tpool .amt { font-size: 17px; font-weight: 700; }
+.tprizes li span small { color: var(--mute); font-size: 12px; }
+.medal { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 800; color: #3b2a00; background: #d8dde3; }
+.medal.m1 { background: linear-gradient(135deg, #ffe48a, #e0a516); }
+.medal.m2 { background: linear-gradient(135deg, #f1f4f7, #a9b3bd); color: #2c3540; }
+.medal.m3 { background: linear-gradient(135deg, #f3c39b, #b46a32); color: #3a1d06; }
+.tplayers { gap: 0; }
+.tplayers li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.tplayers li:first-child { border-top: none; }
+.tplayers li b { width: 22px; color: var(--mute); }
+.tplayers li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tplayers li em { font-style: normal; font-weight: 600; }
+.tplayers li.me span, .tplayers li.me b { color: var(--ink); font-weight: 700; }
+.tplayers li.more { color: var(--mute); font-size: 13px; }
+.tnone { margin: 0; font-size: 13px; color: var(--mute); }
+.tcard .acts { padding: 14px 0 2px; flex-wrap: wrap; }
 .form { display: grid; gap: 8px; padding: 6px 0 10px; }
 .form label { display: grid; gap: 3px; font-size: 12px; color: var(--mute); }
 .form input, .form select { font: inherit; font-size: 15px; color: var(--ink); background: rgba(255, 255, 255, .08); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
@@ -382,6 +414,48 @@ section > .row:first-of-type { border-top: 0; }
 .locbtn { flex-wrap: wrap; max-width: calc(100% - 80px); text-align: left; }
 .chumchip { flex-basis: 100%; font-style: normal; font-size: 11px; font-weight: 600; color: #ffe08a; padding-left: 22px; margin-top: -3px; }
 
+/* Идущие турниры колонкой слева на экране рыбалки, под тонусом */
+.tour-rail { position: absolute; z-index: 2; left: 12px; top: calc(var(--top-h) + 134px); display: grid; gap: 6px; justify-items: start; max-width: 160px; }
+.tchip { display: flex; align-items: center; gap: 8px; width: 160px; padding: 6px 10px 6px 6px; border-radius: 16px; text-align: left; color: var(--ink); background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.tchip-ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: var(--gold); }
+.tchip.k-free .tchip-ico { color: var(--ok); }
+.tchip.k-pearls .tchip-ico { background: rgba(185, 199, 255, .18); }
+.tchip .pearl-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c9d3ff 55%, #7f8fe0); }
+.tchip-txt { min-width: 0; display: grid; line-height: 1.2; }
+.tchip-txt b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tchip-txt small { display: flex; gap: 6px; white-space: nowrap; align-items: baseline; font-size: 12px; }
+.tchip-txt time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tchip-txt em { font-style: normal; font-size: 11px; color: var(--mute); }
+.tchip.joined { border-color: rgba(76, 208, 138, .7); }
+.tchip.locked { opacity: .75; }
+.tchip.soon time { color: var(--float); }
+.tchip-more { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); }
+.tour-sheet { max-height: calc(100% - 80px); overflow-y: auto; }
+.tour-sheet { position: relative; padding: 0; gap: 0; overflow-x: hidden; }
+.tour-sheet .tcard { background: none; border: 0; overflow: visible; }
+.tour-sheet .tclose { position: absolute; top: 10px; right: 10px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 20px; line-height: 1; }
+.tour-sheet .tcard .acts { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 12px 14px 14px; background: var(--modal-bg, #1a232c); box-shadow: 0 -8px 16px -12px rgba(0, 0, 0, .35); }
+.ttags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ttag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #5b6b7c; color: #fff; }
+.ttag.k-free { background: #2c9a63; }
+.ttag.k-coins { background: #c4870c; }
+.ttag.k-pearls { background: #6a78d1; }
+.ttag.lv { background: #cf4b40; }
+
+/* Регистрация: набор участников до старта */
+.tcard .badge.reg { background: #2f6fe4; }
+.treg { margin: 12px 0 4px; padding: 12px; border-radius: 14px; background: rgba(47, 111, 228, .12); border: 1px solid rgba(47, 111, 228, .35); display: grid; gap: 6px; }
+.treg-head { display: flex; justify-content: space-between; align-items: baseline; }
+.treg-head b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.treg-head span, .treg small { font-size: 12px; color: var(--mute); }
+.treg-bar { height: 8px; border-radius: 999px; background: rgba(127, 127, 127, .25); overflow: hidden; }
+.treg-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4f8cff, #2f6fe4); }
+.tcancel { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; background: rgba(127, 127, 127, .15); color: var(--mute); }
+.tplayers li span small { display: block; font-size: 12px; color: var(--mute); }
+.tchip-reg { position: relative; display: block; width: 100%; min-width: 92px; height: 16px; border-radius: 999px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.tchip-reg i { position: absolute; inset: 0 auto 0 0; background: rgba(79, 140, 255, .75); }
+.tchip-reg b { position: relative; display: block; text-align: center; font-size: 11px; line-height: 16px; font-weight: 700; }
+.tchip.reg .tchip-ico { color: #8fb4ff; }
 /* Материалы, мастерская, заказы */
 .maticon { flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
 .row.recipe .needs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
