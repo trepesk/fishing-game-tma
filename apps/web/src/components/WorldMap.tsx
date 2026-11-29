@@ -635,7 +635,11 @@ function SeasideMap() {
       <path d="M55 28 Q60 31 66 27 L64.5 25.4 Q60 27.6 56.4 26Z" fill="#6b4a32" /><path d="M59 26.6 L61.4 19.5 M62.4 26 L64.6 21.4" stroke="#4a3322" strokeWidth=".8" strokeLinecap="round" />
       <path d="M53 30.5 q2 -1 4 0 M63 31 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" />
       {/* островки и волны в открытой части */}
-      <ellipse cx="86" cy="44" rx="5" ry="3" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="90" cy="84" rx="3.6" ry="2.2" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="80" cy="14" rx="3" ry="1.8" fill="#8d8f86" stroke="#bfe6e2" strokeWidth=".6" />
+      <ellipse cx="86" cy="44" rx="5" ry="3" fill="#8fab78" stroke={SAND} strokeWidth="1" /><ellipse cx="90" cy="84" rx="3.6" ry="2.2" fill="#8fab78" stroke={SAND} strokeWidth="1" />
+      {/* Яхт-клуб: частный островок с виллой и причалом */}
+      <ellipse cx="78" cy="84" rx="8" ry="4.4" fill="#8fab78" stroke={SAND} strokeWidth="1.4" />
+      <path d="M72 86 L66 88" stroke="#5b4a2c" strokeWidth="2" strokeLinecap="round" /><path d="M72 86 L66 88" stroke="#e8dcc0" strokeWidth="1.1" strokeLinecap="round" />
+      <g transform="translate(80 82)"><rect x="-3.4" y="-1" width="6.8" height="3.6" fill="#f7f3e6" /><path d="M-4.2 -1 L0 -4.2 L4.2 -1Z" fill="#d9a441" /><rect x="-.8" y=".4" width="1.6" height="2.2" fill="#3f6f8f" /></g><ellipse cx="80" cy="14" rx="3" ry="1.8" fill="#8d8f86" stroke="#bfe6e2" strokeWidth=".6" />
       <path d="M76 30 q2 -1 4 0 M84 62 q2 -1 4 0 M78 96 q2 -1 4 0 M88 24 q2 -1 4 0 M74 52 q2 -1 4 0 M92 100 q2 -1 4 0 M50 96 q2 -1 4 0 M48 68 q2 -1 4 0" fill="none" stroke="#dff3f5" strokeWidth=".5" opacity=".7" />
       {/* маршрут: от мыса на север */}
       <g fill="none" strokeLinecap="round">

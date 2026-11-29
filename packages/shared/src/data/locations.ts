@@ -650,6 +650,32 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "yacht_club",
+    free: true,
+    pearlFee: 25,
+    name: { ru: "Яхт-клуб «Золотой якорь»", en: "Golden Anchor Yacht Club" },
+    description: {
+      ru: "Закрытый клуб на частном островке: белая вилла, причалы и прикормленный риф. Дорадо, сибас и групер. Путёвка за жемчуг.",
+      en: "A members-only club on a private islet: a white villa, piers and a baited reef. Gilthead, sea bass and grouper. The permit costs pearls."
+    },
+    minLevel: 48,
+    econLevel: 56,
+    reserve: false,
+    castDistance: 24,
+    water: "sea",
+    bgHorizon: 0.5,
+    regionId: "seaside", mapX: 0.72, mapY: 0.6,
+    spawns: [
+      { fishId: "gilthead", weight: 26 },
+      { fishId: "sea_bass", weight: 22 },
+      { fishId: "turbot", weight: 14 },
+      { fishId: "bluefish", weight: 12 },
+      { fishId: "mullet", weight: 12 },
+      { fishId: "grouper", weight: 10 },
+      { fishId: "halibut", weight: 4 }
+    ]
+  },
+  {
     id: "open_sea",
     name: { ru: "Открытое море", en: "Open Sea" },
     description: {
