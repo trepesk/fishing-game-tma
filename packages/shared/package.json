@@ -8,7 +8,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "calibrate": "tsx scripts/calibrate.ts"
+    "calibrate": "tsx scripts/calibrate.ts",
+    "econ-report": "tsx scripts/econ-report.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.2",
