@@ -50,6 +50,30 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
     ]
   },
   {
+    id: "village_dam",
+    name: { ru: "Деревенская запруда", en: "Village Dam" },
+    description: {
+      ru: "Запруда за околицей: кувшинки, утки и жирный карась. Попадается линь.",
+      en: "A dammed pond past the village: lilies, ducks and fat crucians. Tench turn up too."
+    },
+    minLevel: 5,
+    econLevel: 9,
+    reserve: false,
+    castDistance: 16,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "lakeland", mapX: 0.3, mapY: 0.78,
+    spawns: [
+      { fishId: "crucian", weight: 34 },
+      { fishId: "rudd", weight: 20 },
+      { fishId: "tench", weight: 18 },
+      { fishId: "roach", weight: 14 },
+      { fishId: "perch", weight: 10 },
+      { fishId: "carp", weight: 3 },
+      { fishId: "pike", weight: 2 }
+    ]
+  },
+  {
     id: "mill_pool",
     name: { ru: "Мельничный омут", en: "Mill Pool" },
     description: {
@@ -101,6 +125,30 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "tench", weight: 10 },
       { fishId: "eel", weight: 4 },
       { fishId: "catfish", weight: 4 }
+    ]
+  },
+  {
+    id: "forest_lake",
+    name: { ru: "Лесное озеро", en: "Forest Lake" },
+    description: {
+      ru: "Тёмная вода среди ельника. Крупный окунь, щука под корягами и ночной угорь.",
+      en: "Dark water among the spruces. Big perch, pike under the snags and eel at night."
+    },
+    minLevel: 15,
+    econLevel: 19,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "lakeland", mapX: 0.3, mapY: 0.3,
+    spawns: [
+      { fishId: "perch", weight: 30 },
+      { fishId: "rudd", weight: 18 },
+      { fishId: "pike", weight: 16 },
+      { fishId: "roach", weight: 12 },
+      { fishId: "tench", weight: 10 },
+      { fishId: "bream", weight: 10 },
+      { fishId: "eel", weight: 3 }
     ]
   },
   {
