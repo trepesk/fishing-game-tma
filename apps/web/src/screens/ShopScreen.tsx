@@ -5,6 +5,7 @@ import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
+import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 
 type T = (k: MsgKey) => string;
 
@@ -68,6 +69,7 @@ export function ShopScreen(props: ScreenProps) {
   const [fam, setFam] = useState<Fam>(inHandsLine?.slot === "line" && !inHandsLine.premium ? famOf(inHandsLine.look.type) : "mono");
   const [selId, setSelId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Gear | null>(null);
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
 
   const grouped = slot === "rod" || slot === "reel" || slot === "bait";
   // Жемчужная леска одна на все семейства: она на полке в каждой вкладке
@@ -90,7 +92,7 @@ export function ShopScreen(props: ScreenProps) {
       const fix = repairPrice(g);
       return coins < fix
         ? <span className="shop-cta locked">{t("notEnough")} {money(fix - coins, lang)}</span>
-        : <button className="shop-cta" onClick={() => run(() => api.repair(g.id))}>{t("repairFor")} {money(fix, lang)}</button>;
+        : <button className="shop-cta" onClick={() => setAsk({ title: "repairQ", name: g.name[lang], art: <div className={`shop-art ${g.slot === "rod" ? "" : "square"}`}><GearArt gear={g} size={72} /></div>, price: fix, currency: "coins", ok: "confirmPay", onOk: () => run(() => api.repair(g.id)) })}>{t("repairFor")} {money(fix, lang)}</button>;
     }
     if (!isBait && !more && loadout[g.slot] === g.id) return <span className="shop-cta done">{t("equipped")}</span>;
     if (!isBait && !more && have) return <button className="shop-cta ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>;
@@ -158,6 +160,7 @@ export function ShopScreen(props: ScreenProps) {
       <p className="tip">{t("premiumSoon")}</p>
       </>}
 
+      {ask && <ConfirmBuy ask={ask} wallet={coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       {confirm && (() => {
         const wallet = confirm.premium ? pearls : coins;
         return (

@@ -6,6 +6,7 @@ import {
 import { api, type TournamentInfo, type TournamentList } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { TournamentsSkeleton } from "../components/Loading";
+import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 
 /** «1 ч 05 мин» или «04:32» */
 export function formatLeft(ms: number, lang: Lang): string {
@@ -27,6 +28,7 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
   const [skew, setSkew] = useState(0); // разница часов сервера и телефона
   const [now, setNow] = useState(Date.now());
   const [creating, setCreating] = useState(false);
+  const [ask, setAsk] = useState<BuyAsk | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +50,7 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
 
   return (
     <div className="list">
+      {ask && <ConfirmBuy ask={ask} wallet={ask.currency === "pearls" ? state.player.pearls : state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
       {data.isAdmin && !creating && <button className="mini ghost" onClick={() => setCreating(true)}>{t("tCreate")}</button>}
       {creating && <Constructor lang={lang} t={t} onCancel={() => setCreating(false)}
         onSave={async (d) => { const ok = await run(() => api.createTournament(d)); if (ok) { setCreating(false); await load(); } }} />}
@@ -102,7 +105,12 @@ export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onF
               ) : phase === "finished" ? null : !levelOk ? (
                 <span className="lock">{t("needLevel")} {r.minLevel}{r.maxLevel ? `–${r.maxLevel}` : ""}</span>
               ) : (
-                <button className="mini" onClick={async () => { await run(() => api.joinTournament(x.id)); await load(); }}>
+                <button className="mini" onClick={async () => {
+                  const join = async () => { await run(() => api.joinTournament(x.id)); await load(); };
+                  // Платный вход подтверждается, бесплатный сразу
+                  if (r.entry.amount > 0) setAsk({ title: "joinQ", name: x.title[lang], price: r.entry.amount, currency: r.entry.currency, ok: "tJoin", onOk: join });
+                  else await join();
+                }}>
                   {t("tJoin")}{r.entry.amount > 0 ? ` · ${r.entry.amount} ${cur(r.entry.currency)}` : ""}
                 </button>
               )}
