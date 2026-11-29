@@ -258,5 +258,5 @@
 .list .tonus { background: var(--off-bg, rgba(255, 255, 255, .06)); border-color: transparent; color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .list .tonus .tn-track { background: rgba(127, 140, 155, .22); }
 /* Перекус открывается поверх пейзажа: берём цвета меню, а не стеклянные цвета рыбалки */
-[data-ui] .snack-sheet { --ink: var(--m-ink); --mute: var(--m-mute); --line: var(--m-sep); --sep: var(--m-sep); color: var(--m-ink); }
+[data-ui] .snack-sheet, [data-ui] .tour-sheet { --ink: var(--m-ink); --mute: var(--m-mute); --line: var(--m-sep); --sep: var(--m-sep); color: var(--m-ink); }
 .tonus-slot.tour { top: calc(var(--top-h) + 58px); }

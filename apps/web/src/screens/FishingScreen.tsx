@@ -18,6 +18,7 @@ import { useLocationBg } from "../loader";
 import { LocationLoading } from "../components/Loading";
 import { GearDock } from "../components/GearDock";
 import { SnackSheet, TonusChip, useTonus } from "../components/Tonus";
+import { TourRail } from "../components/TourRail";
 
 type Phase = "idle" | "casting" | "waiting" | "bite" | "hooking" | "fighting" | "finishing" | "result";
 interface Result { badge?: MsgKey; catchId?: number; price?: number; released?: boolean; note?: MsgKey; coins?: number; key: MsgKey; lost?: string[]; fishId?: string; weightKg?: number; xp?: number; tournament?: { counted: boolean; score: number } }
@@ -356,6 +357,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop }:
       {!pickLoc && chargePower == null && idle && (
         <div className={`tonus-slot ${tour ? "tour" : ""}`}><TonusChip value={tonus} max={tonusMax} t={t} onClick={() => setSnacks(true)} /></div>
       )}
+      {/* Идущие турниры колонкой слева: таймер до конца, по нажатию подробности. Во время ловли в зачёт не нужны */}
+      {!tour && <TourRail state={state} t={t} run={run} hidden={!idle || pickLoc || snacks || chargePower != null} onFish={setTour} />}
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 
       {pickLoc && idle && !tour && (

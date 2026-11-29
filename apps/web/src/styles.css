@@ -381,3 +381,29 @@ section > .row:first-of-type { border-top: 0; }
 .g-read small { font-size: 10px; font-weight: 600; opacity: .75; }
 .locbtn { flex-wrap: wrap; max-width: calc(100% - 80px); text-align: left; }
 .chumchip { flex-basis: 100%; font-style: normal; font-size: 11px; font-weight: 600; color: #ffe08a; padding-left: 22px; margin-top: -3px; }
+
+/* Идущие турниры колонкой слева на экране рыбалки, под тонусом */
+.tour-rail { position: absolute; z-index: 2; left: 12px; top: calc(var(--top-h) + 96px); display: grid; gap: 6px; justify-items: start; max-width: 160px; }
+.tchip { display: flex; align-items: center; gap: 8px; width: 160px; padding: 6px 10px 6px 6px; border-radius: 16px; text-align: left; color: var(--ink); background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.tchip-ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: var(--gold); }
+.tchip.k-free .tchip-ico { color: var(--ok); }
+.tchip.k-pearls .tchip-ico { background: rgba(185, 199, 255, .18); }
+.tchip .pearl-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c9d3ff 55%, #7f8fe0); }
+.tchip-txt { min-width: 0; display: grid; line-height: 1.2; }
+.tchip-txt b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tchip-txt small { display: flex; gap: 6px; white-space: nowrap; align-items: baseline; font-size: 12px; }
+.tchip-txt time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tchip-txt em { font-style: normal; font-size: 11px; color: var(--mute); }
+.tchip.joined { border-color: rgba(76, 208, 138, .7); }
+.tchip.locked { opacity: .75; }
+.tchip.soon time { color: var(--float); }
+.tchip-more { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); }
+.tour-sheet { max-height: calc(100% - 80px); overflow-y: auto; }
+.tour-sheet .tcard { padding: 0; background: none; border: 0; }
+.tour-sheet .tcard .badge { margin-top: 0; }
+.ttags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.ttag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #5b6b7c; color: #fff; }
+.ttag.k-free { background: #2c9a63; }
+.ttag.k-coins { background: #c4870c; }
+.ttag.k-pearls { background: #6a78d1; }
+.ttag.lv { background: #cf4b40; }
