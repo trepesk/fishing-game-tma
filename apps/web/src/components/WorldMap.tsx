@@ -69,7 +69,7 @@ export function WorldMap({ state, lang, t, onGo, onClose }: Props) {
       {region && (
         <div className="mapview" key={region.id} onClick={() => setSelId(null)}>
           <div className="mapcanvas zoomin">
-            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : region.id === "tropics" ? <TropicsMap /> : <PlaceholderMap />}
+            {region.id === "lakeland" ? <LakelandMap /> : region.id === "bigriver" ? <BigRiverMap /> : region.id === "highlands" ? <HighlandsMap /> : region.id === "seaside" ? <SeasideMap /> : region.id === "deepsea" ? <DeepseaMap /> : region.id === "jungle" ? <JungleMap /> : region.id === "tropics" ? <TropicsMap /> : region.id === "winter" ? <WinterMap /> : <PlaceholderMap />}
             <img className="mapart" src={`/maps/${region.id}.jpg`} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             {spots.map((l) => {
               const locked = state.player.level < l.minLevel;
@@ -812,6 +812,77 @@ function TropicsMap() {
         ))}
       </g>
       <rect width="100" height="140" fill="url(#tvig)" />
+    </svg>
+  );
+}
+
+function WinterMap() {
+  const ICE = "#bfe6f5", RIM = "#ffffff";
+  const ice = { fill: ICE, stroke: RIM, strokeWidth: 1.2, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
+  const firs: [number, number, number][] = [
+    [8, 132, 1.1], [16, 126, 1], [88, 130, 1.1], [94, 120, 1], [10, 108, 1], [84, 104, 1], [92, 92, 1.1], [8, 84, 1], [16, 76, 1.1],
+    [6, 62, 1], [90, 70, 1], [12, 44, 1], [20, 38, 1.1], [86, 22, 1], [92, 34, 1.1], [14, 20, .9], [24, 124, .9], [78, 122, .9], [50, 100, .9], [52, 60, .9]
+  ];
+  const flakes: [number, number][] = [[20, 60], [80, 84], [46, 44], [70, 14], [28, 14], [60, 110], [12, 96], [88, 52], [40, 126]];
+  return (
+    <svg className="mapbase" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wland" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#eef5fb" /><stop offset=".6" stopColor="#d6e6f4" /><stop offset="1" stopColor="#8fa8cf" />
+        </linearGradient>
+        <linearGradient id="waur" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#5fe0a8" stopOpacity="0" /><stop offset=".4" stopColor="#5fe0a8" /><stop offset=".7" stopColor="#8f7fe8" /><stop offset="1" stopColor="#8f7fe8" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="wvig" cx=".5" cy=".5" r=".75">
+          <stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#1b2c4a" stopOpacity=".5" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill="url(#wland)" />
+      {/* северное небо и сияние */}
+      <path d="M-2 -2 H102 V14 Q76 22 50 16 Q24 22 -2 14Z" fill="#27365f" opacity=".85" />
+      <path d="M4 10 Q30 2 52 9 Q74 16 98 6" fill="none" stroke="url(#waur)" strokeWidth="3" strokeLinecap="round" opacity=".9" />
+      <path d="M10 15 Q34 8 56 14 Q76 19 94 12" fill="none" stroke="url(#waur)" strokeWidth="1.6" strokeLinecap="round" opacity=".6" />
+      {/* сугробы */}
+      <path d="M-2 112 Q20 104 36 112 Q52 120 70 110 Q86 102 102 110" fill="none" stroke="#ffffff" strokeWidth="1.2" opacity=".7" />
+      <path d="M-2 70 Q18 62 34 70 Q50 78 66 68" fill="none" stroke="#ffffff" strokeWidth="1" opacity=".6" />
+      {/* Замёрзшее озеро и домик */}
+      <ellipse cx="50" cy="121" rx="17" ry="8" {...ice} />
+      <ellipse cx="50" cy="122" rx="3.4" ry="1.6" fill="#3f6f9a" />
+      <g transform="translate(68 114)"><rect x="-2.6" y="-1" width="5.2" height="3.4" fill="#8a5a3a" /><path d="M-3.4 -1 L0 -4 L3.4 -1Z" fill="#ffffff" /><rect x="-.7" y=".4" width="1.4" height="2" fill="#ffd65a" /><path d="M1.6 -3.4 q1 -2 0 -3.6" fill="none" stroke="#cfd6dc" strokeWidth=".7" strokeLinecap="round" /></g>
+      {/* Прорубь под сиянием */}
+      <ellipse cx="31" cy="98" rx="13" ry="7" {...ice} fill="#a8d8ee" />
+      <ellipse cx="31" cy="99" rx="3.6" ry="1.7" fill="#2f5f8a" /><ellipse cx="31" cy="99" rx="2" ry=".8" fill="#5fe0a8" opacity=".8" />
+      {/* Ледяной грот: голубая пещера в скале */}
+      <path d="M52 82 L58 68 L64 74 L70 66 L78 82Z" fill="#8fb8dc" stroke="#ffffff" strokeWidth=".8" />
+      <path d="M59 82 Q65 71 71 82Z" fill="#274a7a" /><path d="M62 76 v2.4 M65 74.6 v3 M68 76 v2.4" stroke="#dff3ff" strokeWidth=".6" strokeLinecap="round" />
+      {/* Полынья Звездочёта: башня на скале */}
+      <ellipse cx="36" cy="55" rx="12" ry="6.4" fill="#27365f" stroke="#ffffff" strokeWidth="1" />
+      {[[30, 54], [36, 57], [41, 53], [33, 51]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".5" fill="#fff6c9" />)}
+      <g transform="translate(24 47)"><path d="M-3 4 L-2 -1 H2 L3 4Z" fill="#7d8aa8" /><rect x="-1.6" y="-6" width="3.2" height="5" fill="#9aa6c2" /><path d="M-2.2 -6 L0 -9.4 L2.2 -6Z" fill="#4a5a8a" /><rect x="-.5" y="-4.4" width="1" height="1.4" fill="#ffd65a" /></g>
+      {/* Хрустальный дворец */}
+      <ellipse cx="68" cy="54" rx="11" ry="5.6" {...ice} fill="#cfeeff" />
+      <g transform="translate(73 46)">
+        <path d="M-5 5 V0 L-3.6 -3 L-2.2 0 V5Z M2.2 5 V0 L3.6 -3 L5 0 V5Z" fill="#9fd8f5" stroke="#ffffff" strokeWidth=".4" />
+        <path d="M-2.2 5 V-3 L0 -8.4 L2.2 -3 V5Z" fill="#bfe9ff" stroke="#ffffff" strokeWidth=".4" /><path d="M-.6 5 V2 Q0 1 .6 2 V5Z" fill="#5a8fd0" />
+        <circle cx="0" cy="-8.8" r=".7" fill="#fff6c9" />
+      </g>
+      {/* Озеро Спящего Льда */}
+      <path d="M40 28 Q44 20 58 20 Q74 20 76 28 Q74 36 58 37 Q44 36 40 28Z" {...ice} fill="#9fcbe8" />
+      <path d="M48 27 Q56 22 68 27 M52 31 Q58 28 66 31" fill="none" stroke="#ffffff" strokeWidth=".6" opacity=".8" />
+      <path d="M52 29 q6 -4.4 12 0 q-6 2.6 -12 0Z" fill="#4a6fa8" opacity=".45" />
+      {firs.map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path d="M0 -4 L2.4 0 H-2.4Z M0 -1.6 L3 2.6 H-3Z" fill="#3f6f5a" /><path d="M0 -4 L1.4 -1.6 H-1.4Z" fill="#ffffff" />
+        </g>
+      ))}
+      {flakes.map(([x, y], i) => <path key={i} d={`M${x - 1} ${y} h2 M${x} ${y - 1} v2`} stroke="#ffffff" strokeWidth=".4" opacity=".8" />)}
+      {/* тропа */}
+      <g fill="none" strokeLinecap="round">
+        {["M47 114 Q40 108 36 103", "M38 92 Q50 86 58 80", "M58 72 Q50 64 42 58", "M40 48 Q46 40 52 34"].map((d) => (
+          <g key={d}><path d={d} stroke="#27365f" strokeWidth="2" opacity=".25" /><path d={d} stroke="#5a6f9a" strokeWidth="1.2" strokeDasharray="2.4 1.9" /></g>
+        ))}
+      </g>
+      <rect width="100" height="140" fill="url(#wvig)" />
     </svg>
   );
 }

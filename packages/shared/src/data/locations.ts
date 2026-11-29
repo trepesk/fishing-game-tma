@@ -1130,6 +1130,151 @@ const RAW: (Omit<Location, "dailyFee"> & { free?: boolean })[] = [
       { fishId: "striped_marlin", weight: 6 },
       { fishId: "opah", weight: 4 }
     ]
+  },
+  {
+    id: "frozen_lake",
+    name: { ru: "Замёрзшее озеро", en: "Frozen Lake" },
+    description: {
+      ru: "Тихое озеро под снегом у домика с дымком из трубы. В полынье берёт ледяной окунь и снежная плотва.",
+      en: "A quiet snowbound lake by a cabin with a smoking chimney. Ice perch and snow roach bite in the open water."
+    },
+    minLevel: 22,
+    econLevel: 22,
+    reserve: false,
+    castDistance: 20,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "winter", mapX: 0.5, mapY: 0.86,
+    spawns: [
+      { fishId: "snow_roach", weight: 30 },
+      { fishId: "ice_perch", weight: 28 },
+      { fishId: "frost_ruffe", weight: 24 },
+      { fishId: "perch", weight: 10 },
+      { fishId: "snowman_perch", weight: 8 }
+    ]
+  },
+  {
+    id: "aurora_hole",
+    name: { ru: "Прорубь под сиянием", en: "Aurora Ice Hole" },
+    description: {
+      ru: "Полярная ночь, над прорубью горит северное сияние. На его свет поднимается сияющий голец.",
+      en: "Polar night with the northern lights above the ice hole. Glowing char rise to their light."
+    },
+    minLevel: 35,
+    econLevel: 35,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "winter", mapX: 0.33, mapY: 0.7,
+    spawns: [
+      { fishId: "moon_smelt", weight: 28 },
+      { fishId: "polar_whitefish", weight: 24 },
+      { fishId: "glow_char", weight: 22 },
+      { fishId: "ice_perch", weight: 14 },
+      { fishId: "snowman_perch", weight: 6 },
+      { fishId: "aurora_fish", weight: 6 }
+    ]
+  },
+  {
+    id: "ice_grotto",
+    name: { ru: "Ледяной грот", en: "Ice Grotto" },
+    description: {
+      ru: "Пещера из голубого льда с подземным озером. Среди сосулек стоит хрустальная щука.",
+      en: "A cave of blue ice with an underground lake. The crystal pike waits among the icicles."
+    },
+    minLevel: 52,
+    econLevel: 52,
+    reserve: false,
+    castDistance: 22,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "winter", mapX: 0.64, mapY: 0.56,
+    spawns: [
+      { fishId: "icicle_fish", weight: 28 },
+      { fishId: "glass_burbot", weight: 22 },
+      { fishId: "polar_whitefish", weight: 16 },
+      { fishId: "glow_char", weight: 14 },
+      { fishId: "crystal_pike", weight: 14 },
+      { fishId: "aurora_fish", weight: 6 }
+    ]
+  },
+  {
+    id: "stargazer_hole",
+    name: { ru: "Полынья Звездочёта", en: "Stargazer's Polynya" },
+    description: {
+      ru: "Старая башня звездочёта на скале над незамерзающей полыньёй. В воде отражаются созвездия, и по ним ходит звёздный осётр.",
+      en: "An old stargazer's tower on a rock above water that never freezes. Constellations reflect in it and the star sturgeon follows them."
+    },
+    minLevel: 70,
+    econLevel: 70,
+    refKind: "spin",
+    reserve: false,
+    castDistance: 26,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "winter", mapX: 0.38, mapY: 0.38,
+    spawns: [
+      { fishId: "rime_fish", weight: 28 },
+      { fishId: "blizzard_nelma", weight: 24 },
+      { fishId: "glass_burbot", weight: 16 },
+      { fishId: "crystal_pike", weight: 14 },
+      { fishId: "glow_char", weight: 10 },
+      { fishId: "star_sturgeon", weight: 8 }
+    ]
+  },
+  {
+    id: "sleeping_ice",
+    name: { ru: "Озеро Спящего Льда", en: "Lake of Sleeping Ice" },
+    description: {
+      ru: "Край вечной зимы. Подо льдом дремлет Хозяин льда, а рядом с ним играет снежный кит-малыш.",
+      en: "The land of endless winter. The Lord of the Ice sleeps below and a snow whale calf plays beside him."
+    },
+    minLevel: 90,
+    econLevel: 90,
+    refKind: "spin",
+    reserve: false,
+    castDistance: 28,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "winter", mapX: 0.58, mapY: 0.2,
+    spawns: [
+      { fishId: "rime_fish", weight: 26 },
+      { fishId: "blizzard_nelma", weight: 24 },
+      { fishId: "blizzard_taimen", weight: 18 },
+      { fishId: "ice_dragon", weight: 16 },
+      { fishId: "crystal_pike", weight: 10 },
+      { fishId: "snow_whale", weight: 4 },
+      { fishId: "ice_lord", weight: 2 }
+    ]
+  },
+  {
+    id: "crystal_palace",
+    free: true,
+    pearlFee: 45,
+    name: { ru: "Хрустальный дворец", en: "Crystal Palace" },
+    description: {
+      ru: "Дворец из чистого льда светится изнутри посреди замёрзшего моря. Во рву под его стенами живёт рыба, которой нет больше нигде. Путёвка за жемчуг.",
+      en: "A palace of pure ice glows from within in the middle of a frozen sea. Fish found nowhere else live in the moat under its walls. The permit costs pearls."
+    },
+    minLevel: 60,
+    econLevel: 72,
+    refKind: "spin",
+    reserve: false,
+    castDistance: 24,
+    water: "fresh",
+    bgHorizon: 0.5,
+    regionId: "winter", mapX: 0.66, mapY: 0.37,
+    spawns: [
+      { fishId: "glow_char", weight: 22 },
+      { fishId: "rime_fish", weight: 18 },
+      { fishId: "crystal_pike", weight: 16 },
+      { fishId: "blizzard_nelma", weight: 14 },
+      { fishId: "aurora_fish", weight: 12 },
+      { fishId: "snowman_perch", weight: 8 },
+      { fishId: "ice_dragon", weight: 6 },
+      { fishId: "star_sturgeon", weight: 4 }
+    ]
   }
 ];
 
@@ -1147,7 +1292,7 @@ export const REGIONS: Region[] = [
   { id: "jungle", name: { ru: "Джунгли", en: "Jungle" }, worldX: 0.7, worldY: 0.72, tint: "#3f8a4e" },
   { id: "deepsea", name: { ru: "Открытое море", en: "Open Sea" }, worldX: 0.555, worldY: 0.62, tint: "#2a5f8a" },
   { id: "tropics", name: { ru: "Тропики", en: "Tropics" }, worldX: 0.81, worldY: 0.44, tint: "#e0b45a" },
-  { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, soon: [22, 90], tint: "#bfe0f2" },
+  { id: "winter", name: { ru: "Зимняя сказка", en: "Winter Tale" }, worldX: 0.6, worldY: 0.3, tint: "#bfe0f2" },
   { id: "zone", name: { ru: "Запретная зона", en: "Forbidden Zone" }, worldX: 0.085, worldY: 0.47, soon: [45, 86], tint: "#7a8a52" },
   { id: "worldsend", name: { ru: "Край света", en: "World's End" }, worldX: 0.915, worldY: 0.7, soon: [90, 100], tint: "#5a4a6a" }
 ];

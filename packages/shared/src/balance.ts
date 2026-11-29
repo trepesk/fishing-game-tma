@@ -17,7 +17,7 @@ const AFTER_MISS_MS = 800;
 
 /** Лучшая снасть за монеты, доступная на уровне локации. По комплекту на каждую подходящую наживку. */
 export function referenceLoadouts(loc: Location, kind?: RodKind): ResolvedGear[] {
-  const k: RodKind = kind ?? (loc.water === "sea" ? "sea" : "float");
+  const k: RodKind = kind ?? loc.refKind ?? (loc.water === "sea" ? "sea" : "float");
   const ok = (g: Gear) => !g.premium && g.minLevel <= loc.econLevel;
   const best = <T extends Gear>(slot: T["slot"], pred: (g: T) => boolean = () => true): T | undefined =>
     (GEAR.filter((g) => g.slot === slot && ok(g)) as T[]).filter(pred).sort((a, b) => b.minLevel - a.minLevel)[0];

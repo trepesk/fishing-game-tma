@@ -47,5 +47,11 @@ export const LOCATION_UNITS: Record<string, { coin: number; xp: number }> = {
   marlin_ridge: { coin: 403, xp: 26.2 },
   galleon_reef: { coin: 428, xp: 22.3 },
   sailfish_isle: { coin: 615, xp: 25.8 },
-  sky_falls: { coin: 358, xp: 20.8 }
+  sky_falls: { coin: 358, xp: 20.8 },
+  frozen_lake: { coin: 13, xp: 22.7 },
+  aurora_hole: { coin: 29.5, xp: 29.9 },
+  ice_grotto: { coin: 63, xp: 27.7 },
+  stargazer_hole: { coin: 112, xp: 19.2 },
+  sleeping_ice: { coin: 428, xp: 24.9 },
+  crystal_palace: { coin: 123, xp: 18.9 }
 };
