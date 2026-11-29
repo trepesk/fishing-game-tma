@@ -17,6 +17,7 @@
 | `fairway.jpg` | Фарватер |
 | `drowned_forest.jpg` | Затопленный лес |
 | `reed_delta.jpg` | Камышовая дельта |
+| `merchant_wharf.jpg` | Купеческая пристань |
 | `mountain_stream.jpg` | Горная речка |
 | `glacier_lake.jpg` | Ледниковое озеро |
 | `rapids_canyon.jpg` | Порожистый каньон |
