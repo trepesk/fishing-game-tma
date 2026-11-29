@@ -4,13 +4,14 @@ import type { ScreenProps } from "../App";
 
 export function ProfileScreen({ state, t, run }: ScreenProps) {
   const p = state.player;
+  const n = (x: number) => x.toLocaleString(p.lang === "ru" ? "ru-RU" : "en-US");
   return (
     <div className="list">
       <section>
         <h3>{p.firstName || "—"}</h3>
         <div className="row"><span>{t("level")}</span><b>{p.level}</b></div>
-        <div className="row"><span>{t("xp")}</span><b>{p.xp} / {p.xpNextLevel}</b></div>
-        <div className="row"><span>{t("coins")}</span><b>{p.coins}</b></div>
+        <div className="row"><span>{t("xp")}</span><b>{n(p.xp)} / {n(p.xpNextLevel)}</b></div>
+        <div className="row"><span>{t("coins")}</span><b>{n(p.coins)}</b></div>
         <div className="row"><span>{t("pearls")}</span><b>{p.pearls}</b></div>
       </section>
       <section>
