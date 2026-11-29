@@ -14,3 +14,5 @@ export * from "./tournament";
 export * from "./balance";
 export * from "./passes";
 export * from "./tonus";
+export * from "./quests";
+export * from "./data/quests";

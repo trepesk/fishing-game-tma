@@ -1,4 +1,4 @@
-import type { FightParams, Lang, Loadout, Text, TournamentDraft, TournamentRules } from "@bite/shared";
+import type { FightParams, Lang, Loadout, QuestReward, Text, TournamentDraft, TournamentRules } from "@bite/shared";
 import { inTelegram, tg } from "./telegram";
 
 export interface CatchItem { id: number; fishId: string; weightKg: number; locationId: string }
@@ -25,6 +25,8 @@ export interface GameState {
   broken: string[];
   /** Лодки, взятые напрокат на сегодня */
   rentedBoats: string[];
+  /** Задания: прогресс видимых и ещё не закрытых, и за какие награда уже получена */
+  quests: { progress: Record<string, number>; claimed: string[] };
 }
 
 export interface TournamentEntry { playerId: number; name: string; score: number; fishCount: number; rank: number; prizeCoins: number; prizePearls: number }
@@ -75,6 +77,7 @@ export const api = {
   repair: (gearId: string) => call<R<null>>("/shop/repair", { gearId }),
   rentBoat: (boatId: string) => call<R<null>>("/boats/rent", { boatId }),
   sell: (catchIds: number[] | "all") => call<R<{ sold: number; coins: number }>>("/sell", { catchIds }),
+  claimQuest: (questId: string) => call<R<{ reward: QuestReward }>>("/quests/claim", { questId }),
   useChum: (gearId: string) => call<R<null>>("/chum", { gearId }),
   release: (catchId: number) => call<R<{ released: number }>>("/release", { catchId }),
   cast: (tournamentId?: number, power?: number) => call<R<{ castId: string; biteDelayMs: number; noBite: boolean; hookWindowMs: number; castM?: number }>>("/cast", { tournamentId, power }),
