@@ -100,7 +100,25 @@ export function App() {
 
   return (
     <div className="app" data-tab={tab}>
-      {tab !== "home" && tab !== "bag" && tab !== "shop" && <header className="top">
+      {tab === "fish" && (() => {
+        // Рыбалка: аватар с кольцом опыта и уровнем, крупный баланс, жемчуг и постройки
+        const xp = Math.min(1, (p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart));
+        const C = 2 * Math.PI * 23;
+        return (
+          <header className="hud-top">
+            <button className="hud-ava" disabled={busy} onClick={() => setTab("profile")} aria-label={`${t("tabProfile")} · ${t("level")} ${p.level}`}>
+              <svg className="ring" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23" /><circle className="fill" cx="25" cy="25" r="23" strokeDasharray={C} strokeDashoffset={C * (1 - xp)} /></svg>
+              <Icon name="profile" /><i>{p.level}</i>
+            </button>
+            <div className="hud-bal"><small>{t("homeBalance")}</small><b><span className="cur coin" />{p.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</b></div>
+            <button className="hud-pill" disabled={busy} onClick={() => { setShopTab("pearls"); setTab("shop"); }} aria-label={t("slot_pearls")}><span className="cur pearl" />{p.pearls}</button>
+            <button className="hud-sq" disabled={busy} onClick={() => setTab("build")} aria-label={t("tabBuild")}>
+              <Icon name="build" />{state.buildings.list.reduce((s, b) => s + b.pending, 0) >= 1 && <b className="dot" />}
+            </button>
+          </header>
+        );
+      })()}
+      {tab !== "home" && tab !== "bag" && tab !== "shop" && tab !== "fish" && <header className="top">
         <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "home" : "profile")} aria-label={t("tabProfile")}>
           <Icon name="profile" />
         </button>

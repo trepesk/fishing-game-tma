@@ -25,10 +25,12 @@ interface Props {
   onFish: (t: ActiveTournament) => void;
   /** Что показать в колонке под турнирами (кнопка заданий) */
   after?: ReactNode;
+  /** panel: внутри сводки на экране рыбалки, один ближайший турнир плиткой рядом с заданиями */
+  variant?: "panel";
 }
 
 /** Идущие турниры в колонке слева на экране рыбалки: таймер до конца, по нажатию подробности */
-export function TourRail({ state, t, run, hidden, onFish, after }: Props) {
+export function TourRail({ state, t, run, hidden, onFish, after, variant }: Props) {
   const lang = state.player.lang;
   const { data, serverNow, load } = useTournaments();
   const [openId, setOpenId] = useState<number | null>(null);
@@ -43,9 +45,36 @@ export function TourRail({ state, t, run, hidden, onFish, after }: Props) {
   const open = live.find((x) => x.id === openId) ?? data?.tournaments.find((x) => x.id === openId) ?? null;
   if (live.length === 0 && !open && !after) return null;
 
+  const cup = (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4m-4 3v4m-4 3h8m-6 0 .5-3h3l.5 3" />
+    </svg>
+  );
+  const first = live[0];
   return (
     <>
-      {!hidden && (live.length > 0 || after) && (
+      {variant === "panel" && !hidden && (live.length > 0 || after) && (
+        <div className="hud-chips">
+          {first && (() => {
+            const reg = first.registration;
+            const left = Date.parse(first.endsAt) - serverNow;
+            return (
+              <button className={`hud-chip tour${first.me ? " joined" : ""}${reg ? " reg" : " live"}`} onClick={() => setOpenId(first.id)}>
+                <span className="hud-ic">{cup}{live.length > 1 && <b>{live.length}</b>}</span>
+                <span className="hud-txt">
+                  <b>{first.title[lang]}</b>
+                  <small>
+                    <em className={`hud-st ${reg ? "reg" : "live"}`}>{t(reg ? "tReg" : "tLiveShort")}</em>
+                    {reg ? `${first.entrants}/${first.rules.minPlayers}` : <time>{countdown(left, lang)}</time>}
+                  </small>
+                </span>
+              </button>
+            );
+          })()}
+          {after}
+        </div>
+      )}
+      {variant !== "panel" && !hidden && (live.length > 0 || after) && (
         <div className="tour-rail" aria-label={t("tActive")}>
           {live.slice(0, MAX_CHIPS).map((x) => {
             const r = x.rules;

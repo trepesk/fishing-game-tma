@@ -116,7 +116,7 @@
 .h-me { display: flex; align-items: center; gap: 18px; margin-top: 4px; }
 .h-ava { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--m-ink); box-shadow: 0 0 0 2px var(--menu-bg, #000), 0 0 0 4px var(--acc); }
 .h-ava svg { width: 26px; height: 26px; }
-.h-ava i { position: absolute; right: -8px; bottom: -4px; min-width: 22px; padding: 2px 5px; border-radius: 8px; background: var(--acc); color: var(--acc-ink); font: 800 11px/1.2 inherit; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--chrome, #000); }
+.h-ava i { position: absolute; right: -8px; bottom: -4px; min-width: 22px; padding: 2px 5px; border-radius: 8px; background: var(--acc); color: var(--acc-ink); font-size: 11px; font-weight: 800; line-height: 1.2; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--chrome, #000); }
 .h-bal small { display: block; font-size: 14px; color: var(--mute); }
 .h-bal b { display: flex; align-items: center; gap: 8px; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; }
 .h-sub { display: flex; gap: 8px; margin-top: 14px; }
@@ -280,3 +280,77 @@
 .good-tag.deal { color: var(--acc); background: var(--acc-soft); }
 [data-ui="light"] .pearl-role.role-boost { color: #0b7fa8; background: rgba(11, 127, 168, .12); }
 [data-ui="light"] .pearl-role.role-top { color: #9a6b00; background: rgba(240, 180, 41, .18); }
+
+/* ================= Экран рыбалки, вариант Б ================= */
+.hud-glass { background: rgba(12, 13, 15, .66); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, .08); }
+
+/* Верх: аватар с кольцом опыта, баланс, жемчуг, постройки */
+.hud-top { grid-row: 1; grid-column: 1; position: relative; z-index: 6; display: flex; align-items: center; gap: 10px; margin: 8px 14px 0; min-height: 52px; color: #fff; }
+.hud-ava { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #1c1d21; color: #fff; }
+.hud-ava svg:not(.ring) { width: 20px; height: 20px; }
+.hud-ava .ring { position: absolute; inset: -3px; width: 50px; height: 50px; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+.hud-ava .ring circle { stroke: rgba(255, 255, 255, .28); }
+.hud-ava .ring circle.fill { stroke: #c6f24e; stroke-linecap: round; transition: stroke-dashoffset .4s ease; }
+.hud-ava i { position: absolute; right: -7px; bottom: -3px; min-width: 20px; padding: 2px 5px; border-radius: 7px; background: #c6f24e; color: #0b0d05; font-size: 10px; font-weight: 800; line-height: 1.2; font-style: normal; text-align: center; box-shadow: 0 0 0 2px #000; }
+.hud-bal { flex: 1; min-width: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+.hud-bal small { display: block; font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, .8); }
+.hud-bal b { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud-pill { flex: none; height: 36px; padding: 0 12px 0 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; }
+.hud-sq { position: relative; flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
+.hud-sq svg { width: 20px; height: 20px; }
+.hud-sq .dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #c6f24e; box-shadow: 0 0 0 2px #000; }
+.hud-pill, .hud-sq, .hud-panel, .gdock.strip { background: rgba(12, 13, 15, .66); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, .08); }
+
+/* Сводка: водоём, тонус и карма, турнир и задания */
+.hud-panel { position: absolute; z-index: 2; top: calc(var(--top-h) + 6px); left: 14px; right: 14px; display: grid; gap: 10px; padding: 12px; border-radius: 20px; color: #fff; animation: rise .25s ease-out; }
+.hud-loc { display: flex; align-items: center; gap: 8px; }
+.hud-loc-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; background: none; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; }
+.hud-loc-name b { flex: none; max-width: 100%; font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+.hud-loc-name em { flex: 0 100 auto; min-width: 0; font-style: normal; font-size: 12px; color: #9a9da4; overflow: hidden; text-overflow: ellipsis; }
+.hud-chg { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 12px; font-weight: 700; }
+.hud-chum { margin: -4px 0 0; font-size: 12px; font-weight: 600; color: #c6f24e; }
+.hud-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hud-meter { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); color: #fff; text-align: left; }
+.hud-meter small { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #9a9da4; }
+.hud-meter small .plus { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 700; }
+.hud-meter b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hud-meter i { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.hud-meter i em { display: block; height: 100%; border-radius: 3px; background: #c6f24e; transition: width .4s ease; }
+.hud-meter.tn.low i em { background: #ff9f43; }
+.hud-meter.km i em { background: #b48cff; }
+.hud-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hud-chips > :only-child { grid-column: 1 / -1; }
+/* Турнир и задания одинаковыми плитками: значок в квадрате, название, строка состояния */
+.hud-chip, .hud-chips .tchip { display: flex; align-items: center; gap: 8px; width: auto; min-width: 0; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent;
+  background: rgba(255, 255, 255, .06); color: #fff; text-align: left; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hud-ic, .hud-chips .tchip-ico { position: relative; flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: #fff; }
+.hud-ic b, .hud-chips .tchip .badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #c6f24e; color: #0b0d05; font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; }
+.hud-txt, .hud-chips .tchip-txt { min-width: 0; display: grid; line-height: 1.25; }
+.hud-txt b, .hud-chips .tchip-txt b { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-txt small, .hud-chips .tchip-txt small { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #9a9da4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-st { font-style: normal; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+.hud-st.live { color: #c6f24e; background: rgba(198, 242, 78, .14); }
+.hud-st.reg { color: #8fb4ff; background: rgba(143, 180, 255, .16); }
+.hud-chip.joined { border-color: rgba(198, 242, 78, .4); }
+.hud-chips .tchip.quest-chip.ready { border-color: rgba(198, 242, 78, .45); }
+.hud-chips .tchip .q-readytxt { color: #c6f24e; }
+
+/* Снасти полосой над кнопкой заброса */
+.gdock.strip { top: auto; right: 16px; left: 16px; bottom: calc(var(--dock-h) + 76px + env(safe-area-inset-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 8px; border-radius: 18px; }
+.gdock.strip .gdock-btn { width: auto; height: 58px; border-radius: 13px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(198, 242, 78, .32); box-shadow: none; padding-bottom: 12px; }
+.gdock.strip .gdock-btn .gearart { width: 32px !important; height: 32px !important; background: none; border: 0; }
+.gdock.strip .gdock-btn.rod { background: rgba(255, 255, 255, .06); }
+.gdock.strip .gdock-btn.rod .gearart.wide { left: 50%; top: 40%; bottom: auto; width: 54px !important; transform-origin: 50% 50%; transform: translate(-50%, -50%) rotate(-32deg); }
+.gdock.strip .gdock-btn.rod .gearart.wide canvas { width: 54px; height: 3.5px; }
+.gdock.strip .gdock-btn small { position: absolute; left: 2px; right: 2px; bottom: 4px; font-size: 9px; font-weight: 600; color: #9a9da4; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gdock.strip .gdock-btn i { top: -6px; right: -4px; bottom: auto; background: #c6f24e; color: #0b0d05; font-weight: 800; }
+.gdock.strip .gdock-btn i.low { background: #ff5c5c; color: #fff; }
+.gdock.strip .gdock-btn.on { border-color: #c6f24e; background: rgba(198, 242, 78, .12); }
+.gdock.strip .gdock-btn.bad { border-color: #ff6b5e; }
+.gstrip-space { height: 82px; }
+
+/* Кнопка заброса: лаймовая, обычный регистр */
+.app[data-tab="fish"] .overlay .big:not(:disabled) { background: #c6f24e; color: #0b0d05; border: 0; text-transform: none; letter-spacing: 0; font-size: 17px; font-weight: 800; box-shadow: 0 10px 30px rgba(198, 242, 78, .25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.app[data-tab="fish"] .overlay .big:active:not(:disabled) { background: #b5e03c; }
+.app[data-tab="fish"] .overlay .big { margin: 0 16px 14px; min-height: 56px; text-transform: none; letter-spacing: 0; font-size: 16px; }
+.app[data-tab="fish"] .overlay .big.alert { background: #ff5c5c; color: #fff; }

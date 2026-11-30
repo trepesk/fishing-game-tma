@@ -478,7 +478,7 @@ const ru = {
   homeTours: "Турниры", homeToursNone: "Сейчас турниров нет", homeAll: "Все", homePrize: "призы", homeReg: "набор",
   homeQuestsReady: "награды ждут", homeRecords: "Рекорды", homeFriends: "Друзья", homeRecordsNone: "Здесь появятся ваши самые крупные рыбы",
   homeFriendsSoon: "Скоро: зовите друзей и соревнуйтесь с ними за рекорды", homeTimes: "раз", homeOpen: "Открыть все", homeHot: "Дороже всего сегодня", homeHotLeft: "обновится через",
-  dealTitle: "Акция дня", dealBuy: "Купить", dealOwned: "Уже есть", dealGetPearls: "Пополнить", lvlShort: "Ур.", shopCoinShelf: "За монеты", shopRepair: "Починить", bagItems: "Предметов", bagTackle: "Снасть",
+  dealTitle: "Акция дня", dealBuy: "Купить", dealOwned: "Уже есть", dealGetPearls: "Пополнить", lvlShort: "Ур.", hudChange: "Сменить", tLiveShort: "Идёт", shopCoinShelf: "За монеты", shopRepair: "Починить", bagItems: "Предметов", bagTackle: "Снасть",
   error: "Что-то пошло не так"
 };
 
@@ -962,7 +962,7 @@ const en: Record<MsgKey, string> = {
   homeTours: "Tournaments", homeToursNone: "No tournaments right now", homeAll: "All", homePrize: "prizes", homeReg: "sign-up",
   homeQuestsReady: "rewards waiting", homeRecords: "Records", homeFriends: "Friends", homeRecordsNone: "Your biggest fish will show up here",
   homeFriendsSoon: "Coming soon: invite friends and race them for records", homeTimes: "times", homeOpen: "Open all", homeHot: "Top prices today", homeHotLeft: "refresh in",
-  dealTitle: "Deal of the day", dealBuy: "Buy", dealOwned: "Owned", dealGetPearls: "Top up", lvlShort: "Lv.", shopCoinShelf: "For coins", shopRepair: "Repair", bagItems: "Items", bagTackle: "Tackle",
+  dealTitle: "Deal of the day", dealBuy: "Buy", dealOwned: "Owned", dealGetPearls: "Top up", lvlShort: "Lv.", hudChange: "Change", tLiveShort: "Live", shopCoinShelf: "For coins", shopRepair: "Repair", bagItems: "Items", bagTackle: "Tackle",
   error: "Something went wrong"
 };
 
