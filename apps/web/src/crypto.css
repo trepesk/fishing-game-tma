@@ -568,3 +568,37 @@
 .sk-tbody { padding: 14px 16px 16px; display: grid; gap: 12px; }
 .sk-kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .sk-segs { pointer-events: none; }
+
+/* Заказы: отдельные карточки, рыба на плитке, клиент чипом, награда чипами, снизу сколько рыбы в садке и кнопка */
+[data-ui] .list section.orders2 { background: none; border: 0; padding: 0; box-shadow: none; display: grid; gap: 8px; }
+.ord-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 2px 0; }
+.ord-head h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-transform: none; color: var(--m-ink, var(--ink)); }
+.ord-head h3 em { font-style: normal; font-size: 13px; font-weight: 800; margin-left: 4px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px; background: var(--acc-soft); color: var(--acc-text, var(--acc)); }
+.ord-head small { font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ord-tip { margin: -4px 2px 2px; font-size: 12.5px; line-height: 1.4; color: var(--mute); }
+.ord { background: var(--card); border-radius: 20px; padding: 12px; display: grid; gap: 10px; }
+.ord.ready { box-shadow: inset 0 0 0 1.5px var(--acc); }
+.ord.done { opacity: .55; }
+.ord-main { display: flex; gap: 12px; align-items: center; }
+.ord-main .grow { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.ord-art { flex: none; width: 64px; height: 64px; border-radius: 16px; background: var(--card-2); display: grid; place-items: center; overflow: hidden; }
+.ord-art .fishart, .ord-art img { max-width: 56px; }
+.ord-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ord-name b { font-size: 16px; font-weight: 800; color: var(--m-ink, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ord-name i { font-style: normal; font-size: 14px; font-weight: 800; color: var(--mute); }
+.ord-client { margin-left: auto; flex: none; font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--off-bg, rgba(255, 255, 255, .08)); color: var(--mute); }
+.ord-main small { font-size: 12.5px; color: var(--mute); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ord-stretch { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255, 176, 32, .14); color: #ffb020; }
+.ord-rew { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.ord-rew > span { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 999px; font-size: 13px; font-weight: 800; background: var(--card-2); color: var(--m-ink, var(--ink)); }
+.ord-rew .ord-coin { color: var(--acc-text, var(--acc)); }
+.ord-foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--m-sep, rgba(255, 255, 255, .06)); }
+.ord-have { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.ord-have small { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ord.ready .ord-have small { color: var(--acc-text, var(--acc)); font-weight: 700; }
+.ord-have i { display: block; height: 5px; border-radius: 999px; background: var(--off-bg, rgba(255, 255, 255, .08)); overflow: hidden; }
+.ord-have i b { display: block; height: 100%; border-radius: inherit; background: var(--acc); }
+.ord-n { font-size: 14px; font-weight: 800; color: var(--m-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+.ord-btn { flex: none; height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-size: 14px; font-weight: 800; }
+.ord-btn:disabled { background: var(--off-bg, #1c1d21); color: var(--mute); }
+.ord-ok { font-size: 13px; font-weight: 800; color: var(--acc-text, var(--acc)); }
