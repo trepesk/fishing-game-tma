@@ -476,7 +476,8 @@ const ru = {
   tabHome: "Главная", homeBalance: "Баланс", homeToday: "за сегодня", homeLevelNext: "Уровень", homeHere: "Вы здесь", homeGo: "Ловить",
   homeSpawns: "Водится", homeKeepnet: "В садке", homeKeepnetEmpty: "Садок пуст: пора за уловом", homeSell: "Продать",
   homeTours: "Турниры", homeToursNone: "Сейчас турниров нет", homeAll: "Все", homePrize: "призы", homeReg: "набор",
-  homeQuestsReady: "награды ждут", bagItems: "Предметов", bagTackle: "Снасть",
+  homeQuestsReady: "награды ждут", homeRecords: "Рекорды", homeFriends: "Друзья", homeRecordsNone: "Здесь появятся ваши самые крупные рыбы",
+  homeFriendsSoon: "Скоро: зовите друзей и соревнуйтесь с ними за рекорды", homeTimes: "раз", homeOpen: "Открыть все", bagItems: "Предметов", bagTackle: "Снасть",
   error: "Что-то пошло не так"
 };
 
@@ -958,7 +959,8 @@ const en: Record<MsgKey, string> = {
   tabHome: "Home", homeBalance: "Balance", homeToday: "today", homeLevelNext: "Level", homeHere: "You're here", homeGo: "Fish",
   homeSpawns: "Lives here", homeKeepnet: "Keepnet", homeKeepnetEmpty: "Keepnet is empty: time to catch", homeSell: "Sell",
   homeTours: "Tournaments", homeToursNone: "No tournaments right now", homeAll: "All", homePrize: "prizes", homeReg: "sign-up",
-  homeQuestsReady: "rewards waiting", bagItems: "Items", bagTackle: "Tackle",
+  homeQuestsReady: "rewards waiting", homeRecords: "Records", homeFriends: "Friends", homeRecordsNone: "Your biggest fish will show up here",
+  homeFriendsSoon: "Coming soon: invite friends and race them for records", homeTimes: "times", homeOpen: "Open all", bagItems: "Items", bagTackle: "Tackle",
   error: "Something went wrong"
 };
 

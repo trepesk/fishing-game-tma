@@ -171,3 +171,14 @@
 
 /* На главной, в рюкзаке и магазине шапки нет: полоса-затемнение сверху не нужна */
 [data-ui] .app:is([data-tab="home"], [data-tab="bag"], [data-tab="shop"])::before { display: none; }
+
+/* Главная: переключатель «Турниры / Рекорды / Друзья» */
+.h-segs { display: flex; align-items: center; gap: 16px; margin: 26px 0 8px; }
+.h-segs > button:not(.h-sq) { background: none; padding: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: color-mix(in srgb, var(--m-ink) 28%, transparent); transition: color .15s; }
+.h-segs > button.on { color: var(--m-ink); }
+.h-segs .live { flex: none; width: 8px; height: 8px; margin-right: -4px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--acc-soft); }
+.h-segs .grow { flex: 1; }
+.h-sq { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--card-2); color: var(--m-ink); }
+.h-soon { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.h-soon small { color: var(--mute); font-size: 14px; line-height: 1.35; }
+.h-soon .h-ic svg { width: 24px; height: 24px; color: var(--mute); }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { FISH_BY_ID, LOCATION_BY_ID, REGIONS, sellPrice, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
@@ -35,6 +36,9 @@ export function HomeScreen({ state, t, run, go }: ScreenProps & { go: (to: Go) =
   const best = [...state.keepnet].sort((a, b) => b.weightKg - a.weightKg)[0];
 
   const { data, serverNow } = useTournaments();
+  const [seg, setSeg] = useState<"tours" | "records" | "friends">("tours");
+  // Рекорды игрока: самые тяжёлые пойманные виды
+  const records = Object.entries(state.trophies).sort((a, b) => b[1].kg - a[1].kg).slice(0, 5);
   const tours = (data?.tournaments ?? []).filter((x) => ["live", "upcoming", "registration"].includes(phaseOf(x, serverNow))).slice(0, 3);
 
   const actions: { id: Go; icon: IconName; label: MsgKey; dot?: number | boolean }[] = [
@@ -97,8 +101,41 @@ export function HomeScreen({ state, t, run, go }: ScreenProps & { go: (to: Go) =
           : <button className="h-btn dark" onClick={() => go("fish")}>{t("homeGo")}</button>}
       </div>
 
-      <div className="h-title"><span><i className="live" />{t("homeTours")}</span><button onClick={() => go("cup")}>{t("homeAll")}</button></div>
-      <div className="h-list">
+      {/* Нижний блок: переключатель как в списках токенов, активный пункт белый, остальные приглушены */}
+      <div className="h-segs" role="tablist">
+        <i className="live" />
+        {(["tours", "records", "friends"] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={seg === k} className={seg === k ? "on" : ""} onClick={() => setSeg(k)}>
+            {t(k === "tours" ? "homeTours" : k === "records" ? "homeRecords" : "homeFriends")}
+          </button>
+        ))}
+        <span className="grow" />
+        <button className="h-sq" aria-label={t("homeOpen")} disabled={seg === "friends"} onClick={() => go(seg === "tours" ? "cup" : "profile")}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+        </button>
+      </div>
+      {seg === "records" && (
+        <div className="h-list">
+          {records.length === 0 && <p className="h-empty">{t("homeRecordsNone")}</p>}
+          {records.map(([id, tr], i) => (
+            <button className="h-it" key={id} onClick={() => go("profile")}>
+              <span className={`h-ic${i === 0 ? " on" : ""}`}><FishArt id={id} width={46} /></span>
+              <span className="grow">
+                <b>{FISH_BY_ID[id]?.name[lang]}</b>
+                <small><span>{LOCATION_BY_ID[tr.locationId]?.name[lang]}</span><span>{tr.count} {t("homeTimes")}</span></small>
+              </span>
+              <span className="h-r"><b className={i === 0 ? "up" : ""}>{tr.kg.toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { maximumFractionDigits: 2 })} {t("kg")}</b><small>{t("trophyRecord").toLowerCase()}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+      {seg === "friends" && (
+        <div className="h-card h-soon">
+          <span className="h-ic"><Icon name="profile" /></span>
+          <small>{t("homeFriendsSoon")}</small>
+        </div>
+      )}
+      {seg === "tours" && <div className="h-list">
         {data && tours.length === 0 && <p className="h-empty">{t("homeToursNone")}</p>}
         {tours.map((x) => {
           const ph = phaseOf(x, serverNow);
@@ -119,7 +156,7 @@ export function HomeScreen({ state, t, run, go }: ScreenProps & { go: (to: Go) =
             </button>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }
