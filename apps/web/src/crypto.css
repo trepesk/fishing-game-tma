@@ -203,3 +203,51 @@
   background: var(--acc-soft); color: var(--acc); font-variant-numeric: tabular-nums; }
 .bag-line button:not(.on) i { opacity: .7; }
 .bag-line i:empty, .bag-line i.zero { display: none; }
+
+/* ---------- Магазин: акция дня ---------- */
+.deal { position: relative; overflow: hidden; min-height: 176px; padding: 16px 150px 16px 16px; border-radius: 20px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: #fff;
+  background-color: #111214; background-image: radial-gradient(circle at 85% 30%, rgba(198, 242, 78, .26), transparent 55%), linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
+  background-size: auto, 22px 22px, 22px 22px; }
+.deal-timer { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #c6f24e; font-variant-numeric: tabular-nums; }
+.deal h3 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; text-transform: none; color: #fff; }
+.deal p { margin: 0 0 6px; font-size: 13px; color: #b9bbc1; }
+.deal p b { color: #c6f24e; }
+.deal p s { color: #7d8088; }
+.deal .good-btn { margin-top: auto; width: auto; padding: 0 18px; height: 42px; }
+.deal-art { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 140px; height: 140px; display: grid; place-items: center; pointer-events: none; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .6)); }
+.deal-art .gearart { background: none !important; border: 0 !important; }
+.deal-art.rod { transform: translateY(-50%) rotate(-50deg); width: 170px; right: -14px; }
+.deal-art.rod .gearart.wide { background: none; padding: 0; }
+
+/* ---------- Магазин: товары сеткой, цена на кнопке ---------- */
+.shop-sect { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 10px 2px 0; }
+.shop-sect > span { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--m-ink, var(--ink)); }
+.shop-sect small { font-size: 12px; color: var(--mute); font-weight: 600; }
+.goods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.good { position: relative; display: grid; align-content: start; gap: 2px; padding: 10px; border-radius: 20px; background: var(--card); box-shadow: var(--card-shadow); color: var(--m-ink, var(--ink)); cursor: pointer; text-align: left; }
+.good.pearl { box-shadow: inset 0 0 0 1px rgba(207, 216, 255, .16), var(--card-shadow); }
+.good-art { height: 92px; margin-bottom: 8px; border-radius: 14px; background: var(--tile-bg); display: grid; place-items: center; overflow: hidden; }
+.good-art .gearart { background: none !important; border: 0 !important; }
+.good-art.rod { padding: 0 6px; }
+.good-art.rod .gearart.wide { transform: rotate(-22deg); background: none; }
+.good.locked .good-art, .good.locked b, .good.locked small { opacity: .45; }
+.good b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.good small { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.good-tag { position: absolute; z-index: 1; top: 16px; left: 16px; font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
+.good-tag.deal { background: var(--acc); color: var(--acc-ink); }
+.good-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 38px; margin-top: 10px; border-radius: 999px; border: 0;
+  background: #fff; color: #000; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-ui="light"] .good-btn { background: #0f1c2a; color: #fff; }
+.good-btn.lime { background: var(--acc); color: var(--acc-ink); }
+.good-btn.dark { background: var(--card-2); color: var(--m-ink, var(--ink)); }
+.good-btn.on { background: var(--acc-soft); color: var(--acc); }
+.good-btn.off { background: var(--card-2); color: var(--mute); }
+.good-btn.off .cur { opacity: .6; }
+.good-btn:active:not(span) { transform: scale(.97); }
+
+/* Подробности товара: всплывают снизу по нажатию на карточку */
+.shop-hero.modal { width: min(420px, calc(100% - 24px)); max-height: 88vh; overflow-y: auto; background: var(--modal-bg, #141518); }
+.shop-hero.modal .shop-cta.ghost { margin-top: -2px; }
+.shop-price s.was { margin-right: 8px; color: var(--mute); font-weight: 500; }
+.shop-dim > .shop-hero.modal { align-self: end; justify-self: center; margin-bottom: calc(16px + env(safe-area-inset-bottom)); }

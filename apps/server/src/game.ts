@@ -8,7 +8,8 @@ import {
   SNACK_BY_ID, TONUS, clampTonus, snackPrice, snackRestore, tonusDrain, tonusMax, tonusNow,
   RECIPE_BY_ID, butcherYield, canCraft, ordersFor, rollFind,
   VALUABLE_BY_ID, TREASURE, artifactPrice, rollTreasure, ticketTarget,
-  type Gear, type Lang, type Loadout, type Slot, type TournamentRules
+  type Gear, type Lang, type Loadout, type Slot, type TournamentRules,
+  gearPriceFor
 } from "@bite/shared";
 import type { Db } from "./db";
 import type { TgUser } from "./auth";
@@ -468,8 +469,10 @@ export async function buy(db: Db, id: number, gearId: unknown): Promise<void> {
   const stackable = isStackable(g);
   if (!stackable && inv[g.id]) throw new GameError("already_owned");
   if (g.premium) {
-    if (p.pearls < g.price) throw new GameError("not_enough_pearls");
-    await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, g.price]);
+    // Акция дня: одна снасть за жемчуг дешевле на 20–40%
+    const price = gearPriceFor(g, id, levelFromXp(p.xp));
+    if (p.pearls < price) throw new GameError("not_enough_pearls");
+    await db.query("UPDATE players SET pearls = pearls - $2 WHERE id = $1", [id, price]);
   } else {
     if (p.coins < g.price) throw new GameError("not_enough_coins");
     await db.query("UPDATE players SET coins = coins - $2 WHERE id = $1", [id, g.price]);
