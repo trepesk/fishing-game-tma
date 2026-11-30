@@ -94,46 +94,49 @@ export function BagScreen(props: ScreenProps & { startTab?: "keepnet" }) {
         const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
         const owned = has(slot, grouped ? kind : undefined).sort((a, b) => fits(a) - fits(b));
         return (
-          <section key={slot}>
-            {GEAR.filter((g) => g.slot === slot && state.broken.includes(g.id) && (!grouped || kindOf(g) === kind)).map((g) => (
-              <div className="row misfit" key={g.id}>
-                <GearArt gear={g} />
-                <span className="grow"><b>{g.name[lang]}</b><small>{t("broken")}</small></span>
-                <span className="acts">
-                  <button className="mini" disabled={state.player.coins < repairPrice(g)} onClick={() => setAsk({ title: "repairQ", name: g.name[lang], art: <div className={`shop-art ${g.slot === "rod" ? "" : "square"}`}><GearArt gear={g} size={72} /></div>, price: repairPrice(g), currency: "coins", ok: "confirmPay", onOk: () => run(() => api.repair(g.id)) })}>{t("repairFor")} {repairPrice(g)}</button>
-                </span>
-              </div>
-            ))}
+          <div key={slot} className="bag-goods">
             {slot === "chum" && <p className="tip">{state.chum && Date.parse(state.chum.until) > Date.now() ? `${t("chumActive")}: ${GEAR_BY_ID[state.chum.id]?.name[lang]}, ${LOCATION_BY_ID[state.chum.locationId]?.name[lang]}, ${chumLeft(state.chum.until, t)}. ${t("chumReplace")}` : t("chumHere")}</p>}
-            {owned.length === 0 && <div className="row"><span className="lock">{t("emptySlot")}</span></div>}
-            {owned.map((g) => {
-              const equipped = loadout[slot] === g.id;
-              // Приманка к другому виду удилища: поставить нельзя
-              const misfit = g.slot === "bait" && g.tackle !== rodKind;
-              return (
-                <div className={`row ${misfit ? "misfit" : ""}`} key={g.id}>
-                  <GearArt gear={g} />
-                  <span className="grow">
+            {owned.length === 0 && !GEAR.some((g) => g.slot === slot && state.broken.includes(g.id) && (!grouped || kindOf(g) === kind)) && <div className="row"><span className="lock">{t("emptySlot")}</span></div>}
+            <div className="goods">
+              {/* Сломанные снасти: та же карточка, кнопка ремонта */}
+              {GEAR.filter((g) => g.slot === slot && state.broken.includes(g.id) && (!grouped || kindOf(g) === kind)).map((g) => (
+                <div className="good locked broken" key={g.id}>
+                  <i className="good-tag broken">{t("broken")}</i>
+                  <div className={`good-art${g.slot === "rod" ? " rod" : ""}`}><GearArt gear={g} size={64} /></div>
+                  <b>{g.name[lang]}</b>
+                  <small>{gearStats(g, t)}</small>
+                  <button className="good-btn dark" disabled={state.player.coins < repairPrice(g)} onClick={() => setAsk({ title: "repairQ", name: g.name[lang], art: <div className={`shop-art ${g.slot === "rod" ? "" : "square"}`}><GearArt gear={g} size={72} /></div>, price: repairPrice(g), currency: "coins", ok: "confirmPay", onOk: () => run(() => api.repair(g.id)) })}>
+                    {t("repairFor")} <span className="cur coin" />{repairPrice(g)}
+                  </button>
+                </div>
+              ))}
+              {owned.map((g) => {
+                const equipped = loadout[slot] === g.id;
+                // Приманка к другому виду удилища: поставить нельзя
+                const misfit = g.slot === "bait" && g.tackle !== rodKind;
+                const n = state.inventory[g.id] ?? 0;
+                return (
+                  <div className={`good${misfit ? " locked" : ""}${equipped ? " equipped" : ""}`} key={g.id}>
+                    {(g.slot === "bait" || g.slot === "chum" || isConsumable(g)) && n > 0 && <i className="good-tag qty">×{n}</i>}
+                    <div className={`good-art${g.slot === "rod" ? " rod" : ""}`}><GearArt gear={g} size={64} /></div>
                     <b>{g.name[lang]}</b>
-                    <small>{g.slot === "chum" ? `${state.inventory[g.id]} ${t("pcs")} · ${g.hours} ${t("hoursShort")} · ${chumFish(g, lang, state.trophies)}` : slot === "bait" ? `${state.inventory[g.id]} ${t("pcs")} · ${bitesList(g, state.player.lang, state.trophies).slice(0, 3).join(", ")}${bitesList(g, state.player.lang, state.trophies).length > 3 ? "…" : ""}` : isConsumable(g) ? `${gearStats(g, t)} · ${state.inventory[g.id]} ${t("pcs")}` : gearStats(g, t)}</small>
-                  </span>
-                  <span className="acts">
+                    <small>{g.slot === "chum" ? `${g.hours} ${t("hoursShort")} · ${chumFish(g, lang, state.trophies)}` : slot === "bait" ? `${bitesList(g, state.player.lang, state.trophies).slice(0, 3).join(", ")}${bitesList(g, state.player.lang, state.trophies).length > 3 ? "…" : ""}` : gearStats(g, t)}</small>
                     {g.slot === "chum"
                       ? (state.chum?.id === g.id && state.chum.locationId === state.player.locationId
-                        ? <span className="tagon">{chumLeft(state.chum.until, t)}</span>
+                        ? <span className="good-btn on">{chumLeft(state.chum.until, t)}</span>
                         : g.targets && !LOCATION_BY_ID[state.player.locationId]?.spawns.some((s) => g.targets!.includes(s.fishId))
-                        ? <span className="lock">{chumWhere(g, lang)}</span>
-                        : <button className="mini" onClick={() => run(() => api.useChum(g.id))}>{t("chumUse")}</button>)
+                        ? <span className="good-btn off">{chumWhere(g, lang)}</span>
+                        : <button className="good-btn" onClick={() => run(() => api.useChum(g.id))}>{t("chumUse")}</button>)
                       : misfit
-                      ? <span className="lock">{t("wrongRodKind")}</span>
+                      ? <span className="good-btn off">{t("wrongRodKind")}</span>
                       : equipped
-                      ? <span className="tagon">{t("equipped")}</span>
-                      : <button className="mini ghost" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>}
-                  </span>
-                </div>
-              );
-            })}
-          </section>
+                      ? <span className="good-btn on">{t("equipped")}</span>
+                      : <button className="good-btn dark" onClick={() => run(() => api.equip(g.id))}>{t("equip")}</button>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         );
       })}
     </div>
