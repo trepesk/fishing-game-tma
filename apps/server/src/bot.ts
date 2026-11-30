@@ -1,10 +1,14 @@
 import { Bot, InlineKeyboard } from "grammy";
-import { MESSAGES, pickLang } from "@bite/shared";
+import { MESSAGES, PEARL_SHOP, pickLang } from "@bite/shared";
 import { config } from "./config";
+import { tx } from "./db";
+import { creditPayment, preCheckout, setInvoiceMaker } from "./payments";
 
 const TEXT = {
-  ru: { hello: "Добро пожаловать в «Клёвое место»! Собирайте снасти, ловите трофеи и участвуйте в турнирах.", play: "На рыбалку", short: "Рыбалка в Telegram: водоёмы, снасти, трофеи и турниры." },
-  en: { hello: "Welcome to Bite Spot! Pick your tackle, land trophies and compete in tournaments.", play: "Go fishing", short: "Fishing in Telegram: waters, tackle, trophies and tournaments." }
+  ru: { hello: "Добро пожаловать в «Клёвое место»! Собирайте снасти, ловите трофеи и участвуйте в турнирах.", play: "На рыбалку", short: "Рыбалка в Telegram: водоёмы, снасти, трофеи и турниры.",
+    paid: (n: number) => `Жемчуг начислен: ${n}. Хорошего клёва!`, support: "Вопрос по оплате? Напишите сюда, что случилось и когда платили, мы разберёмся." },
+  en: { hello: "Welcome to Bite Spot! Pick your tackle, land trophies and compete in tournaments.", play: "Go fishing", short: "Fishing in Telegram: waters, tackle, trophies and tournaments.",
+    paid: (n: number) => `Pearls added: ${n}. Tight lines!`, support: "A payment question? Tell us here what happened and when you paid, and we will sort it out." }
 };
 
 export async function startBot(log: { info: (m: string) => void; error: (m: unknown) => void }): Promise<Bot | null> {
@@ -27,6 +31,21 @@ export async function startBot(log: { info: (m: string) => void; error: (m: unkn
     if (!url) return ctx.reply(`${tr.hello}\n\n(WEBAPP_URL is not an https address yet)`);
     return ctx.reply(tr.hello, { reply_markup: new InlineKeyboard().webApp(tr.play, url) });
   });
+  // Telegram требует команду поддержки по платежам у ботов, которые принимают Stars
+  bot.command("paysupport", (ctx) => ctx.reply(TEXT[pickLang(ctx.from?.language_code)].support));
+
+  // Покупка жемчуга за Stars: проверка перед оплатой и начисление после неё
+  bot.on("pre_checkout_query", async (ctx) => {
+    const q = ctx.preCheckoutQuery;
+    const ok = await tx((db) => preCheckout(db, q.from.id, q.currency, q.total_amount, q.invoice_payload)).catch(() => false);
+    await ctx.answerPreCheckoutQuery(ok, ok ? undefined : { error_message: "Payment is not available right now" });
+  });
+  bot.on("message:successful_payment", async (ctx) => {
+    const pay = ctx.message.successful_payment;
+    const r = await tx((db) => creditPayment(db, ctx.from.id, pay.currency, pay.total_amount, pay.invoice_payload, pay.telegram_payment_charge_id));
+    if (r.credited) await ctx.reply(TEXT[pickLang(ctx.from.language_code)].paid(r.credited));
+  });
+  setInvoiceMaker((o) => bot.api.createInvoiceLink(o.title, o.description, o.payload, "", PEARL_SHOP.currency, [{ label: o.title, amount: o.stars }]));
   bot.catch((e) => log.error(redact(e.error)));
 
   // Кнопка меню важнее всего: ставим её первой и отдельно, чтобы сбой с именем бота её не отменял

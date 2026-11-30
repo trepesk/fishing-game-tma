@@ -12,6 +12,7 @@ import * as tournaments from "./tournaments";
 import * as buildings from "./buildings";
 import * as market from "./market";
 import * as quests from "./quests";
+import * as payments from "./payments";
 
 function userId(req: FastifyRequest): number {
   const h = req.headers.authorization ?? "";
@@ -48,6 +49,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   app.get("/api/me", async (req) => { const id = userId(req); return tx((db) => game.getState(db, id)); });
+  app.post("/api/pearls/invoice", async (req) => {
+    const id = userId(req);
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    return tx((db) => payments.createInvoice(db, id, body.packId, body.stars));
+  });
   app.get("/api/market", async (req) => { userId(req); return tx((db) => market.overview(db)); });
   app.get("/api/market/lots", async (req) => {
     const id = userId(req);

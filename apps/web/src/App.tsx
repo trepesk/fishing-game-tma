@@ -41,7 +41,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [tour, setTour] = useState<ActiveTournament | null>(null);
   /** С какой вкладки открыть магазин: из шкалы тонуса сразу на еду */
-  const [shopTab, setShopTab] = useState<"food" | undefined>(undefined);
+  const [shopTab, setShopTab] = useState<"food" | "pearls" | undefined>(undefined);
   /** Задание отправило на карту: край и водоём, которые открыть на экране рыбалки */
   const [mapGoal, setMapGoal] = useState<MapGoal | null>(null);
 
@@ -111,7 +111,7 @@ export function App() {
           <i style={{ width: `${Math.min(100, ((p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart)) * 100)}%` }} />
         </span>
         <span className="pill coin">{p.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>
-        <span className="pill pearl">{p.pearls}</span>
+        <button className="pill pearl" disabled={busy} onClick={() => { setShopTab("pearls"); setTab("shop"); }} aria-label={t("slot_pearls")}>{p.pearls}</button>
       </header>
 
       <main className="screen">
@@ -119,7 +119,7 @@ export function App() {
         {tab === "quests" && <QuestsScreen {...props} onGo={(g) => { setTour(null); setMapGoal(g); setTab("fish"); }} />}
         {tab === "keepnet" && <KeepnetScreen {...props} />}
         {tab === "bag" && <BagScreen {...props} />}
-        {tab === "shop" && <ShopScreen {...props} startTab={shopTab} />}
+        {tab === "shop" && <ShopScreen key={shopTab ?? "shop"} {...props} startTab={shopTab} />}
         {tab === "build" && <BuildScreen {...props} />}
         {tab === "cup" && <TournamentsScreen {...props} onFish={(t) => { setTour(t); setTab("fish"); }} />}
         {tab === "profile" && <ProfileScreen {...props} />}

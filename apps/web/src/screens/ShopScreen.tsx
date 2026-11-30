@@ -7,6 +7,7 @@ import { TabIcon } from "../components/TabIcon";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
 import { MarketShop } from "./MarketShop";
+import { PearlShop } from "./PearlShop";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
 import { FoodShop } from "../components/Tonus";
 
@@ -80,12 +81,12 @@ function facts(g: Gear, t: T): [string, string][] {
 }
 
 /** Магазин-витрина: сверху крупно выбранная снасть с кнопкой, ниже вся линейка. Покупка всегда с подтверждением. */
-export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
+export function ShopScreen(props: ScreenProps & { startTab?: "food" | "pearls" }) {
   const { state, t, run } = props;
   const { lang, level, coins, pearls, loadout } = state.player;
   const inHandsRod = GEAR_BY_ID[loadout.rod];
-  const [tab, setTab] = useState<ItemSlot | "boat" | "pass" | "food" | "market">(props.startTab ?? "rod");
-  const slot: ItemSlot = tab === "boat" || tab === "pass" || tab === "food" || tab === "market" ? "rod" : tab;
+  const [tab, setTab] = useState<ItemSlot | "boat" | "pass" | "food" | "market" | "pearls">(props.startTab ?? "rod");
+  const slot: ItemSlot = tab === "boat" || tab === "pass" || tab === "food" || tab === "market" || tab === "pearls" ? "rod" : tab;
   const setSlot = setTab;
   const [kind, setKind] = useState<RodKind>(inHandsRod?.slot === "rod" ? inHandsRod.kind : "float");
   const inHandsLine = GEAR_BY_ID[loadout.line];
@@ -147,9 +148,9 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
   return (
     <div className="shop">
       <div className="shop-tabs five six icons" ref={tabsRef}>
-        {([...ITEM_SLOTS, "boat", "pass", "food", "market"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}><TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}</button>)}
+        {([...ITEM_SLOTS, "boat", "pass", "food", "market", "pearls"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}><TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
-      {tab === "market" ? <MarketShop {...props} /> : tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
+      {tab === "pearls" ? <PearlShop {...props} /> : tab === "market" ? <MarketShop {...props} /> : tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
       {grouped && (
         <div className="shop-tabs sub">
           {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}

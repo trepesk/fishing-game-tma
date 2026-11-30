@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, RECIPE_BY_ID, STARTER_LOADOUT, artifactPrice, snackPrice, snackRestore, tonusDrain, tonusMax, levelFromXp, FISH_BY_ID, KARMA, karmaForRelease, type FightParams, type Loadout } from "@bite/shared";
+import { BOAT_BY_ID, ECON, Fight, GEAR_BY_ID, rentPrice, repairPrice, LOCATION_BY_ID, START_COINS, pearlPassPrice, groupPassPrice, passGroup, xpForLevel, fightParams, resolveLoadout, rollCast, Retrieve, retrieveParams, SNACK_BY_ID, RECIPE_BY_ID, STARTER_LOADOUT, artifactPrice, snackPrice, snackRestore, tonusDrain, tonusMax, levelFromXp, FISH_BY_ID, KARMA, karmaForRelease, invoicePayload, type FightParams, type Loadout } from "@bite/shared";
 import { buildApp } from "./app";
-import { pool } from "./db";
+import { pool, tx } from "./db";
+import * as payments from "./payments";
 import { migrate } from "./migrate";
 
 let app: FastifyInstance;
@@ -909,5 +910,57 @@ describe("market", () => {
     expect(s.player.pearls).toBe(100 + 14);
     await pool.query("UPDATE players SET pearls = 2 WHERE id = $1", [B]);
     expect((await api("POST", "/api/market/buy", { lotId: r.json.result.lotId, qty: 1 }, tb)).json.error).toBe("not_enough_pearls");
+  });
+});
+
+describe("pearl purchases for Stars", () => {
+  const P = UID + 71;
+  let tp = "";
+  beforeAll(async () => {
+    tp = (await api("POST", "/api/auth", { devUserId: P, devLang: "ru" }, "")).json.token as string;
+    await pool.query("DELETE FROM star_payments WHERE player_id = $1", [P]);
+    await pool.query("UPDATE players SET pearls = 0, pearls_bought = 0 WHERE id = $1", [P]);
+  });
+
+  it("an invoice needs a known pack and a running bot", async () => {
+    expect((await api("POST", "/api/pearls/invoice", { packId: "nope" }, tp)).json.error).toBe("bad_pack");
+    expect((await api("POST", "/api/pearls/invoice", { packId: "pp_250" }, tp)).json.error).toBe("payments_off");
+    const seen: { payload: string; stars: number }[] = [];
+    payments.setInvoiceMaker(async (o) => { seen.push(o); return "https://t.me/$invoice"; });
+    expect((await api("POST", "/api/pearls/invoice", { packId: "pp_250" }, tp)).json.url).toBe("https://t.me/$invoice");
+    expect(seen[0]).toMatchObject({ payload: invoicePayload("pp_250", P), stars: 250 });
+    payments.setInvoiceMaker(null);
+  });
+
+  it("a custom amount is invoiced 1 to 1 within the limits", async () => {
+    const seen: { payload: string; stars: number }[] = [];
+    payments.setInvoiceMaker(async (o) => { seen.push(o); return "https://t.me/$custom"; });
+    for (const bad of [0, -5, 10001, 1.5, "77"]) expect((await api("POST", "/api/pearls/invoice", { stars: bad }, tp)).json.error).toBe("bad_amount");
+    expect((await api("POST", "/api/pearls/invoice", { stars: 77 }, tp)).json.url).toBe("https://t.me/$custom");
+    expect(seen[0]).toMatchObject({ payload: invoicePayload("c77", P), stars: 77 });
+    payments.setInvoiceMaker(null);
+    const payload = invoicePayload("c77", P);
+    expect(await tx((db) => payments.preCheckout(db, P, "XTR", 77, payload))).toBe(true);
+    expect(await tx((db) => payments.preCheckout(db, P, "XTR", 78, payload))).toBe(false);
+    const before = Number((await pool.query("SELECT pearls FROM players WHERE id = $1", [P])).rows[0].pearls);
+    expect((await tx((db) => payments.creditPayment(db, P, "XTR", 77, payload, "charge-c77"))).credited).toBe(77);
+    expect(Number((await pool.query("SELECT pearls FROM players WHERE id = $1", [P])).rows[0].pearls)).toBe(before + 77);
+    await pool.query("UPDATE players SET pearls = 0, pearls_bought = 0 WHERE id = $1", [P]);
+  });
+
+  it("a paid invoice credits pearls once and tops up the fund", async () => {
+    const payload = invoicePayload("pp_250", P);
+    expect(await tx((db) => payments.preCheckout(db, P, "XTR", 250, payload))).toBe(true);
+    expect(await tx((db) => payments.preCheckout(db, P, "XTR", 100, payload))).toBe(false);
+    expect(await tx((db) => payments.preCheckout(db, P + 1000, "XTR", 250, invoicePayload("pp_250", P + 1000)))).toBe(false);
+    const fund = async () => Number((await pool.query("SELECT balance FROM econ_fund WHERE id = 1")).rows[0].balance);
+    const before = await fund();
+    expect((await tx((db) => payments.creditPayment(db, P, "XTR", 250, payload, "charge-1"))).credited).toBe(265);
+    expect((await tx((db) => payments.creditPayment(db, P, "XTR", 250, payload, "charge-1"))).credited).toBe(0);
+    const s = (await api("GET", "/api/me", undefined, tp)).json;
+    expect(s.player.pearls).toBe(265);
+    expect(Number((await pool.query("SELECT pearls_bought FROM players WHERE id = $1", [P])).rows[0].pearls_bought)).toBe(265);
+    expect(await fund()).toBe(before + 66);
+    await expect(tx((db) => payments.creditPayment(db, P, "XTR", 1, payload, "charge-2"))).rejects.toThrow();
   });
 });

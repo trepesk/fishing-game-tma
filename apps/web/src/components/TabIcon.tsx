@@ -51,6 +51,13 @@ const DRAW: Record<string, JSX.Element> = {
       <rect x="10" y="14" width="4" height="6" fill="#8a6a3f" />
     </g>
   ),
+  pearls: (
+    <g>
+      <path d="M3 13 q9 -9 18 0 q-9 9 -18 0z" fill="#e9eefc" stroke="#8d9ad6" strokeWidth="1.1" />
+      <circle cx="12" cy="13" r="4.2" fill="#c9d3ff" stroke="#7f8fe0" strokeWidth="1" />
+      <circle cx="10.6" cy="11.6" r="1.3" fill="#fff" />
+    </g>
+  ),
   mat: (
     <g>
       <path d="M5 9 L12 5 L19 9 V17 L12 21 L5 17z" fill="#c99a5b" stroke="#7a5a34" strokeWidth="1.1" strokeLinejoin="round" />
