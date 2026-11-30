@@ -737,7 +737,7 @@ export async function finishFight(db: Db, id: number, castId: unknown, toggles: 
     [id, row.id, fish.id, roll.weightKg, loc.id, row.tournament_id ?? null, released]
   )).rows[0].id);
   // Цена, за которую рыбу можно продать прямо сейчас, с учётом уже проданных сегодня
-  const price = released ? 0 : sellPrice(fish, roll.weightKg, loc.id, (await soldTodayBySpecies(db, id))[fish.id] ?? 0);
+  const price = released ? 0 : sellPrice(fish, roll.weightKg, loc.id, (await soldTodayBySpecies(db, id))[fish.id] ?? 0, Date.now());
   await db.query("UPDATE players SET xp = xp + $2 WHERE id = $1", [id, xp]);
   // Находка: иногда вместе с рыбой попадается материал региона. С выданным турниром комплектом не бывает.
   const found = released ? null : rollFind(loc.regionId, fish, randomInt(0, 1_000_000) / 1_000_000, randomInt(0, 1_000_000) / 1_000_000);
@@ -769,12 +769,14 @@ export async function sell(db: Db, id: number, catchIds: unknown) {
     [id, all, all ? [] : catchIds]
   )).rows;
   const sold = await soldTodayBySpecies(db, id);
+  // Одно время на всю продажу: рыбы дня не меняются посреди пачки
+  const now = Date.now();
   let total = 0;
   const byLoc: Record<string, number> = {};
   for (const r of rows) {
     const fish = FISH_BY_ID[r.fish_id as string]!;
     const n = sold[fish.id] ?? 0;
-    const price = sellPrice(fish, r.weight_kg as number, r.location_id as string, n);
+    const price = sellPrice(fish, r.weight_kg as number, r.location_id as string, n, now);
     sold[fish.id] = n + 1;
     total += price;
     byLoc[r.location_id as string] = (byLoc[r.location_id as string] ?? 0) + price;

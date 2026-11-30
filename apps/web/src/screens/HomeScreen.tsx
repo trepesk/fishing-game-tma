@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FISH_BY_ID, LOCATION_BY_ID, REGIONS, sellPrice, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, LOCATION_BY_ID, REGIONS, hotFishOfDay, hotFishUntil, sellPrice, type MsgKey } from "@bite/shared";
 import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { Icon, type IconName } from "../components/Icon";
@@ -31,7 +31,7 @@ export function HomeScreen({ state, t, run, go }: ScreenProps & { go: (to: Go) =
     if (!fish) return s;
     const n = sold[c.fishId] ?? 0;
     sold[c.fishId] = n + 1;
-    return s + sellPrice(fish, c.weightKg, c.locationId, n);
+    return s + sellPrice(fish, c.weightKg, c.locationId, n, Date.now());
   }, 0);
   const best = [...state.keepnet].sort((a, b) => b.weightKg - a.weightKg)[0];
 
@@ -87,6 +87,18 @@ export function HomeScreen({ state, t, run, go }: ScreenProps & { go: (to: Go) =
           </div>
         </div>
       )}
+
+      {/* Рыбы дня: три случайные рыбы (не эпические и не легендарные) сегодня продаются дороже на 10–30% */}
+      <div className="h-title h-hot"><span>{t("homeHot")}</span><small className="h-hot-left">{t("homeHotLeft")} {formatLeft(hotFishUntil(serverNow) - serverNow, lang)}</small></div>
+      <div className="h-chips">
+        {hotFishOfDay(serverNow).map((h) => (
+          <span className="h-chip" key={h.fishId}>
+            <FishArt id={h.fishId} width={46} />
+            <b>{FISH_BY_ID[h.fishId]?.name[lang]}</b>
+            <span className="up">+{h.pct}%</span>
+          </span>
+        ))}
+      </div>
 
       <div className="h-title"><span>{t("homeKeepnet")}</span>{state.keepnet.length > 0 && <button onClick={() => go("keepnet")}>{t("homeAll")}</button>}</div>
       <div className="h-card h-net">

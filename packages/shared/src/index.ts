@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./rng";
 export * from "./fishing";
 export * from "./economy";
+export * from "./hotfish";
 export * from "./i18n";
 export * from "./data/fish";
 export * from "./data/locations";

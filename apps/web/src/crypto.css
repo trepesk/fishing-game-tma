@@ -182,3 +182,12 @@
 .h-soon { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 .h-soon small { color: var(--mute); font-size: 14px; line-height: 1.35; }
 .h-soon .h-ic svg { width: 24px; height: 24px; color: var(--mute); }
+
+/* Главная: рыбы дня */
+.h-title.h-hot { display: grid; justify-content: start; gap: 2px; }
+.h-hot-left { font-size: 12px; font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums; }
+.h-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+.h-chips::-webkit-scrollbar { display: none; }
+.h-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--card); box-shadow: var(--card-shadow); font-size: 14px; font-weight: 700; }
+.h-chip .up { font-weight: 800; }
+.row .hot { color: var(--acc); background: var(--acc-soft); }

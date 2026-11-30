@@ -1,4 +1,4 @@
-import { FISH_BY_ID, MATERIAL_BY_ID, sellPrice, type MsgKey } from "@bite/shared";
+import { FISH_BY_ID, MATERIAL_BY_ID, hotFishOfDay, sellPrice, type MsgKey } from "@bite/shared";
 import { api, type GameState } from "../api";
 import type { ScreenProps } from "../App";
 import { FishArt } from "../components/FishArt";
@@ -62,16 +62,18 @@ function Keepnet({ state, t, run }: ScreenProps) {
     const fish = FISH_BY_ID[c.fishId]!;
     const n = sold[c.fishId] ?? 0;
     sold[c.fishId] = n + 1;
-    return { ...c, fish, price: sellPrice(fish, c.weightKg, c.locationId, n) };
+    return { ...c, fish, price: sellPrice(fish, c.weightKg, c.locationId, n, Date.now()) };
   });
   const total = priced.reduce((s, c) => s + c.price, 0);
+  // Рыбы дня продаются дороже: помечаем их в садке
+  const hot = Object.fromEntries(hotFishOfDay().map((h) => [h.fishId, h.pct]));
 
   return <>
     <button className="big" onClick={() => run(() => api.sell("all"))}>{t("sellAll")} · {total}</button>
     {priced.map((c) => (
       <div className="row catch" key={c.id}>
         <FishArt id={c.fishId} width={64} />
-        <span className="grow"><b>{c.fish.name[lang]}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
+        <span className="grow"><b>{c.fish.name[lang]}{hot[c.fishId] && <em className="hot">+{hot[c.fishId]}%</em>}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
         <span className="acts">
           <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
           <button className="mini ghost" title={t("butcherQ")} onClick={() => run(() => api.butcher(c.id))}>{t("butcher")}</button>

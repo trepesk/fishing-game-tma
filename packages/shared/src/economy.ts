@@ -1,5 +1,6 @@
 import { LOCATION_UNITS } from "./data/calibration";
 import type { Fish, Gear } from "./types";
+import { hotMultiplier } from "./hotfish";
 
 /** Стартовый капитал: около 10 минут дохода первого уровня */
 export const START_COINS = 100;
@@ -227,9 +228,14 @@ function unitsOf(locationId: string) {
 }
 
 /** Цена продажи. Зависит от локации, где рыба поймана: чем выше уровень локации, тем дороже улов. */
-export function sellPrice(fish: Fish, weightKg: number, locationId: string, soldTodaySameSpecies = 0): number {
+/**
+ * Цена у скупщика. now задают только при настоящей продаже (сервер и садок на клиенте):
+ * тогда действует надбавка «рыбы дня». Расчёты экономики, заказы и клады зовут без now и надбавку не видят.
+ */
+export function sellPrice(fish: Fish, weightKg: number, locationId: string, soldTodaySameSpecies = 0, now?: number): number {
   const saturation = Math.max(ECON.saturationFloor, Math.pow(1 - ECON.saturationStep, Math.max(0, soldTodaySameSpecies - ECON.saturationFree)));
-  return Math.max(1, Math.round(unitsOf(locationId).coin * catchValue(fish, weightKg) * saturation));
+  const hot = now === undefined ? 1 : hotMultiplier(fish.id, now);
+  return Math.max(1, Math.round(unitsOf(locationId).coin * catchValue(fish, weightKg) * saturation * hot));
 }
 
 export function xpForCatch(fish: Fish, weightKg: number, locationId: string): number {
