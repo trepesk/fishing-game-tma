@@ -59,19 +59,23 @@ export function LocationLoading({ loc, lang, progress, t, bg = false, known = {}
   </>;
 }
 
-/** Скелетон турниров, пока список грузится */
+/** Скелетон турниров: вкладки и карточки той же формы, что настоящие (фото, название, три плитки, кнопка) */
 export function TournamentsSkeleton() {
   return (
-    <div className="list sk-wrap">
+    <>
+      <div className="segs sk-segs"><Sk w={78} h={34} r={999} /><Sk w={78} h={34} r={999} /><Sk w={70} h={34} r={999} /></div>
       {[0, 1].map((i) => (
-        <section key={i} className="tcard sk-card">
-          <Sk w={120} h={20} r={999} style={{ marginTop: 8 }} />
-          <Sk w="60%" h={18} />
-          <div className="sk-lines"><Sk w="80%" h={12} /><Sk w="70%" h={12} /><Sk w="55%" h={12} /></div>
-          <Sk w={150} h={34} r={999} style={{ marginBottom: 8 }} />
+        <section key={i} className="tcard sk-tcard">
+          <Sk h={140} r={0} />
+          <div className="sk-tbody">
+            <Sk w="62%" h={24} r={8} />
+            <Sk w="78%" h={13} />
+            <div className="sk-kv"><Sk h={52} r={14} /><Sk h={52} r={14} /><Sk h={52} r={14} /></div>
+            <Sk h={48} r={999} />
+          </div>
         </section>
       ))}
-    </div>
+    </>
   );
 }
 
