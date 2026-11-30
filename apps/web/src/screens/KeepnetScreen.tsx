@@ -4,13 +4,12 @@ import type { ScreenProps } from "../App";
 import { FishArt } from "../components/FishArt";
 import { MatIcon } from "../components/MatIcon";
 
-export function KeepnetScreen(props: ScreenProps) {
-  return (
-    <div className="list">
-      <Orders {...props} />
-      <Keepnet {...props} />
-    </div>
-  );
+/** Садок и доска заказов: первая вкладка рюкзака */
+export function KeepnetTab(props: ScreenProps) {
+  return <>
+    <Orders {...props} />
+    <Keepnet {...props} />
+  </>;
 }
 
 /** Какие рыбы из садка подойдут к заказу: самые лёгкие из подходящих, чтобы крупные остались */

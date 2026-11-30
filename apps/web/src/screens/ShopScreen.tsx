@@ -62,6 +62,8 @@ const NO_SNAP = 10000;
 /** Удилища, катушки и приманки делятся на вкладки по виду, остальные снасти общие */
 const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
 const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
+/** Крупные суммы коротко: 50.2M, 184K */
+const short = (n: number, lang: Lang) => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : money(n, lang);
 
 /** Леска и крючки за монеты продаются запасом на несколько обрывов */
 const spare = (g: Gear, t: T): [string, string][] => (isConsumable(g) ? [[t("f_spool"), `${ECON.spool} ${t("spoolBreaks")}`]] : []);
@@ -147,6 +149,12 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" | "pearls" }
 
   return (
     <div className="shop">
+      <div className="pg-head"><h2>{t("tabShop")}</h2>
+        <span className="pg-wallets">
+          <span className="pg-wallet"><span className="cur coin" />{short(state.player.coins, lang)}</span>
+          <button className="pg-wallet" onClick={() => { setSlot("pearls"); setSelId(null); }}><span className="cur pearl" />{money(state.player.pearls, lang)}</button>
+        </span>
+      </div>
       <div className="shop-tabs five six icons" ref={tabsRef}>
         {([...ITEM_SLOTS, "boat", "pass", "food", "market", "pearls"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}><TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}</button>)}
       </div>

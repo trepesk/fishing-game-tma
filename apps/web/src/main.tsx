@@ -13,6 +13,7 @@ import { initTelegram } from "./telegram";
 import { initTheme } from "./theme";
 import "./styles.css";
 import "./themes.css";
+import "./crypto.css";
 import "./loading.css";
 import { LoadingDemo } from "./screens/LoadingDemo";
 

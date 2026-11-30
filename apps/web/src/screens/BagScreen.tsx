@@ -12,14 +12,15 @@ import { SnackArt, TonusChip, useTonus } from "../components/Tonus";
 import { MATERIALS, VALUABLES } from "@bite/shared";
 import { MaterialsTab } from "./Workshop";
 import { KarmaChip, useKarma } from "../components/Karma";
+import { KeepnetTab } from "./KeepnetScreen";
 
 /** Рюкзак: всё, что есть у игрока, по вкладкам снастей. Здесь выбирается, чем ловить. */
-export function BagScreen(props: ScreenProps) {
+export function BagScreen(props: ScreenProps & { startTab?: "keepnet" }) {
   const { state, t, run } = props;
   const { lang, loadout } = state.player;
   const rod = GEAR_BY_ID[loadout.rod];
   const rodKind = rod?.slot === "rod" ? rod.kind : "float";
-  const [tab, setTab] = useState<ItemSlot | "pass" | "food" | "mat">("rod");
+  const [tab, setTab] = useState<ItemSlot | "pass" | "food" | "mat" | "keepnet">(props.startTab ?? (state.keepnet.length ? "keepnet" : "rod"));
   const { tonus, max } = useTonus(state);
   const { karma, max: karmaMax } = useKarma(state);
   const snacks = SNACKS.filter((x) => (state.inventory[x.id] ?? 0) > 0);
@@ -33,7 +34,28 @@ export function BagScreen(props: ScreenProps) {
   return (
     <div className="list bag">
       {ask && <ConfirmBuy ask={ask} wallet={state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
+      <div className="pg-head"><h2>{t("tabBag")}</h2><span className="pg-wallet"><span className="cur coin" />{money(state.player.coins, lang)}</span></div>
+      <div className="pg-stats">
+        <div><small>{t("bagItems")}</small><b>{GEAR.filter((g) => (state.inventory[g.id] ?? 0) > 0).length}</b></div>
+        <div><small>{t("tabKeepnet")}</small><b>{state.keepnet.length}</b></div>
+        <div><small>{t("tonus")}</small><b className="up">{Math.round((tonus / Math.max(1, max)) * 100)}%</b></div>
+      </div>
+      <section className="loadout">
+        <div className="ld-head"><b>{t("equipped")}</b><span className="ld-kind">{t(`kind_${rodKind}` as MsgKey)}</span></div>
+        <div className="ld-slots">
+          {(["rod", "reel", "line", "hook", "bait"] as ItemSlot[]).map((s) => {
+            const g = GEAR_BY_ID[loadout[s as keyof typeof loadout] ?? ""];
+            return (
+              <button key={s} className={`ld-slot${g ? " on" : ""}${tab === s ? " sel" : ""}`} onClick={() => setTab(s)}>
+                {g && s !== "rod" ? <GearArt gear={g} size={40} /> : <TabIcon slot={s} />}
+                <small>{t(`slot_${s}` as MsgKey)}</small>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       <div className="shop-tabs bag-tabs icons">
+        <button className={tab === "keepnet" ? "on" : ""} onClick={() => setTab("keepnet")}><TabIcon slot="keepnet" />{t("tabKeepnet")}<i>{state.keepnet.length}</i></button>
         {ITEM_SLOTS.map((s) => (
           <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
             <TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
@@ -43,6 +65,7 @@ export function BagScreen(props: ScreenProps) {
         <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}><TabIcon slot="food" />{t("slot_food")}<i>{snacks.length}</i></button>
         <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}><TabIcon slot="mat" />{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
       </div>
+      {tab === "keepnet" && <KeepnetTab {...props} />}
       {tab === "pass" && <BagPasses state={state} t={t} />}
       {tab === "mat" && <MaterialsTab {...props} />}
       {tab === "food" && (
@@ -66,7 +89,7 @@ export function BagScreen(props: ScreenProps) {
           ))}
         </div>
       )}
-      {(tab === "pass" || tab === "food" || tab === "mat" ? [] : [tab]).map((slot) => {
+      {(tab === "pass" || tab === "food" || tab === "mat" || tab === "keepnet" ? [] : [tab]).map((slot) => {
         // Сверху то, что в руках, потом подходящее к удилищу, неподходящая наживка в конце
         const fits = (g: (typeof GEAR)[number]) => (loadout[slot] === g.id ? 0 : g.slot === "bait" && g.tackle !== rodKind ? 2 : 1);
         const owned = has(slot, grouped ? kind : undefined).sort((a, b) => fits(a) - fits(b));
@@ -122,3 +145,5 @@ export function chumLeft(until: string, t: (k: MsgKey) => string): string {
   const min = Math.max(1, Math.ceil((Date.parse(until) - Date.now()) / 60000));
   return min >= 60 ? `${Math.floor(min / 60)} ${t("hoursShort")} ${min % 60} ${t("minShort")}` : `${min} ${t("minShort")}`;
 }
+
+const money = (n: number, lang: string) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");

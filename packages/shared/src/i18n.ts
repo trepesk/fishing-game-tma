@@ -473,6 +473,10 @@ const ru = {
   g_release: "Отпустить рыбу из садка", g_tournament: "Принять участие в турнирах", g_repair: "Починить удилище",
   g_build: "Построить заведение", g_craft: "Сделать вещи в мастерской", g_butcher: "Разделать рыбу", g_order: "Выполнить заказы",
   err_quest_not_done: "Задание ещё не выполнено", err_already_claimed: "Награда уже получена",
+  tabHome: "Главная", homeBalance: "Баланс", homeToday: "за сегодня", homeLevelNext: "Уровень", homeHere: "Вы здесь", homeGo: "Ловить",
+  homeSpawns: "Водится", homeKeepnet: "В садке", homeKeepnetEmpty: "Садок пуст: пора за уловом", homeSell: "Продать",
+  homeTours: "Турниры", homeToursNone: "Сейчас турниров нет", homeAll: "Все", homePrize: "призы", homeReg: "набор",
+  homeQuestsReady: "награды ждут", bagItems: "Предметов", bagTackle: "Снасть",
   error: "Что-то пошло не так"
 };
 
@@ -951,6 +955,10 @@ const en: Record<MsgKey, string> = {
   g_release: "Release fish from the keepnet", g_tournament: "Take part in tournaments", g_repair: "Repair a rod",
   g_build: "Build a venue", g_craft: "Make items in the workshop", g_butcher: "Clean fish", g_order: "Complete orders",
   err_quest_not_done: "The quest is not finished yet", err_already_claimed: "Reward already claimed",
+  tabHome: "Home", homeBalance: "Balance", homeToday: "today", homeLevelNext: "Level", homeHere: "You're here", homeGo: "Fish",
+  homeSpawns: "Lives here", homeKeepnet: "Keepnet", homeKeepnetEmpty: "Keepnet is empty: time to catch", homeSell: "Sell",
+  homeTours: "Tournaments", homeToursNone: "No tournaments right now", homeAll: "All", homePrize: "prizes", homeReg: "sign-up",
+  homeQuestsReady: "rewards waiting", bagItems: "Items", bagTackle: "Tackle",
   error: "Something went wrong"
 };
 

@@ -3,7 +3,7 @@ import { LOCATION_BY_ID, t as tr, type MsgKey } from "@bite/shared";
 import { api, ApiError, type GameState, type TournamentInfo } from "./api";
 import { TournamentsScreen } from "./screens/TournamentsScreen";
 import { FishingScreen } from "./screens/FishingScreen";
-import { KeepnetScreen } from "./screens/KeepnetScreen";
+import { HomeScreen } from "./screens/HomeScreen";
 import { ShopScreen } from "./screens/ShopScreen";
 import { BuildScreen } from "./screens/BuildScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
@@ -14,12 +14,12 @@ import { Splash } from "./components/Loading";
 import { loadImage } from "./loader";
 
 
-type Tab = "fish" | "keepnet" | "bag" | "shop" | "cup" | "profile" | "quests" | "build";
+type Tab = "home" | "fish" | "bag" | "shop" | "cup" | "profile" | "quests" | "build";
 /** Турнир, в зачёт которого игрок сейчас ловит */
 export type ActiveTournament = Pick<TournamentInfo, "id" | "title" | "rules" | "endsAt">;
-/** Нижняя панель: «Рыбалка» в центре и выделена, профиль открывается из шапки */
+/** Нижняя панель: «Рыбалка» в центре и выделена, садок лежит в рюкзаке, профиль на главной */
 const TABS: { id: Exclude<Tab, "profile" | "quests" | "build">; label: MsgKey }[] = [
-  { id: "keepnet", label: "tabKeepnet" },
+  { id: "home", label: "tabHome" },
   { id: "bag", label: "tabBag" },
   { id: "fish", label: "tabFish" },
   { id: "shop", label: "tabShop" },
@@ -36,7 +36,9 @@ export interface ScreenProps {
 
 export function App() {
   const [state, setState] = useState<GameState | null>(null);
-  const [tab, setTab] = useState<Tab>("fish");
+  const [tab, setTab] = useState<Tab>("home");
+  /** С какой вкладки открыть рюкзак: с главной сразу на садок */
+  const [bagTab, setBagTab] = useState<"keepnet" | undefined>(undefined);
   const [busy, setBusy] = useState(false); // идёт заброс или бой: вкладки заблокированы
   const [error, setError] = useState<string | null>(null);
   const [tour, setTour] = useState<ActiveTournament | null>(null);
@@ -98,11 +100,11 @@ export function App() {
 
   return (
     <div className="app" data-tab={tab}>
-      <header className="top">
-        <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "fish" : "profile")} aria-label={t("tabProfile")}>
+      {tab !== "home" && tab !== "bag" && tab !== "shop" && <header className="top">
+        <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "home" : "profile")} aria-label={t("tabProfile")}>
           <Icon name="profile" />
         </button>
-        <button className={`me build-btn${tab === "build" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "build" ? "fish" : "build")} aria-label={t("tabBuild")}>
+        <button className={`me build-btn${tab === "build" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "build" ? "home" : "build")} aria-label={t("tabBuild")}>
           <Icon name="build" />
           {state.buildings.list.reduce((s, b) => s + b.pending, 0) >= 1 && <b className="dot" />}
         </button>
@@ -112,13 +114,13 @@ export function App() {
         </span>
         <span className="pill coin">{p.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>
         <button className="pill pearl" disabled={busy} onClick={() => { setShopTab("pearls"); setTab("shop"); }} aria-label={t("slot_pearls")}>{p.pearls}</button>
-      </header>
+      </header>}
 
       <main className="screen">
         {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} toShop={() => { setShopTab("food"); setTab("shop"); }} mapGoal={mapGoal} clearMapGoal={() => setMapGoal(null)} onQuests={() => setTab("quests")} />}
         {tab === "quests" && <QuestsScreen {...props} onGo={(g) => { setTour(null); setMapGoal(g); setTab("fish"); }} />}
-        {tab === "keepnet" && <KeepnetScreen {...props} />}
-        {tab === "bag" && <BagScreen {...props} />}
+        {tab === "home" && <HomeScreen {...props} go={(to) => { if (to === "keepnet") { setBagTab("keepnet"); setTab("bag"); } else setTab(to); }} />}
+        {tab === "bag" && <BagScreen key={bagTab ?? "bag"} {...props} startTab={bagTab} />}
         {tab === "shop" && <ShopScreen key={shopTab ?? "shop"} {...props} startTab={shopTab} />}
         {tab === "build" && <BuildScreen {...props} />}
         {tab === "cup" && <TournamentsScreen {...props} onFish={(t) => { setTour(t); setTab("fish"); }} />}
@@ -129,8 +131,8 @@ export function App() {
 
       <nav className="tabs">
         {TABS.map((x) => (
-          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} aria-label={t(x.label)} disabled={busy && x.id !== "fish"} onClick={() => { setShopTab(undefined); setTab(x.id); }}>
-            <span className="ico"><Icon name={x.id} />{x.id === "keepnet" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
+          <button key={x.id} className={`${tab === x.id ? "on" : ""}${x.id === "fish" ? " main" : ""}`} aria-label={t(x.label)} disabled={busy && x.id !== "fish"} onClick={() => { setShopTab(undefined); setBagTab(undefined); setTab(x.id); }}>
+            <span className="ico"><Icon name={x.id} />{x.id === "bag" && state.keepnet.length > 0 && <b>{state.keepnet.length}</b>}</span>
             <span className="lbl">{t(x.label)}</span>
           </button>
         ))}
