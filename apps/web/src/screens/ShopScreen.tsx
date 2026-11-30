@@ -3,6 +3,7 @@ import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, ITEM_SLOTS, LOCATIONS, RE
 import { api, type Trophy } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
+import { TabIcon } from "../components/TabIcon";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
 import { MarketShop } from "./MarketShop";
@@ -146,8 +147,8 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" | "pearls" }
 
   return (
     <div className="shop">
-      <div className="shop-tabs five six" ref={tabsRef}>
-        {([...ITEM_SLOTS, "boat", "pass", "food", "market", "pearls"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}>{t(`slot_${s}` as MsgKey)}</button>)}
+      <div className="shop-tabs five six icons" ref={tabsRef}>
+        {([...ITEM_SLOTS, "boat", "pass", "food", "market", "pearls"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}><TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}</button>)}
       </div>
       {tab === "pearls" ? <PearlShop {...props} /> : tab === "market" ? <MarketShop {...props} /> : tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
       {grouped && (
