@@ -4,9 +4,11 @@ import { api, type GameState } from "../api";
 import type { ScreenProps } from "../App";
 import { FishArt } from "../components/FishArt";
 import { MatIcon } from "../components/MatIcon";
+import { ButcherSheet } from "../components/ButcherSheet";
+import { useRef, useState } from "react";
 
 /** Садок и доска заказов: первая вкладка рюкзака */
-export function KeepnetTab(props: ScreenProps) {
+export function KeepnetTab(props: ScreenProps & { onWorkshop?: () => void }) {
   return <>
     <Orders {...props} />
     <Keepnet {...props} />
@@ -68,9 +70,16 @@ function Orders({ state, t, run }: ScreenProps) {
   );
 }
 
-function Keepnet({ state, t, run }: ScreenProps) {
+function Keepnet({ state, t, run, onWorkshop }: ScreenProps & { onWorkshop?: () => void }) {
   const lang = state.player.lang;
-  if (!state.keepnet.length) return <div className="empty inlist">{t("emptyKeepnet")}</div>;
+  const [cut, setCut] = useState<number | null>(null);
+  const lastCut = useRef<{ id: number; fishId: string; weightKg: number } | null>(null);
+  // Последнюю рыбу разделали: садок пуст, но шторка с итогом ещё открыта
+  if (!state.keepnet.length) return <>
+    {cut != null && lastCut.current && <ButcherSheet c={lastCut.current} price={0} lang={lang} t={t} onButcher={async () => undefined}
+      onClose={() => setCut(null)} onWorkshop={() => { setCut(null); onWorkshop?.(); }} />}
+    <div className="empty inlist">{t("emptyKeepnet")}</div>
+  </>;
 
   // Цена с учётом «насыщения» скупщика: считаем в том же порядке, что и сервер (от тяжёлых к лёгким)
   const sold = { ...state.soldToday };
@@ -84,7 +93,14 @@ function Keepnet({ state, t, run }: ScreenProps) {
   // Рыбы дня продаются дороже: помечаем их в садке
   const hot = Object.fromEntries(hotFishOfDay().map((h) => [h.fishId, h.pct]));
 
+  const cutting = cut != null ? priced.find((c) => c.id === cut) : undefined;
   return <>
+    {cut != null && (
+      // Шторка остаётся открытой после разделки, даже когда рыба уже ушла из садка
+      <ButcherSheet c={cutting ?? lastCut.current!} price={cutting?.price ?? 0} lang={lang} t={t}
+        onButcher={async () => { lastCut.current = cutting ?? lastCut.current; const r = await run(() => api.butcher(cut)); return r?.materials; }}
+        onClose={() => setCut(null)} onWorkshop={() => { setCut(null); onWorkshop?.(); }} />
+    )}
     <button className="big sell-all" onClick={() => run(() => api.sell("all"))}>{t("sellAll")}<span className="sell-amt"><span className="cur coin" />{total.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span></button>
     {priced.map((c) => (
       <div className="row catch" key={c.id}>
@@ -92,7 +108,7 @@ function Keepnet({ state, t, run }: ScreenProps) {
         <span className="grow"><b>{c.fish.name[lang]}{hot[c.fishId] && <em className="hot">+{hot[c.fishId]}%</em>}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
         <span className="acts">
           <button className="mini sell-one" onClick={() => run(() => api.sell([c.id]))}>{t("sell")}<span className="sell-amt"><span className="cur coin" />{c.price.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span></button>
-          <button className="mini ghost" title={t("butcherQ")} onClick={() => run(() => api.butcher(c.id))}>{t("butcher")}</button>
+          <button className="mini ghost" onClick={() => setCut(c.id)}>{t("butcher")}</button>
         </span>
       </div>
     ))}

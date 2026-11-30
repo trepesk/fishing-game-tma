@@ -602,3 +602,22 @@
 .ord-btn { flex: none; height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-size: 14px; font-weight: 800; }
 .ord-btn:disabled { background: var(--off-bg, #1c1d21); color: var(--mute); }
 .ord-ok { font-size: 13px; font-weight: 800; color: var(--acc-text, var(--acc)); }
+
+/* Разделка: рыба и вес сверху, список материалов с тем, на что они идут, внизу сколько дала бы продажа */
+.bt-head { display: flex; align-items: center; gap: 14px; }
+.bt-head .grow { flex: 1; min-width: 0; }
+.bt-art { flex: none; width: 96px; height: 72px; border-radius: 18px; background: var(--card); display: grid; place-items: center; overflow: hidden; }
+.bt-head small { font-size: 12px; font-weight: 700; color: var(--acc-text, var(--acc)); text-transform: uppercase; letter-spacing: .05em; }
+.bt-head h3 { margin: 2px 0 0; }
+.bt-head p { margin: 2px 0 0; color: var(--mute); font-size: 14px; font-weight: 600; }
+.bt-label { font-size: 14px; font-weight: 800; color: var(--m-ink, var(--ink)); margin-bottom: -6px; }
+.bt-list { display: grid; gap: 6px; }
+.bt-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--card); }
+.bt-row .grow { flex: 1; min-width: 0; }
+.bt-row b { display: block; font-size: 15px; font-weight: 700; color: var(--m-ink, var(--ink)); }
+.bt-row small { display: block; font-size: 12px; color: var(--mute); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-row em { font-style: normal; font-size: 18px; font-weight: 800; color: var(--acc-text, var(--acc)); font-variant-numeric: tabular-nums; }
+.bt-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--card-2); display: grid; place-items: center; }
+.bt-note { margin: 0; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--mute); }
+.bt-note b { color: var(--m-ink, var(--ink)); }
+.bt-note .cur { width: 14px; height: 14px; }

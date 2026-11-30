@@ -65,7 +65,7 @@ export function BagScreen(props: ScreenProps & { startTab?: "keepnet" }) {
         <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}>{t("slot_food")}<i>{snacks.length}</i></button>
         <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}>{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
       </div>
-      {tab === "keepnet" && <KeepnetTab {...props} />}
+      {tab === "keepnet" && <KeepnetTab {...props} onWorkshop={() => setTab("mat")} />}
       {tab === "pass" && <BagPasses state={state} t={t} />}
       {tab === "mat" && <MaterialsTab {...props} />}
       {tab === "food" && (
