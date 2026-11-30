@@ -375,6 +375,21 @@ describe("сила заброса", () => {
     expect(castEmptyChance(1)).toBe(SPIN_EMPTY_CHANCE);
     expect(castEmptyChance(0)).toBeGreaterThan(castEmptyChance(0.5));
   });
+  it("пустые забросы от потолка редкости и от проводки не складываются", async () => {
+    const { emptyAfterCap, castEmptyChance, spawnChances, resolveLoadout, rollCast } = await import("./fishing");
+    const { LOCATION_BY_ID } = await import("./data/locations");
+    // Где шансы в сумме 1, всё как раньше
+    expect(emptyAfterCap([{ fishId: "a", p: 1 }], 0.35)).toBeCloseTo(0.35);
+    // Бездна на глубинный джиг: клевать некому в 40% забросов, проводка пустая в 35%. Клюёт в 60%, а не в 39%.
+    const loc = LOCATION_BY_ID.the_abyss!;
+    const gear = resolveLoadout({ rod: "sea_deep", reel: "reel_abyss", line: "line_02", hook: "hook_small", bait: "lure_deepjig" } as never);
+    const ch = spawnChances(loc, gear);
+    expect(ch.reduce((a, c) => a + c.p, 0)).toBeCloseTo(0.6);
+    expect(0.6 * (1 - emptyAfterCap(ch, castEmptyChance(1)))).toBeCloseTo(0.6);
+    let bites = 0;
+    for (let s = 1; s <= 4000; s++) if (!rollCast(s, loc, gear, 1).noBite) bites++;
+    expect(bites / 4000).toBeGreaterThan(0.55);
+  });
 });
 
 describe("landing gear", () => {

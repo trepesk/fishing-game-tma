@@ -237,6 +237,17 @@ export function spawnChances(loc: Location, gear: ResolvedGear, luck = 0): Spawn
   return raw.map((x) => ({ fishId: x.fishId, p: Math.min(x.p, x.cap) + (x.common && fillW > 0 ? (excess * x.w) / fillW : 0) }));
 }
 
+/**
+ * Шанс пустой проводки, когда рыба уже выбрана, с учётом того, что часть забросов и так пустая
+ * из-за потолка редкости (сумма шансов < 1). Пустые забросы не складываются: доля поклёвок равна меньшему из «рыбе есть кому клевать» и «проводка не пустая».
+ * Иначе там, где водится только редкая рыба (Бездна), приманка ловила бы втрое реже наживки.
+ * При сумме шансов 1 это ровно emptyChance, как и раньше.
+ */
+export function emptyAfterCap(chances: SpawnChance[], emptyChance: number): number {
+  const total = chances.reduce((a, c) => a + c.p, 0);
+  return total > 0 ? 1 - Math.min(1, (1 - emptyChance) / total) : 1;
+}
+
 /** Сервер решает, кто клюнет, какого веса и когда. */
 /** luck: удача от кармы 0..1, вне турниров. Сервер хранит её в забросе, чтобы повторять бросок. */
 export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power = 1, luck = 0): CastRoll {
@@ -255,14 +266,14 @@ export function rollCast(seed: number, loc: Location, gear: ResolvedGear, power 
     void rc;
     const z = retrieveZone(gear.bait);
     const goodFull = (castM / (((z.lo + z.hi) / 2) * gear.reel.reelSpeed * RETRIEVE.mps)) * 1000;
-    if (!spawn || re < castEmptyChance(pw)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
+    if (!spawn || re < emptyAfterCap(chances, castEmptyChance(pw))) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: 0, fightSeed: 0, castM };
     const fish = FISH_BY_ID[spawn.fishId]!;
     const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / sizeBoost(gear, fish.id));
     return { noBite: false, fishId: fish.id, weightKg: Math.round(w * 1000) / 1000, biteDelayMs: Math.round(600 + rd * goodFull * 0.85), fightSeed: Math.floor(rs * 2 ** 31), castM };
   }
   // Спиннинг: проводка идёт несколько секунд, рыба берёт где-то на ней. Остальные ждут поклёвку дольше.
   const waitMs = spin ? spinRetrieveMs(loc) : Math.round(14000 * (1 + gear.line.visibility * 0.3));
-  if (!spawn || (spin && re < SPIN_EMPTY_CHANCE)) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: waitMs, fightSeed: 0 };
+  if (!spawn || (spin && re < emptyAfterCap(chances, SPIN_EMPTY_CHANCE))) return { noBite: true, fishId: "", weightKg: 0, biteDelayMs: waitMs, fightSeed: 0 };
   const fish = FISH_BY_ID[spawn.fishId]!;
   const w = fish.minKg + (fish.maxKg - fish.minKg) * Math.pow(rw, 2.4 / sizeBoost(gear, fish.id));
   const weightKg = Math.round(w * 1000) / 1000;
