@@ -3,6 +3,7 @@ import { ECON, FISH_BY_ID, GEAR, MESSAGES, GEAR_BY_ID, ITEM_SLOTS, LOCATIONS, RE
 import { api, type Trophy } from "../api";
 import type { ScreenProps } from "../App";
 import { GearArt } from "../components/GearArt";
+import { FactIcon } from "../components/FactIcon";
 import { TabIcon } from "../components/TabIcon";
 import { BoatShop } from "./BoatShop";
 import { PassShop } from "./PassShop";
@@ -62,20 +63,22 @@ const NO_SNAP = 10000;
 const kindOf = (g: Gear): RodKind | null => (g.slot === "rod" || g.slot === "reel" ? g.kind : g.slot === "bait" ? g.tackle : null);
 const money = (n: number, lang: Lang) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
 
+type Fact = [icon: string, label: string, value: string];
+
 /** Леска и крючки за монеты продаются запасом на несколько обрывов */
-const spare = (g: Gear, t: T): [string, string][] => (isConsumable(g) ? [[t("f_spool"), `${ECON.spool} ${t("spoolBreaks")}`]] : []);
+const spare = (g: Gear, t: T): Fact[] => (isConsumable(g) ? [["spool", t("f_spool"), `${ECON.spool} ${t("spoolBreaks")}`]] : []);
 
 /** Характеристики для крупной карточки: подпись и значение */
-function facts(g: Gear, t: T): [string, string][] {
+function facts(g: Gear, t: T): Fact[] {
   const kg = t("kg");
   switch (g.slot) {
-    case "rod": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`]];
-    case "reel": return [[t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`], [t("f_reelSpeed"), `×${g.reelSpeed}`], [t("f_drag"), `${Math.round(g.drag * 100)}%`], [t("f_fitsRods"), t(`fits_${g.kind}` as MsgKey)]];
-    case "line": return [[t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], [t("f_visibility"), `${Math.round(g.visibility * 100)}%`], [t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
-    case "hook": return [[t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
-    case "bait": return [[t("f_pack"), `${g.pack} ${t("pcs")}`], [t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [[t("f_lure"), t("lureNote")] as [string, string], [t("f_ownHook"), t("ownHookNote")] as [string, string]] : [])];
-    case "chum": return [[t("f_chumHours"), `${g.hours} ${t("hoursShort")}`], [t("f_chumEffect"), t(g.targets ? "chumEffectCoin" : "chumEffectPearl")]];
-    case "landing": return [[t("f_reach"), `${g.reachM} ${t("m")}`], [t("f_landWeight"), landWeight(g, t)], [t("f_landWhere"), t(g.seaOnly ? "landSeaOnly" : "landAnywhere")]];
+    case "rod": return [["weight", t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`]];
+    case "reel": return [["weight", t("f_holds"), `${t("upTo")} ${g.maxKg} ${kg}`], ["speed", t("f_reelSpeed"), `×${g.reelSpeed}`], ["drag", t("f_drag"), `${Math.round(g.drag * 100)}%`], ["fits", t("f_fitsRods"), t(`fits_${g.kind}` as MsgKey)]];
+    case "line": return [["weight", t("f_break"), g.breakKg >= NO_SNAP ? t("noSnap") : `${t("upTo")} ${g.breakKg} ${kg}`], ["eye", t("f_visibility"), `${Math.round(g.visibility * 100)}%`], ["fits", t("f_lineFits"), t("fitsAll")], ...spare(g, t)];
+    case "hook": return [["weight", t("f_hook"), `${g.minKg}–${g.maxKg} ${kg}`], ...spare(g, t)];
+    case "bait": return [["pack", t("f_pack"), `${g.pack} ${t("pcs")}`], ["fits", t("f_fits"), t(`for_${g.tackle}` as MsgKey)], ...(g.lure ? [["lure", t("f_lure"), t("lureNote")] as Fact, ["hook", t("f_ownHook"), t("ownHookNote")] as Fact] : [])];
+    case "chum": return [["clock", t("f_chumHours"), `${g.hours} ${t("hoursShort")}`], ["spark", t("f_chumEffect"), t(g.targets ? "chumEffectCoin" : "chumEffectPearl")]];
+    case "landing": return [["reach", t("f_reach"), `${g.reachM} ${t("m")}`], ["weight", t("f_landWeight"), landWeight(g, t)], ["place", t("f_landWhere"), t(g.seaOnly ? "landSeaOnly" : "landAnywhere")]];
   }
 }
 
@@ -152,12 +155,12 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
       {tab === "market" ? <MarketShop {...props} /> : tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
       {grouped && (
         <div className="shop-tabs sub">
-          {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}>{t(`kind_${k}` as MsgKey)}</button>)}
+          {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => { setKind(k); setSelId(null); }}><FactIcon name={k} />{t(`kind_${k}` as MsgKey)}</button>)}
         </div>
       )}
       {slot === "line" && <>
         <div className="shop-tabs sub">
-          {FAMS.map((f) => <button key={f} className={fam === f ? "on" : ""} onClick={() => { setFam(f); setSelId(null); }}>{t(`fam_${f}` as MsgKey)}</button>)}
+          {FAMS.map((f) => <button key={f} className={fam === f ? "on" : ""} onClick={() => { setFam(f); setSelId(null); }}><FactIcon name={f} />{t(`fam_${f}` as MsgKey)}</button>)}
         </div>
         <p className="tip fam-note">{t(`famNote_${fam}` as MsgKey)}</p>
       </>}
@@ -166,13 +169,13 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" }) {
         <div className={`shop-art ${sel.slot === "rod" ? "" : "square"}`}><GearArt gear={sel} size={sel.slot === "reel" ? 120 : 92} /></div>
         <h3>{sel.name[lang]}{sel.premium && <em className="pearl">{t("pearls")}</em>}{sel.role && <em className={`pearl-role role-${sel.role}`}>{t(`role_${sel.role}` as MsgKey)}</em>}</h3>
         <dl>
-          {facts(sel, t).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          {sel.slot === "bait" && <div className="bites"><dt>{t("f_bites")}</dt><dd>{bitesList(sel, lang, state.trophies).join(", ")}</dd></div>}
-          {sel.slot === "chum" && <div className="bites"><dt>{t("f_chumFish")}</dt><dd>{chumFish(sel, lang, state.trophies)}</dd></div>}
-          {sel.slot === "chum" && <div><dt>{t("f_chumWhere")}</dt><dd>{chumWhere(sel, lang)}</dd></div>}
-          <div><dt>{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
-          {isStackable(sel) && qty(sel) > 0 && <div><dt>{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
-          <div><dt>{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>
+          {facts(sel, t).map(([i, k, v]) => <div key={k}><dt><FactIcon name={i} />{k}</dt><dd>{v}</dd></div>)}
+          {sel.slot === "bait" && <div className="bites"><dt><FactIcon name="fish" />{t("f_bites")}</dt><dd>{bitesList(sel, lang, state.trophies).join(", ")}</dd></div>}
+          {sel.slot === "chum" && <div className="bites"><dt><FactIcon name="fish" />{t("f_chumFish")}</dt><dd>{chumFish(sel, lang, state.trophies)}</dd></div>}
+          {sel.slot === "chum" && <div><dt><FactIcon name="place" />{t("f_chumWhere")}</dt><dd>{chumWhere(sel, lang)}</dd></div>}
+          <div><dt><FactIcon name="level" />{t("f_fromLevel")}</dt><dd>{sel.minLevel}</dd></div>
+          {isStackable(sel) && qty(sel) > 0 && <div><dt><FactIcon name="have" />{t("f_have")}</dt><dd>{qty(sel)} {t("pcs")}</dd></div>}
+          <div><dt><FactIcon name={sel.premium ? "pearl" : "price"} />{t("price")}</dt><dd className={`shop-price ${sel.premium ? "pearl" : ""}`}>{priceText(sel)}</dd></div>
         </dl>
         {cta(sel)}
       </article>

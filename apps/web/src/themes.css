@@ -359,3 +359,15 @@
 .shop-tabs.icons button { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 7px 10px 6px; overflow: visible; }
 .shop-tabs.icons .tabicon { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); opacity: .78; transform: scale(.94); transition: transform .15s, opacity .15s; }
 .shop-tabs.icons button.on .tabicon { opacity: 1; transform: scale(1.08); }
+
+/* Значки у характеристик в карточке товара и у подвкладок */
+.facticon { width: 20px; height: 20px; flex: none; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .18)); }
+.shop-hero dl dt { display: flex; align-items: center; gap: 8px; }
+.shop-hero dl > div { align-items: center; gap: 10px; }
+.shop-hero dl > div.bites { align-items: stretch; }
+.shop-hero dl > div.bites dd { padding-left: 28px; }
+.shop-hero dl dd { text-align: right; }
+.shop-hero dl > div.bites dd { text-align: left; }
+.shop-tabs.sub { display: flex; }
+.shop-tabs.sub button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1 1 auto; padding-inline: 8px; font-size: 13px; white-space: nowrap; }
+.shop-tabs.sub .facticon { width: 17px; height: 17px; }
