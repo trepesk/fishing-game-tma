@@ -101,7 +101,7 @@ export function Scene({ view, palette, locationId, bgHorizon = 0.4, bgFocusX = 0
         if (full) drawBg(full, thumb ? fade : 1);
         if (full && ambient) drawAmbient(ctx, ambient, full, bgRect, W, H, time, thumb ? fade : 1, WATER[locationId]);
       } else if (missing < 2) {
-        ctx.fillStyle = "#0e161e"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
       } else {
       const g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, sky[0]!); g.addColorStop(1, sky[1]!);
