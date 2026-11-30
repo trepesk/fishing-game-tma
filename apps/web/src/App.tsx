@@ -49,7 +49,8 @@ export function App() {
 
   // Экран запуска: вход (до 40%), затем фон текущей локации (до 100%), чтобы рыбалка открылась сразу с картинкой
   const [boot, setBoot] = useState<{ progress: number; step: MsgKey; done: boolean }>({ progress: 3, step: "loadConnect", done: false });
-  const [tip] = useState(() => `tip${1 + Math.floor(Math.random() * 5)}` as MsgKey);
+  const [tipN] = useState(() => Math.floor(Math.random() * 5));
+  const tip = `tip${1 + tipN}` as MsgKey;
   useEffect(() => {
     let alive = true;
     // Пока ждём сервер, полоска медленно ползёт к 35%
@@ -91,7 +92,7 @@ export function App() {
   }, []);
 
   if (!state || !boot.done) {
-    return <Splash title={t("appName")} progress={boot.progress} step={error && !state ? `${t("error")}: ${error}` : t(boot.step)} tipLabel={t("tipLabel")} tip={t(tip)} />;
+    return <Splash title={t("appName")} tagline={t("splashTag")} tipIndex={tipN} progress={boot.progress} step={error && !state ? `${t("error")}: ${error}` : t(boot.step)} tipLabel={t("tipLabel")} tip={t(tip)} />;
   }
 
   const props: ScreenProps = { state, setState, t, run };

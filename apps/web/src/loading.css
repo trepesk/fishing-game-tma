@@ -13,38 +13,50 @@
 .sk-lines { display: grid; gap: 7px; }
 .sk-wrap .shop-step { gap: 8px; }
 
-/* Экран запуска */
-.splash2 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; overflow: hidden;
-  background: radial-gradient(120% 70% at 50% 25%, #f7fbff 0%, #e3eef8 60%, #d4e5f3 100%); color: #0f1c2a; }
-[data-ui="dark"] .splash2 { background: radial-gradient(120% 70% at 50% 25%, #1a2633 0%, #111a24 60%, #0b1118 100%); color: #eef3f8; }
-.splash2 h1 { margin: 6px 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
-.splash2-scene { position: relative; width: 300px; height: 200px; color: inherit; -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
-.splash2-float { position: absolute; left: 50%; top: 58px; margin-left: -24px; animation: bob 2.4s ease-in-out infinite; transform-origin: 50% 70%; }
-@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(7px) rotate(2deg); } }
-.splash2-ring { position: absolute; left: 50%; top: 152px; width: 70px; height: 16px; margin: -8px 0 0 -35px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0; animation: ring 2.4s ease-out infinite; }
-.splash2-ring.r2 { animation-delay: .8s; } .splash2-ring.r3 { animation-delay: 1.6s; }
-@keyframes ring { 0% { opacity: .35; transform: scale(.5); } 100% { opacity: 0; transform: scale(2.4); } }
-.splash2-water { position: absolute; left: 0; bottom: 0; width: 200%; height: 66px; fill: #1d6ff2; opacity: .14; animation: waves 6s linear infinite; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); }
-@keyframes waves { to { transform: translateX(-50%); } }
-[data-ui="dark"] .splash2-water { fill: #6ea8ff; opacity: .1; }
-.splash2-bar { width: 220px; height: 6px; border-radius: 3px; background: rgba(29, 111, 242, .14); overflow: hidden; }
-.splash2-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #3d9bff, #1d6ff2); transition: width .3s; }
-.splash2-step { margin: 0; font-size: 13px; opacity: .6; font-variant-numeric: tabular-nums; }
-.splash2-tip { position: absolute; left: 24px; right: 24px; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; font-size: 13px; line-height: 1.45; opacity: .75; }
-.splash2-tip b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .splash2-float, .splash2-ring, .sk::after { animation: none; } }
+/* Экран запуска: чёрный фон с лаймовым свечением, логотип по центру, прогресс и совет снизу */
+.splash3 { position: relative; height: 100%; overflow: hidden; color: #fff;
+  background: radial-gradient(80% 45% at 50% 34%, rgba(198, 242, 78, .16), transparent 70%), #000; }
+.splash3-mid { position: absolute; top: 24%; left: 0; right: 0; display: grid; justify-items: center; gap: 14px; text-align: center; padding: 0 24px; }
+.splash3-logo { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; position: relative; background: var(--acc, #c6f24e); color: #0b0d05;
+  box-shadow: 0 0 0 10px rgba(198, 242, 78, .08), 0 0 0 22px rgba(198, 242, 78, .04), 0 20px 60px rgba(198, 242, 78, .25); }
+.splash3-logo svg { width: 54px; height: 54px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.splash3-logo::after { content: ""; position: absolute; inset: -34px; border-radius: 50%; border: 1.5px solid rgba(198, 242, 78, .35); animation: c-ping 2.4s ease-out infinite; }
+@keyframes c-ping { 0% { transform: scale(.75); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+.splash3 h1 { margin: 40px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.03em; color: #fff; text-transform: none; }
+.splash3-tag { margin: 0; color: #9a9da4; font-size: 15px; font-weight: 500; }
+.splash3-load { position: absolute; left: 24px; right: 24px; bottom: calc(190px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.splash3-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.splash3-row span { color: #9a9da4; font-size: 14px; font-weight: 500; }
+.splash3-row b { font-size: 22px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.splash3-row.sm span { font-size: 13px; } .splash3-row.sm b { font-size: 14px; }
+.cbar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.cbar i { display: block; height: 100%; border-radius: inherit; background: var(--acc, #c6f24e); box-shadow: 0 0 14px rgba(198, 242, 78, .6); position: relative; overflow: hidden; transition: width .3s; }
+.cbar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: sk-shine 1.4s ease-in-out infinite; }
+.splash3-tip { position: absolute; left: 16px; right: 16px; bottom: calc(40px + env(safe-area-inset-bottom)); border-radius: 22px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; background: #111214; border: 1px solid rgba(255, 255, 255, .08); }
+.splash3-tip .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(198, 242, 78, .14); color: #c6f24e; }
+.splash3-tip .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.splash3-tip small { display: block; color: #c6f24e; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.splash3-tip p { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 500; color: #e6e7ea; }
+.splash3-dots { display: flex; gap: 5px; margin-top: 10px; }
+.splash3-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .18); }
+.splash3-dots i.on { width: 18px; background: #c6f24e; }
+@media (max-height: 640px) { .splash3-mid { top: 12%; } .splash3-load { bottom: calc(160px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .splash3-logo::after, .cbar i::after, .sk::after { animation: none; } }
 
-/* Загрузка локации: размытая миниатюра на весь экран, стеклянная карточка по центру */
+/* Загрузка локации: размытая миниатюра (только в демо), тёмная стеклянная карточка с плитками рыб */
 .locload-bg { position: absolute; inset: -30px; background-size: cover; background-position-x: center; filter: blur(18px) saturate(1.2); transform: scale(1.05); }
 .locload-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 12, 18, .15), rgba(8, 12, 18, .45)); }
-.locload-card { position: absolute; left: 28px; right: 28px; top: 34%; transform: translateY(-50%); z-index: 2; padding: 18px 18px 16px; border-radius: 22px; color: #fff; text-align: center; display: grid; gap: 6px;
-  background: rgba(14, 22, 30, .38); border: 1px solid rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); animation: rise .35s ease-out; }
-.locload-card small { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
-.locload-card h2 { margin: 0; font-size: 22px; font-weight: 700; }
-.locload-card p { margin: 0 0 6px; font-size: 13px; opacity: .85; }
-.locload-card span { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
-.locload-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.locload-bar i { display: block; height: 100%; border-radius: 2px; background: #fff; transition: width .3s; }
+.locload-card { position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); z-index: 6; padding: 18px; border-radius: 26px; color: #fff; display: grid; gap: 12px; text-align: left;
+  background: rgba(16, 17, 20, .86); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(0, 0, 0, .45); animation: rise .35s ease-out; }
+.locload-chip { justify-self: start; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, .08); color: #d8d9dc; }
+.locload-card h2 { margin: -2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: #fff; text-transform: none; }
+.locload-card p { margin: -6px 0 0; font-size: 14px; line-height: 1.35; color: #9a9da4; }
+.locload-ttl { font-size: 13px; font-weight: 700; color: #d8d9dc; margin-bottom: -4px; }
+.locload-fish { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.locload-fish span { aspect-ratio: 1; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); display: grid; place-items: center; position: relative; overflow: hidden; }
+.locload-fish img { width: 78%; margin-top: -12px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .4)); }
+.locload-fish span.q img { filter: brightness(0) invert(.25); }
+.locload-fish em { position: absolute; left: 2px; right: 2px; bottom: 5px; text-align: center; font-size: 10px; font-weight: 600; font-style: normal; color: #9a9da4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Карта: вместо спиннера в каждом кружке размытая миниатюра с бликом, картинка проявляется с лёгким увеличением */
 .fadeimg.shimmer::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); background-size: 250% 100%; animation: spot-shine 1.6s linear infinite; }
