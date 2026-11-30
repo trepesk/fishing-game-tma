@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Остальные экраны: демо</title>
+<!-- Демо экранов, которые ещё в старом стиле: турниры, задания, постройки, профиль, тонус, улов. Статичный макет для скриншотов. -->
+<style>
+:root { --bg: #000; --card: #141518; --card2: #1c1d21; --line: rgba(255,255,255,.07); --mute: #8c8f97; --lime: #c6f24e; --ink: #0b0d05; --soft: rgba(198,242,78,.13); --red: #ff5a4d; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #26272b; font-family: Inter, -apple-system, system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+.board { display: grid; grid-template-columns: repeat(3, 390px); gap: 56px 40px; padding: 40px; width: max-content; }
+.cap { color: #d8d9dc; font: 600 15px Inter; margin: 0 0 14px 6px; }
+.phone { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; outline: 10px solid #0d0d0f; background: var(--bg); }
+.scroll { position: absolute; inset: 0 0 0 0; padding: 54px 16px 120px; display: grid; align-content: start; gap: 14px; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.coin, .pearl { display: inline-block; flex: none; width: 15px; height: 15px; border-radius: 50%; vertical-align: -2px; }
+.coin { background: radial-gradient(circle at 35% 30%, #fff1b8, #f5c542 55%, #b98a12); }
+.pearl { background: radial-gradient(circle at 35% 30%, #fff, #dfe5ff 45%, #8e9de6); }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.grow { flex: 1; min-width: 0; }
+.mute { color: var(--mute); }
+
+/* Шапка раздела: заголовок и кошельки, как в магазине и рюкзаке */
+.head { display: flex; align-items: center; gap: 8px; }
+.head h1 { flex: 1; font: 800 28px Inter; letter-spacing: -.03em; }
+.wal { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 9px; border-radius: 999px; background: var(--card); font: 700 14px Inter; }
+.card { background: var(--card); border-radius: 22px; padding: 16px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats > div { background: var(--card); border-radius: 18px; padding: 12px; display: grid; gap: 4px; }
+.stats small { color: var(--mute); font: 500 12px Inter; }
+.stats b { font: 800 20px Inter; display: flex; align-items: center; gap: 6px; }
+.up { color: var(--lime); }
+.segs { display: flex; gap: 6px; }
+.segs span { white-space: nowrap; height: 34px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font: 700 14px Inter; color: var(--mute); }
+.segs span.on { background: #fff; color: #000; }
+.segs em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font: 800 11px Inter; background: var(--soft); color: var(--lime); }
+.segs span.on em { background: var(--lime); color: var(--ink); }
+.btn { height: 48px; border-radius: 999px; border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 800 16px Inter; background: var(--lime); color: var(--ink); padding: 0 20px; }
+.btn.sm { height: 36px; font-size: 14px; padding: 0 14px; }
+.btn.dark { background: #26272c; color: #fff; }
+.btn.off { background: #1c1d21; color: #6f727a; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font: 700 12px Inter; background: var(--soft); color: var(--lime); }
+.chip.grey { background: rgba(255,255,255,.08); color: #d8d9dc; }
+.chip.red { background: rgba(255,90,77,.16); color: #ff7b70; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--lime); }
+.ttl { display: flex; align-items: baseline; justify-content: space-between; font: 800 19px Inter; letter-spacing: -.02em; }
+.ttl small { font: 600 13px Inter; color: var(--mute); }
+.row { display: flex; align-items: center; gap: 12px; }
+.ic { flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--card2); display: grid; place-items: center; overflow: hidden; color: #d8d9dc; }
+.ic img { width: 100%; height: 100%; object-fit: cover; }
+.ic.fish img { object-fit: contain; width: 86%; }
+.ic.on { background: var(--soft); color: var(--lime); }
+.it b { display: block; font: 700 15px Inter; }
+.it small { display: block; color: var(--mute); font: 500 12.5px Inter; margin-top: 2px; }
+.r { text-align: right; }
+.r b { font: 800 15px Inter; display: inline-flex; align-items: center; gap: 5px; }
+.r small { display: block; color: var(--mute); font: 500 12px Inter; margin-top: 2px; }
+.list { display: grid; gap: 8px; }
+.list .card { padding: 12px; }
+
+/* Нижняя панель как в игре */
+.nav { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; padding: 14px 8px 26px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; background: linear-gradient(to bottom, rgba(0,0,0,0), #000 26%); }
+.nav span { display: grid; justify-items: center; gap: 4px; font: 500 11px Inter; color: #6f727a; }
+.nav span.on { color: #fff; }
+.nav .main { position: relative; top: -6px; }
+.nav .main i { width: 62px; height: 62px; border-radius: 50%; background: var(--lime); color: var(--ink); display: grid; place-items: center; box-shadow: 0 0 0 6px #000; }
+
+/* Турниры */
+.hero { position: relative; border-radius: 24px; overflow: hidden; background: var(--card); }
+.hero .ph { height: 150px; background: url(../../public/locations/reed_pond.jpg) center 60%/cover; position: relative; }
+.hero .ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, var(--card)); }
+.hero .tags { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; z-index: 1; }
+.hero .tags .chip { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: rgba(0,0,0,.55); }
+.hero .tags .chip.live { color: var(--lime); }
+.hero .body { padding: 0 16px 16px; margin-top: -34px; position: relative; z-index: 1; display: grid; gap: 12px; }
+.hero h2 { font: 800 24px Inter; letter-spacing: -.02em; }
+.kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kv div { background: var(--card2); border-radius: 14px; padding: 10px; }
+.kv small { display: block; color: var(--mute); font: 500 11.5px Inter; margin-bottom: 3px; }
+.kv b { white-space: nowrap; font: 800 15px Inter; display: flex; align-items: center; gap: 5px; }
+.prizes { display: flex; gap: 6px; }
+.prizes span { flex: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 12px; background: var(--card2); font: 700 13px Inter; }
+.prizes i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 800 10px Inter; font-style: normal; color: #000; }
+
+/* Задания */
+.q .row { align-items: flex-start; }
+.q .it { display: grid; gap: 6px; }
+.q .meta { display: flex; justify-content: space-between; align-items: center; font: 600 12px Inter; color: var(--mute); }
+.q.done { box-shadow: inset 0 0 0 1.5px var(--lime); }
+.claim { display: flex; align-items: center; gap: 12px; background: linear-gradient(100deg, rgba(198,242,78,.18), rgba(198,242,78,.04)); }
+
+/* Постройки */
+.bank { display: grid; gap: 12px; }
+.bank .big { font: 800 34px Inter; display: flex; align-items: center; gap: 8px; letter-spacing: -.03em; }
+.bld .row { align-items: flex-start; }
+.bld .ic { width: 56px; height: 56px; font-size: 28px; }
+.lines { display: grid; gap: 6px; margin: 10px 0 12px; }
+.lines div { display: flex; justify-content: space-between; font: 500 13px Inter; color: var(--mute); }
+.lines b { color: #fff; font-weight: 700; }
+
+/* Профиль */
+.me { display: grid; justify-items: center; gap: 8px; padding-top: 6px; text-align: center; }
+.ava { position: relative; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); }
+.ava svg.ring { position: absolute; inset: -5px; width: 102px; height: 102px; transform: rotate(-90deg); }
+.ava em { white-space: nowrap; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font: 800 12px Inter; font-style: normal; padding: 3px 9px; border-radius: 999px; background: var(--lime); color: var(--ink); }
+.me h2 { font: 800 24px Inter; margin-top: 8px; }
+.gear .row { padding: 10px 0; border-top: 1px solid var(--line); }
+.gear .row:first-of-type { border-top: 0; padding-top: 0; }
+.gear .ic { width: 44px; height: 44px; border-radius: 14px; }
+.gear .ic img { object-fit: contain; width: 80%; height: 80%; }
+
+/* Шторка тонуса и окно улова поверх рыбалки */
+.lake { background: url(../../public/locations/reed_pond.jpg) center/cover; }
+.dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; background: #0c0d0f; border-top: 1px solid var(--line); padding: 10px 16px 30px; display: grid; gap: 14px; }
+.sheet .grab { justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); }
+.sheet .hd { display: flex; align-items: center; justify-content: space-between; }
+.sheet h3 { font: 800 22px Inter; }
+.x { width: 34px; height: 34px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; color: #d8d9dc; }
+.x svg { width: 16px; height: 16px; }
+.snacks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.snacks > div { background: var(--card); border-radius: 18px; padding: 12px 10px; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.snacks .e { font-size: 34px; line-height: 1; height: 44px; display: grid; place-items: center; }
+.snacks b { font: 700 13px Inter; }
+.snacks small { font: 700 12px Inter; color: var(--lime); }
+.snacks .btn { width: 100%; height: 34px; font-size: 13px; }
+
+.catch { position: absolute; left: 16px; right: 16px; top: 120px; border-radius: 28px; background: #0c0d0f; border: 1px solid var(--line); overflow: hidden; }
+.catch .top { position: relative; height: 230px; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 55%, rgba(198,242,78,.22), transparent 70%), #111214; }
+.catch .top img { width: 78%; filter: drop-shadow(0 14px 22px rgba(0,0,0,.6)); }
+.catch .top .chip { position: absolute; top: 14px; }
+.catch .top .l { left: 14px; } .catch .top .rr { right: 14px; }
+.catch .body { padding: 16px; display: grid; gap: 14px; }
+.catch h2 { font: 800 26px Inter; letter-spacing: -.02em; }
+.catch .w { display: flex; align-items: baseline; gap: 8px; }
+.catch .w b { font: 800 40px Inter; letter-spacing: -.03em; }
+.catch .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.catch .acts .btn { width: 100%; }
+.catch .acts .btn small { display: block; font: 600 11px Inter; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="board">
+
+<!-- 1. Турниры -->
+<div>
+<p class="cap">Турниры</p>
+<div class="phone">
+  <div class="scroll">
+    <div class="head"><h1>Турниры</h1><span class="wal"><i class="coin"></i>50M</span><span class="wal"><i class="pearl"></i>500</span></div>
+    <div class="segs"><span class="on">Идут <em>1</em></span><span>Скоро <em>2</em></span><span>Мои</span><span>Итоги</span></div>
+    <div class="hero">
+      <div class="ph"></div>
+      <div class="tags"><span class="chip live"><i class="dot"></i>Идёт · 1:07:41</span><span class="chip grey">Бесплатно</span></div>
+      <div class="body">
+        <div><h2>Ночной карп</h2><p class="mute" style="font:500 13px Inter;margin-top:4px">Камышовый пруд · Озёрный край · все уровни</p></div>
+        <div class="kv">
+          <div><small>Фонд</small><b><i class="coin"></i>240 000</b></div>
+          <div><small>Участников</small><b>12</b></div>
+          <div><small>Зачёт</small><b>Вес</b></div>
+        </div>
+        <div class="prizes">
+          <span><i style="background:#f5c542">1</i>150 000</span>
+          <span><i style="background:#c9ccd3">2</i>60 000</span>
+          <span><i style="background:#d08a4e">3</i>30 000</span>
+        </div>
+        <span class="btn">Участвовать</span>
+      </div>
+    </div>
+    <div class="ttl">Скоро <small>Все</small></div>
+    <div class="list">
+      <div class="card row"><span class="ic"><img src="../../public/locations/forest_lake.jpg"></span><span class="grow it"><b>Лещ на рассвете</b><small>Регистрация · 48 участн.</small></span><span class="r"><b class="up"><i class="coin"></i>80 000</b><small>через 1:53</small></span></div>
+      <div class="card row"><span class="ic"><img src="../../public/locations/mill_pool.jpg"></span><span class="grow it"><b>Жемчужный кубок</b><small>Вход <i class="pearl" style="width:11px;height:11px"></i> 10 · с 12 ур.</small></span><span class="r"><b><i class="pearl"></i>500</b><small>через 5:20</small></span></div>
+    </div>
+  </div>
+  <div class="nav"><span>Главная</span><span>Рюкзак</span><span class="main"><i><svg class="i" viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2"/></svg></i></span><span>Магазин</span><span class="on">Турниры</span></div>
+</div>
+</div>
+
+<!-- 2. Задания -->
+<div>
+<p class="cap">Задания</p>
+<div class="phone">
+  <div class="scroll">
+    <div class="head"><h1>Задания</h1><span class="wal"><i class="coin"></i>50M</span><span class="wal"><i class="pearl"></i>500</span></div>
+    <div class="stats">
+      <div><small>Выполнено</small><b>3 <span class="mute" style="font-size:15px">/ 24</span></b></div>
+      <div><small>Готово</small><b class="up">1</b></div>
+      <div><small>Награды</small><b><i class="coin"></i>1 240</b></div>
+    </div>
+    <div class="segs"><span class="on">Озёрный край <em>1</em></span><span>Большая река</span></div>
+    <div class="list">
+      <div class="card q done"><div class="row"><span class="ic fish"><img src="../../public/gear/boat_inflatable.png"></span><span class="grow it"><b>Своя лодка <span class="chip grey" style="height:20px;font-size:11px;vertical-align:1px">Лёгкое</span></b><small>Купить надувную лодку «Лягушка»</small><div class="meta"><span class="up">Готово</span><span><i class="coin"></i> 48</span></div></span></div>
+        <span class="btn sm" style="width:100%;margin-top:12px">Забрать награду</span></div>
+      <div class="card q"><div class="row"><span class="ic fish"><img src="../../public/fish/crucian.png"></span><span class="grow it"><b>Карасиная пора</b><small>Поймать карася · Камышовый пруд</small><div class="bar"><i style="width:40%"></i></div><div class="meta"><span>6 / 15</span><span style="color:#fff"><i class="coin"></i> 40</span></div></span></div></div>
+      <div class="card q"><div class="row"><span class="ic on"><svg class="i" viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2"/></svg></span><span class="grow it"><b>Озёрный новичок</b><small>Поймать 40 рыб в Озёрном крае</small><div class="bar"><i style="width:12%"></i></div><div class="meta"><span>5 / 40</span><span style="color:#fff"><i class="coin"></i> 14 · Прикормка ×2</span></div></span></div></div>
+      <div class="card q"><div class="row"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 11h14l-1 8H6z"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="grow it"><b>Перекус на берегу</b><small>Поесть или выпить, чтобы восстановить тонус</small><div class="bar"><i style="width:0"></i></div><div class="meta"><span>0 / 3</span><span style="color:#fff"><i class="coin"></i> 33</span></div></span></div></div>
+    </div>
+  </div>
+  <div class="nav"><span>Главная</span><span>Рюкзак</span><span class="main"><i><svg class="i" viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2"/></svg></i></span><span>Магазин</span><span>Турниры</span></div>
+</div>
+</div>
+
+<!-- 3. Постройки -->
+<div>
+<p class="cap">Постройки</p>
+<div class="phone">
+  <div class="scroll">
+    <div class="head"><h1>Постройки</h1><span class="wal"><i class="coin"></i>50M</span><span class="wal"><i class="pearl"></i>500</span></div>
+    <div class="card bank">
+      <div class="row"><span class="grow"><small class="mute" style="font:500 13px Inter">Накопилось</small><div class="big"><i class="pearl" style="width:24px;height:24px"></i>12,4</div></span><span class="btn">Забрать</span></div>
+      <div><div class="row" style="justify-content:space-between;font:500 13px Inter;margin-bottom:6px"><span class="mute">Клёв фонда</span><b>100%</b></div><div class="bar"><i style="width:100%"></i></div></div>
+      <p class="mute" style="font:500 12.5px/1.4 Inter">Постройки приносят жемчуг каждый день, пока вы рыбачите. Отработайте смену забросами.</p>
+    </div>
+    <div class="ttl">Можно построить <small>3</small></div>
+    <div class="list">
+      <div class="card bld"><div class="row"><span class="ic">🪱</span><span class="grow it"><b>Прилавок с наживкой</b><small>Озёрный край · можно 2</small></span><span class="r"><b class="up"><i class="pearl"></i>+3,3</b><small>в день</small></span></div>
+        <div class="lines"><div><span>Смена в день</span><b>20 забросов</b></div><div><span>Окупаемость</span><b>~61 дн.</b></div></div>
+        <span class="btn sm" style="width:100%"><i class="pearl"></i>200 · Построить</span></div>
+      <div class="card bld"><div class="row"><span class="ic">🛶</span><span class="grow it"><b>Прокат лодок</b><small>Озёрный край</small></span><span class="r"><b class="up"><i class="pearl"></i>+1</b><small>в день</small></span></div>
+        <div class="lines"><div><span>Смена в день</span><b>25 забросов</b></div><div><span>Окупаемость</span><b>~52 дн.</b></div></div>
+        <span class="btn sm" style="width:100%"><i class="coin"></i>19 000 · Построить</span></div>
+    </div>
+  </div>
+  <div class="nav"><span>Главная</span><span>Рюкзак</span><span class="main"><i><svg class="i" viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2"/></svg></i></span><span>Магазин</span><span>Турниры</span></div>
+</div>
+</div>
+
+<!-- 4. Профиль -->
+<div>
+<p class="cap">Профиль</p>
+<div class="phone">
+  <div class="scroll">
+    <div class="me">
+      <div class="ava"><svg class="ring" viewBox="0 0 50 50"><circle cx="25" cy="25" r="23" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2.4"/><circle cx="25" cy="25" r="23" fill="none" stroke="#c6f24e" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="13"/></svg><svg class="i" viewBox="0 0 24 24" style="width:36px;height:36px"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><em>18 ур.</em></div>
+      <h2>Рыбак Дмитрий</h2>
+      <p class="mute" style="font:500 13px Inter"><b style="color:#fff">16 179</b> / 17 327 опыта до 19 уровня</p>
+    </div>
+    <div class="stats">
+      <div><small>Поймано</small><b>1 284</b></div>
+      <div><small>Видов</small><b>23 <span class="mute" style="font-size:14px">/ 180</span></b></div>
+      <div><small>Рекорд</small><b>8,4 кг</b></div>
+    </div>
+    <div class="segs"><span class="on">Снасти</span><span>Трофеи <em>23</em></span><span>Настройки</span></div>
+    <div class="card gear">
+      <div class="row"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 20 20 4"/><circle cx="7" cy="17" r="1.6"/></svg></span><span class="grow it"><b>Ореховый прут</b><small>Удилище · до 1,5 кг</small></span><span class="chip">В руках</span></div>
+      <div class="row"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg></span><span class="grow it"><b>Простая катушка</b><small>Катушка</small></span></div>
+      <div class="row"><span class="ic"><img src="../../public/gear/hook_12.png"></span><span class="grow it"><b>Крючок №12</b><small>Крючок</small></span></div>
+      <div class="row"><span class="ic"><img src="../../public/gear/bait_worm.png"></span><span class="grow it"><b>Червь</b><small>Наживка</small></span><span class="r"><b>30 шт.</b></span></div>
+    </div>
+  </div>
+  <div class="nav"><span>Главная</span><span>Рюкзак</span><span class="main"><i><svg class="i" viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2"/></svg></i></span><span>Магазин</span><span>Турниры</span></div>
+</div>
+</div>
+
+<!-- 5. Шторка тонуса -->
+<div>
+<p class="cap">Диалог: тонус и перекус</p>
+<div class="phone lake">
+  <div class="dim"></div>
+  <div class="sheet">
+    <span class="grab"></span>
+    <div class="hd"><h3>Тонус</h3><span class="x"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span></div>
+    <div class="card" style="display:grid;gap:10px">
+      <div class="row" style="justify-content:space-between"><span class="chip"><i class="dot"></i>Полон сил</span><b class="num" style="font:800 26px Inter">134 <span class="mute" style="font-size:16px">/ 134</span></b></div>
+      <div class="bar" style="height:8px"><i style="width:100%"></i></div>
+      <p class="mute" style="font:500 12.5px/1.45 Inter">Тонус тратится, пока тянете рыбу. С высоким тонусом рыба идёт легче, с нулевым ловить можно, но медленнее. Растёт сам на 10% в час.</p>
+    </div>
+    <div class="ttl" style="font-size:16px">Перекусить <small>в рюкзаке пусто</small></div>
+    <div class="snacks">
+      <div><span class="e">🥪</span><b>Бутерброд</b><small>+30 тонуса</small><span class="btn"><i class="coin"></i>120</span></div>
+      <div><span class="e">☕</span><b>Кофе</b><small>+50 тонуса</small><span class="btn"><i class="coin"></i>260</span></div>
+      <div><span class="e">⚡</span><b>Энергетик</b><small>+100 тонуса</small><span class="btn"><i class="pearl"></i>5</span></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 6. Улов -->
+<div>
+<p class="cap">Диалог: улов</p>
+<div class="phone lake">
+  <div class="dim"></div>
+  <div class="catch">
+    <div class="top">
+      <span class="chip l"><i class="dot"></i>Новый рекорд</span>
+      <span class="chip grey rr">Редкая</span>
+      <img src="../../public/fish/carp.png">
+    </div>
+    <div class="body">
+      <div><h2>Карп</h2><p class="mute" style="font:500 13px Inter;margin-top:2px">Камышовый пруд · вываживание 0:42</p></div>
+      <div class="w"><b class="num">4,82</b><span class="mute" style="font:700 18px Inter">кг</span><span class="grow"></span><span class="chip">+18% сегодня</span></div>
+      <div class="kv" style="grid-template-columns:1fr 1fr 1fr">
+        <div><small>Цена</small><b><i class="coin"></i>312</b></div>
+        <div><small>Опыт</small><b class="up">+46</b></div>
+        <div><small>Карма</small><b>+3</b></div>
+      </div>
+      <div class="acts">
+        <span class="btn dark" style="flex-direction:column;gap:0;height:54px">Отпустить<small>+3 кармы</small></span>
+        <span class="btn" style="flex-direction:column;gap:0;height:54px">В садок<small>продать позже</small></span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

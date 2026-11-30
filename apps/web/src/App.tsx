@@ -112,7 +112,7 @@ export function App() {
               <Icon name="profile" /><i>{p.level}</i>
             </button>
             <div className="hud-bal"><small>{t("homeBalance")}</small><b><span className="cur coin" />{p.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</b></div>
-            <button className="hud-pill" disabled={busy} onClick={() => { setShopTab("pearls"); setTab("shop"); }} aria-label={t("slot_pearls")}><span className="cur pearl" />{p.pearls}</button>
+            <button className="hud-pill" disabled={busy} onClick={() => { setShopTab("pearls"); setTab("shop"); }} aria-label={t("slot_pearls")}><small>{t("slot_pearls")}</small><b><span className="cur pearl" />{p.pearls.toLocaleString(p.lang === "ru" ? "ru-RU" : "en-US")}</b></button>
             <button className="hud-sq" disabled={busy} onClick={() => setTab("build")} aria-label={t("tabBuild")}>
               <Icon name="build" />{state.buildings.list.reduce((s, b) => s + b.pending, 0) >= 1 && <b className="dot" />}
             </button>
