@@ -572,3 +572,25 @@ section > .row:first-of-type { border-top: 0; }
 .row.toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s; }
 .row.toggle input:checked { background: var(--cta-bg, #2f80ff); }
 .row.toggle input:checked::after { transform: translateX(18px); }
+
+/* Покупка жемчуга за Stars */
+.pp-list { display: grid; gap: 8px; }
+.pp-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(255, 255, 255, .12); color: inherit; text-align: left; }
+[data-ui] .pp-card { background: var(--card); border: var(--card-bw) solid var(--card-line); box-shadow: var(--card-shadow); color: var(--ink); }
+.pp-card:disabled { opacity: .6; }
+.pp-card .grow { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.pp-amount { font-size: 18px; font-weight: 700; }
+.pp-bonus { font-size: 12px; color: var(--ok); font-weight: 600; }
+.pp-price { padding: 8px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; white-space: nowrap; }
+.pp-card:disabled { opacity: 1; }
+.pp-card:disabled .pp-price { opacity: .55; }
+.pp-art { position: relative; width: 44px; height: 44px; flex: none; }
+.pp-art i { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c9d3ff 55%, #7f8fe0); box-shadow: 0 2px 4px rgba(40, 50, 120, .3); display: none; }
+.pp-art i:nth-child(1) { left: 13px; top: 13px; display: block; }
+.pp-art.n2 i:nth-child(1) { left: 5px; top: 14px; } .pp-art.n2 i:nth-child(2) { left: 21px; top: 12px; display: block; }
+.pp-art.n3 i:nth-child(1), .pp-art.n4 i:nth-child(1) { left: 3px; top: 20px; }
+.pp-art.n3 i:nth-child(2), .pp-art.n4 i:nth-child(2) { left: 23px; top: 20px; display: block; }
+.pp-art.n3 i:nth-child(3), .pp-art.n4 i:nth-child(3) { left: 13px; top: 6px; display: block; }
+.pp-art.n4 i:nth-child(4) { left: 13px; top: 24px; display: block; width: 20px; height: 20px; }
+.pp-note { margin-top: 10px; text-align: center; font-size: 14px; font-weight: 600; }
+button.pill { border: 0; color: inherit; font-family: inherit; cursor: pointer; }

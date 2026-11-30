@@ -12,6 +12,8 @@ interface TgWebApp {
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   setBottomBarColor?(color: string): void;
+  /** Открывает счёт поверх игры. status: paid, cancelled, failed или pending */
+  openInvoice?(url: string, cb?: (status: string) => void): void;
   HapticFeedback?: {
     impactOccurred(style: "light" | "medium" | "heavy"): void;
     notificationOccurred(type: "success" | "warning" | "error"): void;
