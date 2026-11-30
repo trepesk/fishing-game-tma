@@ -9,7 +9,7 @@ import { Scene, type SceneView } from "../components/Scene";
 import { WorldMap } from "../components/WorldMap";
 import { QuestChip, type MapGoal } from "./QuestsScreen";
 import { Gauge } from "../components/Gauge";
-import { BiteVignette, StrikeZone } from "../components/StrikeZone";
+import { BiteVignette, HoldPill, StrikeZone } from "../components/StrikeZone";
 import { RetrieveMeter } from "../components/RetrieveMeter";
 import { CastPower } from "../components/CastPower";
 import { renderRod } from "../rodArt";
@@ -53,7 +53,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
   const { karma, max: karmaMax } = useKarma(state);
   const [karmaOpen, setKarmaOpen] = useState(false);
   /** Игрок уже зажимал экран в этом забросе: подсказку про экран больше не показываем */
-  const [touched, setTouched] = useState(false);
+  const [, setTouched] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [score, setScore] = useState<number | null>(null);
   const tourLeft = tour ? Date.parse(tour.endsAt) - now : 0;
@@ -413,7 +413,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
         <RetrieveMeter low={Boolean(tour)} speed={retrHud.speed} lo={retr.current.r.p.lo} hi={retr.current.r.p.hi} meters={`${Math.round(retrHud.dist)} ${t("m")}`}
           labels={{ slow: t("lureSinks"), good: t("lurePlays"), fast: t("lureTooFast") }} />
       )}
-      {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} landAt={fight.current?.f.p.landAt} landLabel={t("landHint")} />}
+      {fighting && <Gauge low={Boolean(tour)} tension={hud.tension} distance={hud.distance} unit={t("m")} label={t("tension")} landAt={fight.current?.f.p.landAt} landLabel={t("landHint")}
+        start={fight.current?.f.p.startDistance} hotLabel={t("tensionHot")} slackLabel={t("tensionSlack")} />}
 
       {phase === "result" && result?.key === "landed" && result.fishId && !result.note && (
         <CatchDialog lang={lang} t={t} busy={acting}
@@ -436,19 +437,18 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
       <div className="overlay">
         {/* Пока удочка в воде, над кнопкой текста нет: что делать, говорит сама кнопка */}
         {!idle ? (
-          fighting && !touched ? <p className="hint">{t("pressToReel")}</p>
-          : fighting && fight.current?.f.p.vigor !== undefined && fight.current.f.p.vigor < 0.2
+          fighting && fight.current?.f.p.vigor !== undefined && fight.current.f.p.vigor < 0.2
             ? <p className="hint tn-hint low">{t("tonusFightLow")}</p>
           : null
         ) : result ? (
           result.key === "landed" ? (result.note ? <p className="hint">{t(result.note)}{result.coins ? ` · +${result.coins}` : ""}{result.karma ? ` · +${fmtKarma(result.karma)} ${t("karmaUnit")}` : ""}</p> : null) :
-          <div className="result">
+          <div className={`result ${LOSS.has(result.key) ? "bad" : ""}`}>
             <b>{t(result.key)}</b>
             {result.lost?.some((id) => !state.broken.includes(id)) ? <span>{t("lostGear")}: {result.lost.filter((id) => !state.broken.includes(id)).map((id) => GEAR_BY_ID[id]?.name[lang]).filter(Boolean).join(", ")}</span> : null}
             {result.lost?.some((id) => state.broken.includes(id)) ? <span>{t("brokenGear")}</span> : null}
           </div>
         ) : (
-          (problemText || kit) ? <p className="hint">{problemText ?? t("tGear_kit")}</p> : null
+          (problemText || kit) ? <p className={`hint ${problemText ? "problem" : ""}`}>{problemText ?? t("tGear_kit")}</p> : null
         )}
 
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
@@ -458,25 +458,33 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
           ? <button className="big" disabled>{t("loadingShort")}</button>
           : noTonus && baitLeft > 0 && !problem
             // Нет сил: вместо заброса кнопка ведёт к перекусу
-            ? <button className="big" onClick={() => setSnacks(true)}>{t("noTonusBtn")}</button>
+            ? <button className="big amber" onClick={() => setSnacks(true)}>{t("noTonusBtn")}</button>
           : lureMode
             // Приманка: зажали — метка силы бежит по шкале сверху, отпустили — заброс на эту дальность
             ? <button className={`big ${chargePower != null ? "charging" : ""}`} disabled={baitLeft <= 0 || Boolean(problem)}
                 onPointerDown={startCharge} onPointerUp={releaseCharge} onPointerCancel={releaseCharge}
                 onClick={(e) => { if (e.detail === 0) void cast(1); }} onContextMenu={(e) => e.preventDefault()}>
                 {baitLeft <= 0 ? t("noBait") : chargePower != null ? t("castRelease") : result ? t("castAgain") : t("castHold")}
+                {/* Сила заброса заливает кнопку лаймом слева направо */}
+                {chargePower != null && <span className="charge-fill" style={{ clipPath: `inset(0 ${100 - Math.round(chargePower * 100)}% 0 0)` }}>{t("castRelease")}</span>}
               </button>
             : <button className="big" onClick={() => void cast()} disabled={baitLeft <= 0 || Boolean(problem)}>{baitLeft <= 0 ? t("noBait") : result ? t("castAgain") : t("cast")}</button>)}
         {phase === "casting" && <button className="big" disabled>…</button>}
         {/* Удочка в воде: вместо кнопки зона-подсказка. Подсекают тапом в любом месте экрана, достать можно маленькой кнопкой. */}
         {(phase === "waiting" || phase === "bite" || phase === "hooking") && (
           <StrikeZone state={phase === "waiting" ? "wait" : phase} text={t(phase === "waiting" ? (lureMode || kind === "spin" ? "pressToRetrieve" : "waitBite") : "tapToStrike")}
+            sub={phase === "waiting" ? t(lureMode || kind === "spin" ? "retrieveSub" : "waitBiteSub") : undefined}
             pullOut={t("pullOutShort")} onPullOut={() => void strike()} />
         )}
+        {/* Вываживание: таблетка подсказывает зажать экран и горит лаймом, пока он зажат */}
+        {fighting && <HoldPill on={Boolean(fight.current?.pressed) && phase === "fighting"} text={t(fight.current?.pressed && phase === "fighting" ? "reeling" : "pressToReel")} />}
       </div>
     </div>
   );
 }
+
+/** Итоги заброса, где что-то потеряли: красная плашка */
+const LOSS = new Set<string>(["lineBroke", "reelBroke", "rodBroke", "escaped", "missed", "tooEarly", "error"]);
 
 /** Короткие еле заметные круги в точке касания: отклик на нажатие, пока тянем рыбу. DOM напрямую, без перерисовки React. */
 function tapRipple(e: React.PointerEvent) {

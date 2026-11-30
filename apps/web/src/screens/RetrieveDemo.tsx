@@ -35,7 +35,7 @@ function Phone({ kind, loc, speed, lo, hi, left, caption, note }: { kind: "spin"
         <Scene view={view} palette={0} locationId={l.art ?? l.id} bgHorizon={l.bgHorizon} bgFocusX={l.bgFocusX} bottomInset={130} rodSource={source} />
         <RetrieveMeter speed={speed} lo={lo} hi={hi} meters={`${Math.round(left * (kind === "sea" ? 100 : 90))} м`} labels={LABELS} />
         <div className="overlay" style={{ paddingBottom: 8 }}>
-          <StrikeZone state="wait" text="Зажмите экран: проводка" pullOut="Достать" />
+          <StrikeZone state="wait" text="Зажмите экран: проводка" sub="Держите метку в салатовой зоне" pullOut="Достать" />
         </div>
       </div>
       <figcaption>{caption}<small>{note}</small></figcaption>

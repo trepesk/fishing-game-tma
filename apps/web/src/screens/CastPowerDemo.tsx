@@ -40,8 +40,8 @@ function Phone({ step, power, caption, note }: { step: "charge" | "retrieve"; po
           : <RetrieveMeter speed={0.45} lo={0.28} hi={0.72} meters={`${m} м`} labels={{ slow: "Приманка тонет", good: "Приманка играет", fast: "Слишком быстро" }} />}
         <div className="overlay" style={{ paddingBottom: 8 }}>
           {step === "charge"
-            ? <button className="big charging">Отпустите, чтобы забросить</button>
-            : <StrikeZone state="wait" text="Зажмите экран: проводка" pullOut="Достать" />}
+            ? <button className="big charging">Отпустите, чтобы забросить<span className="charge-fill" style={{ clipPath: `inset(0 ${100 - Math.round(power * 100)}% 0 0)` }}>Отпустите, чтобы забросить</span></button>
+            : <StrikeZone state="wait" text="Зажмите экран: проводка" sub="Держите метку в салатовой зоне" pullOut="Достать" />}
         </div>
       </div>
       <figcaption>{caption}<small>{note}</small></figcaption>
