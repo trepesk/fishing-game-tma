@@ -255,12 +255,12 @@
 /* ---------- Магазин: крупные плитки категорий, 4 на экране ---------- */
 .cat-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 4); gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; scroll-padding: 0 12px; }
 .cat-tiles::-webkit-scrollbar { display: none; }
-.cat-tiles button { scroll-snap-align: start; display: grid; justify-items: center; align-content: center; gap: 6px; height: 96px; padding: 8px 4px; border-radius: 18px;
+.cat-tiles button { scroll-snap-align: start; display: grid; justify-items: center; align-content: center; gap: 4px; aspect-ratio: 1 / 1; height: auto; padding: 6px 4px; border-radius: 18px;
   background: var(--card); color: var(--m-mute, var(--mute)); box-shadow: var(--card-shadow); font-size: 13px; font-weight: 700; transition: background .15s, color .15s; }
 .cat-tiles button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-tiles button.on { background: #fff; color: #000; }
 [data-ui="light"] .cat-tiles button.on { background: #0f1c2a; color: #fff; }
-.tile-art { width: 52px; height: 48px; display: grid; place-items: center; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); transition: transform .15s; }
+.tile-art { width: 48px; height: 44px; display: grid; place-items: center; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); transition: transform .15s; }
 .cat-tiles button.on .tile-art { transform: scale(1.06); }
 .tile-art.gear .gearart { background: none !important; border: 0 !important; }
 .tile-art.rod { overflow: visible; }
