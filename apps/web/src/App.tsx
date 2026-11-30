@@ -32,6 +32,8 @@ export interface ScreenProps {
   t: (k: MsgKey) => string;
   /** Выполняет запрос, обновляет состояние, показывает ошибку */
   run: <T>(fn: () => Promise<{ result: T; state: GameState }>) => Promise<T | undefined>;
+  /** Открыть магазин жемчуга (кнопка жемчуга в шапке раздела) */
+  toPearls?: () => void;
 }
 
 export function App() {
@@ -95,7 +97,7 @@ export function App() {
     return <Splash title={t("appName")} tagline={t("splashTag")} tipIndex={tipN} progress={boot.progress} step={error && !state ? `${t("error")}: ${error}` : t(boot.step)} tipLabel={t("tipLabel")} tip={t(tip)} />;
   }
 
-  const props: ScreenProps = { state, setState, t, run };
+  const props: ScreenProps = { state, setState, t, run, toPearls: () => { setShopTab("pearls"); setTab("shop"); } };
   const p = state.player;
   const errText: Record<string, MsgKey> = { no_bait: "noBait", bait_mismatch: "baitMismatch", reel_mismatch: "reelMismatch", water_mismatch: "needSeaRod", boat_required: "needBoat", pass_expired: "passExpired", pass_required: "passExpired", chum_useless: "err_chum_useless", tonus_full: "tonusIsFull", no_tonus: "noTonus", quest_not_done: "err_quest_not_done", already_claimed: "err_already_claimed" };
 
@@ -119,22 +121,6 @@ export function App() {
           </header>
         );
       })()}
-      {tab !== "home" && tab !== "bag" && tab !== "shop" && tab !== "fish" && <header className="top">
-        <button className={`me${tab === "profile" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "profile" ? "home" : "profile")} aria-label={t("tabProfile")}>
-          <Icon name="profile" />
-        </button>
-        <button className={`me build-btn${tab === "build" ? " on" : ""}`} disabled={busy} onClick={() => setTab(tab === "build" ? "home" : "build")} aria-label={t("tabBuild")}>
-          <Icon name="build" />
-          {state.buildings.list.reduce((s, b) => s + b.pending, 0) >= 1 && <b className="dot" />}
-        </button>
-        <span className="pill lvl" title={`${t("level")} ${p.level}`} aria-label={`${t("level")} ${p.level}`}>{p.level}</span>
-        <span className="xpbar" aria-label={t("xp")}>
-          <i style={{ width: `${Math.min(100, ((p.xp - p.xpLevelStart) / Math.max(1, p.xpNextLevel - p.xpLevelStart)) * 100)}%` }} />
-        </span>
-        <span className="pill coin">{p.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>
-        <button className="pill pearl" disabled={busy} onClick={() => { setShopTab("pearls"); setTab("shop"); }} aria-label={t("slot_pearls")}>{p.pearls}</button>
-      </header>}
-
       <main className="screen">
         {tab === "fish" && <FishingScreen {...props} setBusy={setBusy} tour={tour} setTour={setTour} toShop={() => { setShopTab("food"); setTab("shop"); }} mapGoal={mapGoal} clearMapGoal={() => setMapGoal(null)} onQuests={() => setTab("quests")} />}
         {tab === "quests" && <QuestsScreen {...props} onGo={(g) => { setTour(null); setMapGoal(g); setTab("fish"); }} />}

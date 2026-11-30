@@ -88,7 +88,7 @@
 .pg-stats small { display: block; font-size: 12px; color: var(--mute); }
 .pg-stats b { display: block; margin-top: 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 /* Шапки нет: экран начинается сразу под системной панелью */
-.app:is([data-tab="home"], [data-tab="bag"]) .list, .app[data-tab="shop"] .shop { padding-top: 12px; }
+.app:is([data-tab="home"], [data-tab="bag"], [data-tab="quests"], [data-tab="build"], [data-tab="cup"], [data-tab="profile"]) .list, .app[data-tab="shop"] .shop { padding-top: 12px; }
 
 /* ---------- Рюкзак: что в руках ---------- */
 [data-ui] .list section.loadout { padding: 12px; }
@@ -184,7 +184,7 @@
 [data-ui="light"] .home .h-tag { background: rgba(198, 242, 78, .9); color: #0b0d05; }
 
 /* На главной, в рюкзаке и магазине шапки нет: полоса-затемнение сверху не нужна */
-[data-ui] .app:is([data-tab="home"], [data-tab="bag"], [data-tab="shop"])::before { display: none; }
+[data-ui] .app:not([data-tab="fish"])::before { display: none; }
 
 /* Главная: переключатель «Турниры / Рекорды / Друзья» */
 .h-segs { display: flex; align-items: center; gap: 16px; margin: 26px 0 8px; }
@@ -374,3 +374,182 @@
 
 /* Иконка валюты по центру цифр: у жирных цифр нет нижних выносных, поэтому круг поднимаем к середине высоты цифры */
 .hud-pill b .cur, .hud-bal b .cur { transform: translateY(-1.5px); }
+
+
+/* ---------- Разделы: турниры, задания, постройки, профиль ---------- */
+/* Переключатель: активный пункт белой таблеткой, число зелёным чипом */
+.segs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+.segs::-webkit-scrollbar { display: none; }
+[data-ui] .segs button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--mute); font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: none; }
+[data-ui] .segs button.on { background: var(--seg-on-bg, #fff); color: var(--seg-on-ink, #000); }
+.segs em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--acc-soft); color: var(--acc-text, var(--acc)); }
+.segs button.on em { background: var(--acc); color: var(--acc-ink); }
+[data-ui="light"] .segs button.on { background: #111; color: #fff; }
+.pg-stats b em { font-style: normal; font-size: 14px; color: var(--mute); font-weight: 700; }
+.pg-stats b.up { color: var(--acc-text, var(--acc)); }
+
+/* Турнир: фото с чипами статуса, название, три плитки фактов, призы чипами, кнопка во всю ширину */
+[data-ui] .list section.tcard { padding: 0; border: 0; border-radius: 24px; background: var(--card); box-shadow: none; overflow: hidden; }
+[data-ui] .tcard .thero { min-height: 140px; padding: 12px; flex-direction: row; align-items: flex-start; justify-content: space-between; background-color: var(--card-2); position: relative; }
+[data-ui] .tcard .thero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 35%, var(--card)); pointer-events: none; }
+.tc-chip { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-variant-numeric: tabular-nums; }
+.tc-chip.live, .tc-chip.reg { color: #c6f24e; }
+.tc-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+[data-ui] .tcard .tbody { padding: 0 16px 16px; margin-top: -30px; position: relative; z-index: 1; display: grid; gap: 12px; }
+.tc-title h4 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--m-ink, var(--ink)); text-shadow: none; }
+.tc-title small { display: block; margin-top: 3px; font-size: 13px; color: var(--mute); }
+.tc-kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tc-kv div { background: var(--card-2); border-radius: 14px; padding: 10px; min-width: 0; }
+.tc-kv small { display: block; font-size: 11.5px; color: var(--mute); margin-bottom: 3px; }
+.tc-kv b { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--m-ink, var(--ink)); }
+.tc-kv b.sm { font-size: 13px; white-space: normal; line-height: 1.2; }
+.tc-kv b em { font-style: normal; color: var(--mute); font-weight: 700; }
+.tc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tc-tags span { height: 24px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: var(--off-bg, rgba(255, 255, 255, .08)); color: var(--mute); }
+[data-ui] .tcard .tblock { margin: 0; }
+[data-ui] .tcard .tblock h5 { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--m-ink, var(--ink)); }
+.tblock h5 small { font-weight: 600; color: var(--mute); }
+.tc-prizes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tc-prizes li { display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; gap: 5px; min-height: 34px; padding: 6px 8px; letter-spacing: -.01em; border-radius: 12px; background: var(--card-2); font-size: 13px; font-weight: 700; color: var(--m-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+.tc-prizes li span { display: inline-flex; align-items: center; gap: 4px; }
+.tc-prizes .medal { width: 18px; height: 18px; font-size: 10px; }
+.tc-prizes .cur { width: 13px; height: 13px; }
+[data-ui] .tcard .tplayers li { border-color: var(--m-sep, var(--line)); }
+[data-ui] .tcard .acts { padding: 0; display: grid; gap: 8px; }
+.tc-btn { height: 48px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--acc); color: var(--acc-ink); font-size: 16px; font-weight: 800; width: 100%; }
+.tc-btn .cur { width: 15px; height: 15px; }
+[data-ui] .tcard .tagon { color: var(--acc-text, var(--acc)); font-weight: 700; text-align: center; }
+[data-ui] .tcard .lock { text-align: center; color: var(--mute); font-weight: 700; padding: 12px; border-radius: 999px; background: var(--off-bg); }
+[data-ui] .treg { margin: 0; background: var(--acc-soft); border: 0; border-radius: 16px; }
+[data-ui] .treg-bar { background: rgba(127, 127, 127, .2); }
+[data-ui] .treg-bar i { background: var(--acc); }
+[data-ui] .tcancel { margin: 0; color: #ff7b70; font-size: 13px; }
+
+/* Задания: строки-карточки, полоса прогресса салатовая, готовое задание обведено и с кнопкой */
+[data-ui] .quests .q-list { background: none; border: 0; padding: 0; display: grid; gap: 8px; box-shadow: none; }
+[data-ui] .quests .q-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px; border: 0; border-radius: 20px; background: var(--card); text-align: left; box-shadow: none; cursor: pointer; color: var(--m-ink, var(--ink)); }
+[data-ui] .quests .q-row.done { box-shadow: inset 0 0 0 1.5px var(--acc); }
+[data-ui] .quests .q-row > .fishart, [data-ui] .quests .q-row > .q-loc, [data-ui] .quests .q-row > .q-ico, [data-ui] .quests .q-row > .pic { flex: none; width: 52px !important; height: 52px; min-width: 0 !important; border-radius: 16px; background-color: var(--card-2); object-fit: cover; overflow: hidden; display: grid; place-items: center; }
+[data-ui] .quests .q-row > .fishart img { width: 88%; height: auto; object-fit: contain; }
+[data-ui] .quests .q-body { flex: 1; min-width: 0; display: grid; gap: 6px; }
+[data-ui] .quests .q-title b { font-size: 15px; font-weight: 700; }
+[data-ui] .quests .q-body > small { color: var(--mute); font-size: 12.5px; }
+[data-ui] .quests .q-bar { height: 6px; border-radius: 999px; background: var(--off-bg, rgba(255, 255, 255, .08)); }
+[data-ui] .quests .q-bar i { background: var(--acc); border-radius: inherit; }
+[data-ui] .quests .q-foot small { color: var(--mute); font-weight: 600; }
+[data-ui] .quests .q-row.done .q-foot > small { color: var(--acc-text, var(--acc)); }
+.q-claimbtn { height: 36px; border: 0; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-size: 14px; font-weight: 800; margin-top: 4px; }
+[data-ui] .quests .q-tier { border-radius: 999px; font-size: 11px; padding: 2px 8px; background: var(--off-bg, rgba(255, 255, 255, .08)); color: var(--mute); }
+[data-ui] .quests .q-next, [data-ui] .quests .q-empty { color: var(--mute); text-align: center; font-size: 13px; }
+[data-ui] .quests .q-donehead { border: 0; background: var(--card); color: var(--mute); border-radius: 16px; padding: 12px; font-weight: 700; width: 100%; }
+[data-ui] .quests .q-row.claimed { opacity: .6; }
+
+/* Постройки: банк жемчуга сверху крупно, карточки построек графитовые */
+[data-ui] .list section.bank { background: var(--card); border: 0; border-radius: 22px; padding: 16px; display: grid; gap: 12px; box-shadow: none; }
+.bank-top { display: flex; align-items: center; gap: 12px; }
+.bank-top small { display: block; font-size: 13px; color: var(--mute); }
+.bank-big { display: flex; align-items: center; gap: 8px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; color: var(--m-ink, var(--ink)); font-variant-numeric: tabular-nums; }
+.bank-big .cur { width: 24px; height: 24px; }
+.bank-btn { height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-size: 16px; font-weight: 800; }
+.bank-btn:disabled { background: var(--off-bg); color: var(--mute); }
+.bank-k > div, .bank-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--mute); }
+.bank-k > div { margin-bottom: 6px; }
+.bank-k b, .bank-row b { color: var(--m-ink, var(--ink)); font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
+.bank-k b.low { color: #ff7b70; }
+.bank-k i { display: block; height: 6px; border-radius: 999px; background: var(--off-bg, rgba(255, 255, 255, .08)); overflow: hidden; }
+.bank-k i b { display: block; height: 100%; border-radius: inherit; background: var(--acc); }
+.bank p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--mute); }
+[data-ui] .build h3.sect { margin: 6px 2px 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-transform: none; color: var(--m-ink, var(--ink)); }
+[data-ui] .build .bcards { background: none; border: 0; padding: 0; display: grid; gap: 8px; box-shadow: none; }
+[data-ui] .build .bcard { background: var(--card); border: 0; border-radius: 20px; padding: 14px; box-shadow: none; }
+[data-ui] .build .bcard-top { grid-template-columns: 56px 1fr auto; }
+[data-ui] .build .buildart { width: 56px; height: 56px; padding: 6px; border-radius: 16px; background: var(--card-2); }
+[data-ui] .build .bcard-income .b-pearl { color: var(--acc-text, var(--acc)); font-weight: 800; }
+[data-ui] .build .bfacts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+[data-ui] .build .bfacts li { display: flex; justify-content: space-between; font-size: 13px; color: var(--mute); border: 0; padding: 0; }
+[data-ui] .build .bfacts li b { color: var(--m-ink, var(--ink)); }
+[data-ui] .build .bcard-about { color: var(--mute); font-size: 13px; margin: 0; }
+[data-ui] .build .mini.wide { height: 42px; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-weight: 800; border: 0; box-shadow: none; }
+[data-ui] .build .mini.wide:disabled { background: var(--off-bg); color: var(--mute); }
+[data-ui] .build .bshift { border-radius: 12px; background: var(--card-2); }
+[data-ui] .build .bshift i { background: var(--acc-soft); }
+[data-ui] .build .bshift.done span { color: var(--acc-text, var(--acc)); }
+[data-ui] .build .bcard-more { border-radius: 12px; background: var(--card-2); border: 0; color: var(--m-ink, var(--ink)); }
+[data-ui] .build .tip { color: var(--mute); }
+
+/* Профиль: аватар с кольцом опыта, имя, плитки статистики, снасти строками */
+.me-hero { display: grid; justify-items: center; gap: 6px; text-align: center; padding-top: 4px; }
+.me-ava { position: relative; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--m-ink, var(--ink)); }
+.me-ava > svg:not(.ring) { width: 36px; height: 36px; }
+.me-ava .ring { position: absolute; inset: -5px; width: 102px; height: 102px; transform: rotate(-90deg); fill: none; stroke-width: 2.4; }
+.me-ava .ring circle { stroke: var(--off-bg, rgba(255, 255, 255, .12)); }
+.me-ava .ring circle.fill { stroke: var(--acc); stroke-linecap: round; }
+.me-ava em { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--acc); color: var(--acc-ink); }
+.me-hero h2 { margin: 12px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--m-ink, var(--ink)); text-transform: none; }
+.me-hero p { margin: 0; font-size: 13px; color: var(--mute); }
+.me-hero p b { color: var(--m-ink, var(--ink)); }
+[data-ui] .list section.me-gear { background: var(--card); border: 0; border-radius: 22px; padding: 4px 14px; box-shadow: none; }
+.me-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--m-sep, var(--line)); }
+.me-row:first-child { border-top: 0; }
+.me-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--card-2); display: grid; place-items: center; overflow: hidden; }
+.me-ic > * { max-width: 40px; max-height: 40px; }
+.me-row b { display: block; font-size: 15px; font-weight: 700; color: var(--m-ink, var(--ink)); }
+.me-row small { display: block; font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+.me-row .grow { flex: 1; min-width: 0; }
+.bank-top .grow { flex: 1; min-width: 0; }
+.me-n { font-weight: 800; font-size: 14px; color: var(--m-ink, var(--ink)); }
+
+/* ---------- Диалоги ---------- */
+/* Все окна (подтверждение, тонус, карма, задание): шторка снизу, почти чёрная, с ручкой, кнопки салатовая и графитовая */
+[data-ui="dark"] .shop-dim { background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+[data-ui] .shop-dim > .shop-confirm.modal { align-self: end; margin: 0; width: 100%; border-radius: 28px 28px 0 0; border: 0; border-top: 1px solid var(--m-sep, rgba(255, 255, 255, .07));
+  padding: 26px 16px calc(20px + env(safe-area-inset-bottom)); gap: 14px; box-shadow: 0 -20px 50px rgba(0, 0, 0, .4); animation: sheet-up .25s cubic-bezier(.2, .9, .3, 1); }
+[data-ui="dark"] .shop-dim > .shop-confirm.modal { background: #0c0d0f; }
+[data-ui] .shop-dim > .shop-confirm.modal::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--off-bg, rgba(255, 255, 255, .18)); }
+[data-ui] .shop-dim > .shop-confirm.modal { position: relative; }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+[data-ui] .shop-confirm h3 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+[data-ui] .shop-confirm dl { background: var(--card); border-radius: 18px; padding: 12px 14px; gap: 9px; }
+[data-ui] .shop-confirm-btns .mini { min-height: 50px; border-radius: 999px; font-weight: 800; }
+[data-ui] .shop-confirm .mini.ghost { background: var(--ghost-bg); color: var(--ghost-ink); }
+/* Тонус: крупная карточка с салатовой полосой */
+[data-ui] .snack-sheet .tn-big { background: var(--card); border: 0; border-radius: 18px; padding: 14px; }
+[data-ui] .snack-sheet .tn-big b { font-size: 24px; font-weight: 800; }
+[data-ui] .snack-sheet .tn-track { height: 8px; border-radius: 999px; }
+[data-ui] .snack-row { background: var(--card); border-radius: 16px; padding: 10px 12px; border: 0; }
+[data-ui] .snack-empty { color: var(--mute); text-align: center; }
+
+/* Улов: чёрная карточка, рыба на подсветке цвета редкости, продать салатовой кнопкой */
+[data-ui] .catch-dim { background: rgba(0, 0, 0, .62); }
+[data-ui] .catch-card { background: #0c0d0f; border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 24px 60px rgba(0, 0, 0, .55), 0 0 50px color-mix(in srgb, var(--rc) 18%, transparent); padding: 14px 14px 10px; gap: 6px; }
+[data-ui] .catch-card.r1 { --rc: #c6f24e; }
+[data-ui] .catch-stage { border-radius: 22px; background: radial-gradient(60% 60% at 50% 55%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), #141518; height: 186px; margin-bottom: 6px; overflow: hidden; }
+[data-ui] .catch-x { background: #1c1d21; }
+[data-ui] .catch-card h3 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+[data-ui] .catch-weight { font-size: 40px; letter-spacing: -.03em; }
+[data-ui] .catch-chips span { background: #1c1d21; color: #d8d9dc; font-weight: 700; }
+[data-ui] .catch-chips span:first-child { background: rgba(198, 242, 78, .14); color: #c6f24e; }
+[data-ui] .catch-acts button, [data-ui] .catch-sell.wide { border-radius: 999px; font-weight: 800; }
+[data-ui] .catch-release { background: #26272c; border: 0; color: #fff; }
+[data-ui] .catch-sell { background: #c6f24e; color: #0b0d05; box-shadow: none; }
+[data-ui] .catch-badge { background: #c6f24e; color: #0b0d05; }
+[data-ui] .catch-keep { color: #8c8f97; }
+[data-ui] .km-boost { background: var(--card); border: 0; border-radius: 14px; }
+
+/* Карта мира: шапка как плашка рыбалки, заголовок крупный, кнопка закрыть графитовая */
+[data-ui] .maphead { top: calc(var(--top-h) + 6px); left: 14px; right: 14px; padding: 8px 8px 8px 16px; border-radius: 20px; background: rgba(12, 13, 15, .72); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+[data-ui] .maphead h2 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+[data-ui] .maphead .mini.ghost { height: 36px; min-height: 0; padding: 0 14px; border-radius: 999px; background: #26272c; color: #fff; font-weight: 700; }
+[data-ui] .mapback { color: #c6f24e; font-weight: 700; }
+
+/* Смена снасти: чёрная шторка, выбранная строка с салатовой рамкой */
+[data-ui] .gsheet { background: #0c0d0f; border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -10px 40px rgba(0, 0, 0, .45); }
+[data-ui] .gsheet header { font-weight: 800; font-size: 19px; }
+[data-ui] .gsheet-x { background: #1c1d21; }
+[data-ui] .gsheet-row { background: #141518; }
+[data-ui] .gsheet-row.on { background: rgba(198, 242, 78, .08); box-shadow: inset 0 0 0 1.5px #c6f24e; }
+[data-ui] .gsheet-row .tagon { color: #c6f24e; background: rgba(198, 242, 78, .14); }
+[data-ui] .gsheet-take { background: #c6f24e; color: #0b0d05; font-weight: 800; }
+[data-ui] .gsheet-row small { color: #8c8f97; }
+[data-ui] .gsheet-row small.gsheet-swap { color: #c6f24e; }
+[data-ui] .gsheet-dim { background: rgba(0, 0, 0, .45); }

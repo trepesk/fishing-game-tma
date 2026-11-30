@@ -4,6 +4,7 @@ import { api, type GameState, type TournamentInfo, type TournamentList } from ".
 import type { ActiveTournament, ScreenProps } from "../App";
 import { TournamentsSkeleton } from "../components/Loading";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
+import { PageHead } from "../components/PageHead";
 
 /** «1 ч 05 мин» или «04:32» */
 export function formatLeft(ms: number, lang: Lang): string {
@@ -104,25 +105,41 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
   const top = x.top.slice(0, shown);
   const meOutside = x.me && x.me.rank > shown ? x.me : null;
   const rest = x.entrants - top.length - (meOutside ? 1 : 0);
+  // Фонд: гарантированные призы плюс доли от взносов
+  const fund = prizeRows.reduce((acc, p) => ({ coins: acc.coins + p.pay.coins, pearls: acc.pearls + p.pay.pearls }), { coins: 0, pearls: 0 });
+  const fundCur: TournamentCurrency = fund.pearls > 0 && fund.coins === 0 ? "pearls" : "coins";
+  const when = reg ? `${t("tReg")} · ${x.entrants} / ${r.minPlayers}`
+    : phase === "upcoming" ? `${t("tStartsIn")} ${formatLeft(Date.parse(x.startsAt) - serverNow, lang)}`
+    : phase === "live" ? `${t("tLiveShort")} · ${formatLeft(Date.parse(x.endsAt) - serverNow, lang)}`
+    : phase === "cancelled" ? t("tCancelled") : t("tFinished");
   return (
-    <section className="tcard">
-      <div className="thero" style={loc ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 35%, rgba(0,0,0,.7)), url(/locations/${loc.art ?? loc.id}.jpg), url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.45) * 100)}%` } : undefined}>
-        <span className={`badge ${phase === "live" ? "live" : reg ? "reg" : ""}`}>
-          {reg ? `${t("tReg")} · ${x.entrants} / ${r.minPlayers}`
-            : phase === "upcoming" ? `${t("tStartsIn")} ${formatLeft(Date.parse(x.startsAt) - serverNow, lang)}`
-            : phase === "live" ? `${t("tEndsIn")} ${formatLeft(Date.parse(x.endsAt) - serverNow, lang)}`
-            : phase === "cancelled" ? t("tCancelled") : t("tFinished")}
-        </span>
-        <div className="thero-foot">
-          <h4>{x.title[lang]}</h4>
-          <div className="ttags">
-            <span className={`ttag k-${kind}`}>{t(`tKind_${kind}` as MsgKey)}</span>
-            <span className={`ttag ${r.minLevel > 1 || r.maxLevel !== undefined ? "lv" : ""}`}>{levelLabel(r, t)}</span>
-          </div>
-        </div>
+    <section className={`tcard ph-${phase}`}>
+      <div className="thero" style={loc ? { backgroundImage: `url(/locations/${loc.art ?? loc.id}.jpg), url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.45) * 100)}%` } : undefined}>
+        <span className={`tc-chip ${phase === "live" ? "live" : reg ? "reg" : ""}`}>{(phase === "live" || reg) && <i className="dot" />}{when}</span>
+        <span className="tc-chip">{t(`tKind_${kind}` as MsgKey)}</span>
       </div>
 
       <div className="tbody">
+        <div className="tc-title">
+          <h4>{x.title[lang]}</h4>
+          <small>{[loc?.name[lang] ?? r.locationId, region?.name[lang], levelLabel(r, t).toLowerCase()].filter(Boolean).join(" · ")}</small>
+        </div>
+
+        <div className="tc-kv">
+          <div><small>{r.entry.amount > 0 ? t("tfCost") : t("tfFund")}</small>
+            <b>{r.entry.amount > 0
+              ? <><span className={`cur ${r.entry.currency === "pearls" ? "pearl" : "coin"}`} />{r.entry.amount.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</>
+              : <><span className={`cur ${fundCur === "pearls" ? "pearl" : "coin"}`} />{fund[fundCur].toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</>}</b></div>
+          <div><small>{t("tfPlayers")}</small><b>{x.entrants}{r.maxPlayers ? <em> / {r.maxPlayers}</em> : ""}</b></div>
+          <div><small>{t("tfScoring")}</small><b className="sm">{t(`tScoring_${r.scoring}` as MsgKey) || "—"}</b></div>
+        </div>
+
+        <div className="tc-tags">
+          <span>{t(`tGear_${r.gear}` as MsgKey)}</span>
+          {r.durationMin !== undefined && <span>{formatDuration(r.durationMin, t)}</span>}
+          {reg && r.minPlayers !== undefined && <span>{t("tfStartWhen")} {r.minPlayers} {t("tfPlayersGen")}</span>}
+        </div>
+
         {reg && r.minPlayers !== undefined && (
           <div className="treg">
             <div className="treg-head"><b>{x.entrants} / {r.minPlayers}</b><span>{t("tRegNeed")}: {need}</span></div>
@@ -131,37 +148,18 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
           </div>
         )}
         {phase === "cancelled" && <p className="tcancel">{t("tCancelledNote")}</p>}
-        <dl className="tfacts">
-          <div><dt>{t("tfLocation")}</dt><dd>{loc?.name[lang] ?? r.locationId}{region && <small>{region.name[lang]}</small>}</dd></div>
-          <div><dt>{t("tfCost")}</dt><dd>{r.entry.amount > 0 ? <Amount n={r.entry.amount} currency={r.entry.currency} t={t} /> : <span className="free">{t("tfFree")}</span>}</dd></div>
-          <div><dt>{t("tfLevel")}</dt><dd>{levelLabel(r, t)}</dd></div>
-          <div><dt>{t("tfGear")}</dt><dd>{t(`tGear_${r.gear}` as MsgKey)}</dd></div>
-          <div><dt>{t("tfScoring")}</dt><dd>{t(`tScoring_${r.scoring}` as MsgKey)}</dd></div>
-          {r.minPlayers !== undefined && reg && <div><dt>{t("tfStart")}</dt><dd>{t("tfStartWhen")} {r.minPlayers} {t("tfPlayersGen")}</dd></div>}
-          {r.durationMin !== undefined && <div><dt>{t("tfDuration")}</dt><dd>{formatDuration(r.durationMin, t)}</dd></div>}
-          <div><dt>{t("tfPlayers")}</dt><dd>{x.entrants}{r.maxPlayers ? ` / ${r.maxPlayers}` : ""}</dd></div>
-        </dl>
 
         {prizeRows.length > 0 && (
           <div className="tblock">
-            <h5>{t("tPrizes")}</h5>
-            {dynamic && (
-              <div className="tpool">
-                <span><b>{t("tfPool")}</b><small>{t("tfPoolGrows")}</small></span>
-                <Amount n={pool} currency={r.entry.currency} t={t} />
-              </div>
-            )}
-            <ol className="tprizes">
+            <h5>{t("tPrizes")}{dynamic && <small> · {t("tfPoolGrows")}</small>}</h5>
+            <ol className="tc-prizes">
               {prizeRows.map((p, i) => (
                 <li key={i}>
                   <b className={`medal m${i + 1}`}>{i + 1}</b>
-                  <span>{p.share > 0 && <small>{p.share}% {t("tPool")}</small>}</span>
-                  <em>
-                    {(["coins", "pearls"] as const).filter((c) => p.pay[c] > 0).map((c, k) => (
-                      <span key={c}>{k > 0 && " + "}<Amount n={p.pay[c]} currency={c} t={t} /></span>
-                    ))}
-                    {p.pay.coins === 0 && p.pay.pearls === 0 && "—"}
-                  </em>
+                  {(["coins", "pearls"] as const).filter((c) => p.pay[c] > 0).map((c) => (
+                    <span key={c}><span className={`cur ${c === "pearls" ? "pearl" : "coin"}`} />{p.pay[c].toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>
+                  ))}
+                  {p.pay.coins === 0 && p.pay.pearls === 0 && <span>—</span>}
                 </li>
               ))}
             </ol>
@@ -191,18 +189,18 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
                   ? `${t("tPrizeWon")}: ${[x.me.prizeCoins > 0 && `${x.me.prizeCoins} ${t("coins").toLowerCase()}`, x.me.prizePearls > 0 && `${x.me.prizePearls} ${t("pearls").toLowerCase()}`].filter(Boolean).join(", ")}`
                   : phase === "cancelled" ? t("tCancelled") : reg ? t("tRegistered") : x.me.score > 0 ? `${t("tYourPlace")}: ${x.me.rank}` : t("tJoined")}
               </span>
-              {phase === "live" && <button className="mini" onClick={() => onFish({ id: x.id, title: x.title, rules: r, endsAt: x.endsAt })}>{t("tFish")}</button>}
+              {phase === "live" && <button className="tc-btn" onClick={() => onFish({ id: x.id, title: x.title, rules: r, endsAt: x.endsAt })}>{t("tFish")}</button>}
             </>
           ) : phase === "finished" || phase === "cancelled" ? null : !levelOk(r, state.player.level) ? (
             <span className="lock">{t("needLevel")} {r.minLevel}{r.maxLevel ? `–${r.maxLevel}` : ""}</span>
           ) : (
-            <button className="mini" onClick={async () => {
+            <button className="tc-btn" onClick={async () => {
               const join = async () => { await run(() => api.joinTournament(x.id)); await reload(); };
               // Платный вход подтверждается, бесплатный сразу
               if (r.entry.amount > 0) setAsk({ title: "joinQ", name: x.title[lang], price: r.entry.amount, currency: r.entry.currency, ok: reg ? "tRegister" : "tJoin", onOk: join });
               else await join();
             }}>
-              {t(reg ? "tRegister" : "tJoin")}{r.entry.amount > 0 ? ` · ${r.entry.amount} ${t(r.entry.currency).toLowerCase()}` : ""}
+              {t(reg ? "tRegister" : "tJoin")}{r.entry.amount > 0 && <> · <span className={`cur ${r.entry.currency === "pearls" ? "pearl" : "coin"}`} />{r.entry.amount}</>}
             </button>
           )}
         </div>
@@ -211,20 +209,40 @@ export function TournamentCard({ x, state, t, run, serverNow, onFish, reload, se
   );
 }
 
-export function TournamentsScreen({ state, t, run, onFish }: ScreenProps & { onFish: (t: ActiveTournament) => void }) {
+type Seg = "live" | "soon" | "done";
+const segOf = (ph: string): Seg => ph === "live" ? "live" : ph === "finished" || ph === "cancelled" ? "done" : "soon";
+
+export function TournamentsScreen({ state, t, run, onFish, toPearls }: ScreenProps & { onFish: (t: ActiveTournament) => void }) {
   const lang = state.player.lang;
   const { data, serverNow, load } = useTournaments();
   const [ask, setAsk] = useState<BuyAsk | null>(null);
+  const [seg, setSeg] = useState<Seg | null>(null);
+  const head = <PageHead title={t("tabCup")} coins={state.player.coins} pearls={state.player.pearls} lang={lang} onPearls={toPearls} />;
 
-  if (!data) return <TournamentsSkeleton />;
+  if (!data) return <div className="list cup">{head}<TournamentsSkeleton /></div>;
+  const by = (k: Seg) => data.tournaments.filter((x) => segOf(phaseOf(x, serverNow)) === k);
+  // По умолчанию открыта первая непустая вкладка: идущие, потом скорые
+  const cur: Seg = seg ?? (by("live").length ? "live" : by("soon").length ? "soon" : "done");
+  const shown = by(cur);
 
   return (
-    <div className="list">
+    <div className="list cup">
       {ask && <ConfirmBuy ask={ask} wallet={ask.currency === "pearls" ? state.player.pearls : state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
+      {head}
+      <div className="segs" role="tablist">
+        {(["live", "soon", "done"] as const).map((k) => {
+          const n = by(k).length;
+          return (
+            <button key={k} role="tab" aria-selected={cur === k} className={cur === k ? "on" : ""} onClick={() => setSeg(k)}>
+              {t(k === "live" ? "tSegLive" : k === "soon" ? "tSegSoon" : "tSegDone")}{k !== "done" && n > 0 && <em>{n}</em>}
+            </button>
+          );
+        })}
+      </div>
 
-      {data.tournaments.length === 0 && <div className="empty">{t("noTournaments")}</div>}
+      {data.tournaments.length === 0 ? <div className="empty">{t("noTournaments")}</div> : shown.length === 0 && <div className="empty">{t("tNoneHere")}</div>}
 
-      {data.tournaments.map((x) => (
+      {shown.map((x) => (
         <TournamentCard key={x.id} x={x} state={state} t={t} run={run} serverNow={serverNow} onFish={onFish} reload={load} setAsk={setAsk} />
       ))}
     </div>

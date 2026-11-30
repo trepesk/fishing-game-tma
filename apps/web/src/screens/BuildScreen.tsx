@@ -3,6 +3,7 @@ import { BUILD, BUILDINGS, BUILDING_BY_ID, MATERIAL_BY_ID, REGIONS, buildingInco
 import { api, type GameState } from "../api";
 import type { ScreenProps } from "../App";
 import { MatIcon } from "../components/MatIcon";
+import { PageHead } from "../components/PageHead";
 
 type Row = GameState["buildings"]["list"][number];
 
@@ -21,18 +22,24 @@ export function BuildScreen(props: ScreenProps) {
   const catalog = BUILDINGS.filter((b) => owned(b.id) < b.limit);
   return (
     <div className="list build">
-      <section className="build-head">
-        <div className="build-pending">
-          <small>{t("buildPending")}</small>
-          <b className="b-pearl">{num(Math.floor(pending * 10) / 10)}</b>
+      <PageHead title={t("tabBuild")} coins={state.player.coins} pearls={state.player.pearls} lang={lang} onPearls={props.toPearls} />
+      <section className="bank">
+        <div className="bank-top">
+          <span className="grow">
+            <small>{t("buildPending")}</small>
+            <b className="bank-big"><span className="cur pearl" />{num(Math.floor(pending * 10) / 10)}</b>
+          </span>
+          <button className="bank-btn" disabled={pending < 1} onClick={() => run(() => api.collect())}>{t("buildCollect")}</button>
         </div>
-        <div className="build-k" title={t("buildKTip")}>
-          <small>{t("buildK")}</small>
-          <b className={bs.k < 1 ? "low" : ""}>{Math.round(bs.k * 100)}%</b>
+        <div className="bank-k" title={t("buildKTip")}>
+          <div><span>{t("buildK")}</span><b className={bs.k < 1 ? "low" : ""}>{Math.round(bs.k * 100)}%</b></div>
+          <i><b style={{ width: `${Math.min(100, bs.k * 100)}%` }} /></i>
         </div>
-        <button className="mini pearl" disabled={pending < 1} onClick={() => run(() => api.collect())}>{t("buildCollect")}</button>
+        {bs.list.length > 0 && (
+          <div className="bank-row"><span>{t("buildIncome")}</span><b><span className="cur pearl" />+{num(bs.list.reduce((s, r) => { const b = BUILDING_BY_ID[r.buildingId]; return s + (b ? buildingIncome(b, r.level) : 0); }, 0))}</b></div>
+        )}
+        <p>{t("buildTip")}</p>
       </section>
-      <p className="tip">{t("buildTip")}</p>
 
       {bs.list.length > 0 && (
         <>
