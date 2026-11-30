@@ -371,3 +371,6 @@
 .app[data-tab="fish"] .overlay .big:active:not(:disabled) { background: #b5e03c; }
 .app[data-tab="fish"] .overlay .big { margin: 0 16px 14px; min-height: 56px; text-transform: none; letter-spacing: 0; font-size: 16px; }
 .app[data-tab="fish"] .overlay .big.alert { background: #ff5c5c; color: #fff; }
+
+/* Иконка валюты по центру цифр: у жирных цифр нет нижних выносных, поэтому круг поднимаем к середине высоты цифры */
+.hud-pill b .cur, .hud-bal b .cur { transform: translateY(-1.5px); }
