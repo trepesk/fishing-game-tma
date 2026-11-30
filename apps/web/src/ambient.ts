@@ -4,6 +4,7 @@
  * Координаты задаются в долях картинки локации (u слева направо, v сверху вниз), поэтому эффекты
  * остаются на своих местах при любой обрезке экрана.
  */
+import { animationsOn } from "./settings";
 
 /** Прямоугольник в долях картинки: [u0, v0, u1, v1] */
 type R = [number, number, number, number];
@@ -24,8 +25,9 @@ export type Fx =
   | { k: "snow"; n: number; size?: number; wind?: number; speed?: number; color?: string }
   /** Дождь косыми штрихами по всему экрану */
   | { k: "rain"; n: number; slant?: number; alpha?: number }
-  /** Облака медленно плывут: область неба сдвигается туда-обратно с мягкими краями */
-  | { k: "clouds"; r: R; amp?: number; period?: number }
+  /** Небо с нарисованными облаками медленно плывёт: вся полоса от верха до v (во всю ширину) сдвигается целиком,
+   *  снизу мягко переходит в неподвижную картинку. В полосе не должно быть гор и построек. */
+  | { k: "clouds"; v: number; amp?: number; period?: number }
   /** Молния раз в every секунд (с разбросом): ветвистый разряд и вспышка неба */
   | { k: "lightning"; r: R; every: number; color?: string; flash?: number; width?: number }
   /** Вращающийся луч маяка */
@@ -94,14 +96,14 @@ function blob(color: string): HTMLCanvasElement {
   return c;
 }
 
-/** Буферы облаков: свой на каждый эффект */
+/** Буферы неба для плывущих облаков: свой на каждый эффект */
 const cloudBufs = new WeakMap<Fx, { buf: HTMLCanvasElement; mask: HTMLCanvasElement }>();
 
 let reduced: boolean | null = null;
-/** Если в системе включено «уменьшить движение», живой фон не рисуем */
+/** Живой фон не рисуем, если он выключен в профиле или в системе включено «уменьшить движение» */
 export function ambientOff(): boolean {
   if (reduced === null) reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return reduced;
+  return reduced || !animationsOn();
 }
 
 /**
@@ -124,7 +126,9 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
   const px = Math.min(1.6, Math.max(0.8, W / 390));
   const k = rect.bh / img.height;
   ctx.save();
-  for (const e of fx) {
+  // Молнии рисуем последними: иначе рябь воды перерисовывает картинку поверх вспышки и низ экрана остаётся тёмным
+  const ordered = fx.some((e) => e.k === "lightning") ? [...fx.filter((e) => e.k !== "lightning"), ...fx.filter((e) => e.k === "lightning")] : fx;
+  for (const e of ordered) {
     const clip = waterPath && (e.k === "water" || e.k === "glints" || e.k === "rings");
     if (clip) { ctx.save(); ctx.clip(waterPath!, "evenodd"); }
     ctx.globalAlpha = alpha;
@@ -138,10 +142,12 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         const step = 2;
         for (let y = top; y < bot; y += step) {
           const d = (y - top) / Math.max(1, bot - top);
-          const ph = 22 * Math.log(1 + (y - top) / 14);
-          const a = amp * (0.25 + 0.75 * d);
-          const dx = a * Math.sin(ph - t * 1.7 * sp) + a * 0.5 * Math.sin(ph * 0.37 + t * 1.1 * sp + 1.3);
-          const dy = a * 0.35 * Math.sin(ph * 0.8 - t * 1.3 * sp);
+          // Длина волны не короче ~25 px даже у горизонта: иначе соседние полоски сдвигаются
+          // в разные стороны и отражения дрожат. Волны плавные и медленные, у горизонта почти неподвижны.
+          const ph = 9 * Math.log(1 + (y - top) / 36);
+          const a = amp * 0.8 * (0.15 + 0.85 * d);
+          const dx = a * Math.sin(ph - t * 0.9 * sp) + a * 0.45 * Math.sin(ph * 0.43 + t * 0.6 * sp + 1.3);
+          const dy = a * 0.2 * Math.sin(ph * 0.7 - t * 0.7 * sp);
           const sy = (y - rect.y + dy) / k;
           ctx.drawImage(img, sx, Math.max(0, sy), sw, step / k + 1, X(e.r[0]) + dx, y, (e.r[2] - e.r[0]) * rect.bw, step + 0.5);
         }
@@ -163,33 +169,36 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         break;
       }
       case "clouds": {
-        const x0 = X(e.r[0]), y0 = Y(e.r[1]), w = (e.r[2] - e.r[0]) * rect.bw, h = (e.r[3] - e.r[1]) * rect.bh;
-        if (w < 4 || h < 4) break;
+        const y1 = Y(e.v);
+        if (y1 <= 0) break;
+        const h = Math.min(H, y1);
+        // Сдвиг не больше запаса картинки за краями экрана: иначе сбоку открылась бы пустота
+        const room = Math.min(-rect.x, rect.x + rect.bw - W);
+        const amp = Math.min((e.amp ?? 14) * px, Math.max(0, room));
+        if (amp < 1) break;
+        const per = e.period ?? 70;
+        const dx = amp * (0.8 * Math.sin((2 * Math.PI * t) / per) + 0.2 * Math.sin((2 * Math.PI * t) / (per * 0.43) + 1));
         const dpr = ctx.getTransform().a || 1;
-        const cw = Math.ceil(w * dpr), ch = Math.ceil(h * dpr);
+        const cw = Math.ceil(W * dpr), ch = Math.ceil(h * dpr);
         let c = cloudBufs.get(e);
         if (!c || c.buf.width !== cw || c.buf.height !== ch) {
           const buf = document.createElement("canvas"); buf.width = cw; buf.height = ch;
-          // Маска с мягкими краями: по краям сдвинутая копия растворяется в исходной картинке
           const mask = document.createElement("canvas"); mask.width = cw; mask.height = ch;
           const m = mask.getContext("2d")!;
-          const gx = m.createLinearGradient(0, 0, cw, 0);
-          gx.addColorStop(0, "rgba(0,0,0,0)"); gx.addColorStop(0.22, "#000"); gx.addColorStop(0.78, "#000"); gx.addColorStop(1, "rgba(0,0,0,0)");
-          m.fillStyle = gx; m.fillRect(0, 0, cw, ch);
-          m.globalCompositeOperation = "destination-in";
           const gy = m.createLinearGradient(0, 0, 0, ch);
-          gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(0.25, "#000"); gy.addColorStop(0.75, "#000"); gy.addColorStop(1, "rgba(0,0,0,0)");
+          gy.addColorStop(0, "#000"); gy.addColorStop(0.6, "#000"); gy.addColorStop(1, "rgba(0,0,0,0)");
           m.fillStyle = gy; m.fillRect(0, 0, cw, ch);
           c = { buf, mask };
           cloudBufs.set(e, c);
         }
         const b = c.buf.getContext("2d")!;
-        const dx = (e.amp ?? 10) * px * Math.sin((2 * Math.PI * t) / (e.period ?? 40));
+        b.setTransform(dpr, 0, 0, dpr, 0, 0);
         b.globalCompositeOperation = "copy";
-        b.drawImage(img, e.r[0] * img.width, e.r[1] * img.height, (e.r[2] - e.r[0]) * img.width, (e.r[3] - e.r[1]) * img.height, dx * dpr, 0, cw, ch);
+        b.drawImage(img, rect.x + dx, rect.y, rect.bw, rect.bh);
+        b.setTransform(1, 0, 0, 1, 0, 0);
         b.globalCompositeOperation = "destination-in";
         b.drawImage(c.mask, 0, 0);
-        ctx.drawImage(c.buf, x0, y0, w, h);
+        ctx.drawImage(c.buf, 0, 0, W, h);
         break;
       }
       case "lightning": {
@@ -202,8 +211,12 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         const fl = f < 0.08 ? 1 : f < 0.16 ? 0.15 : f < 0.3 ? 0.9 : Math.max(0, 1 - (f - 0.3) / 0.7) * 0.7;
         ctx.globalCompositeOperation = "lighter";
         if (e.flash !== 0) {
+          // Вспышка на весь экран, плавно слабее к низу (вода отражает меньше неба)
           ctx.globalAlpha = alpha * (e.flash ?? 0.22) * fl;
-          ctx.fillStyle = e.color ?? "rgba(200,215,255,1)";
+          const fg = ctx.createLinearGradient(0, 0, 0, H);
+          const fc = e.color ?? "rgba(200,215,255,1)";
+          fg.addColorStop(0, fc); fg.addColorStop(1, fc.replace(/,\s*1\)$/, ",0.55)"));
+          ctx.fillStyle = fg;
           ctx.fillRect(0, 0, W, H);
         }
         const col = e.color ?? "rgba(225,235,255,1)";
@@ -373,9 +386,10 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         break;
       }
       case "birds": {
-        const dur = Math.min(e.every, 14);
+        const dur = Math.min(e.every, 14) / 1.35;
         const cyc = Math.floor(t / e.every), f = (t - cyc * e.every) / dur;
-        if (f >= 1) break;
+        // Стая целиком уходит за край экрана, прежде чем пропасть: последние птицы отстают на lag
+        if (f >= 1.3) break;
         const dir = hash(cyc, 41) > 0.5 ? 1 : -1;
         const v0 = e.r[1] + (e.r[3] - e.r[1]) * hash(cyc, 42);
         const climb = (hash(cyc, 43) - 0.5) * 0.06;
@@ -385,7 +399,7 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
           const lag = i * 0.025 + hash(i, cyc) * 0.02;
           const p = f - lag;
           if (p < 0) continue;
-          const u = dir > 0 ? -0.08 + 1.16 * p : 1.08 - 1.16 * p;
+          const u = dir > 0 ? -0.15 + 1.3 * p : 1.15 - 1.3 * p;
           const row = (i % 2 ? 1 : -1) * Math.ceil(i / 2);
           const x = X(u) - dir * Math.abs(row) * 10 * sz, y = Y(v0 + climb * p) + row * 6 * sz + Math.sin(t * 1.3 + i) * 2;
           const w = 5.5 * sz * (0.8 + 0.4 * hash(i, 44)), flap = Math.sin(t * 9 + i * 1.7);
@@ -418,10 +432,14 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
         const hh = Y(e.r[3]) - Y(e.r[1]);
         for (let i = 0; i < e.n; i++) {
           const span = e.r[2] - e.r[0] + 0.6;
-          const u = e.r[0] - 0.3 + ((hash(i, 61) * span + t * 0.006 * (e.speed ?? 1) * (0.5 + hash(i, 62))) % span);
+          const p = (hash(i, 61) * span + t * 0.006 * (e.speed ?? 1) * (0.5 + hash(i, 62))) % span;
+          const u = e.r[0] - 0.3 + p;
           const v = e.r[1] + (e.r[3] - e.r[1]) * hash(i, 63);
           const w = rect.bw * (0.25 + 0.25 * hash(i, 64));
-          ctx.globalAlpha = alpha * (e.alpha ?? 0.25) * (0.6 + 0.4 * Math.sin(t * 0.3 + i * 2));
+          // Пятно плавно проявляется в начале пути и тает в конце, поэтому при перезапуске не мигает
+          const q = Math.min(1, Math.min(p, span - p) / (span * 0.3));
+          const edge = q * q * (3 - 2 * q);
+          ctx.globalAlpha = alpha * (e.alpha ?? 0.25) * edge * (0.6 + 0.4 * Math.sin(t * 0.3 + i * 2));
           ctx.drawImage(sp, X(u) - w / 2, Y(v) - hh * 0.6, w, hh * 1.2);
         }
         break;
@@ -459,7 +477,7 @@ export function drawAmbient(ctx: CanvasRenderingContext2D, fx: Fx[], img: HTMLIm
           const q = f - j * 0.18;
           if (q <= 0) continue;
           const r = (4 + 34 * q) * scale;
-          ctx.globalAlpha = alpha * 0.6 * (1 - q);
+          ctx.globalAlpha = alpha * 0.6 * (1 - q) * Math.min(1, q * 5); // круг проявляется, а не возникает сразу
           ctx.beginPath(); ctx.ellipse(X(u), Y(v), r, r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
         }
         break;
@@ -589,7 +607,7 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "sway", poly: [[0.86, 0.55], [1, 0.53], [1, 0.76], [0.88, 0.76]], mode: "reed", amp: 1.8, speed: 1.1 },
     { k: "water", r: [0, 0.495, 1, 0.9], amp: 1.6, speed: 0.8 },
     { k: "glints", r: [0.02, 0.5, 0.5, 0.7], n: 10, color: "#ffd9a8", size: 0.75 },
-    { k: "mist", r: [0, 0.44, 1, 0.53], n: 7, color: "rgba(255,226,205,1)", alpha: 0.22, speed: 1 },
+    { k: "mist", r: [0, 0.44, 1, 0.53], n: 7, color: "rgba(255,226,205,1)", alpha: 0.22, speed: 0.5 },
     { k: "rings", r: [0.25, 0.55, 0.8, 0.85], every: 7 },
     { k: "birds", r: [0.1, 0.25, 0.9, 0.38], every: 17, n: 3, color: "rgba(70,50,50,.8)", size: 0.9 },
     { k: "motes", r: [0, 0.45, 1, 0.8], n: 10, color: "#ffe2b8", size: 0.45 }
@@ -607,8 +625,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Деревенская запруда: вечер, дым из трубы, птицы, трава на ветру
   village_dam: [
-    { k: "clouds", r: [0, 0.08, 0.2, 0.32], amp: 8, period: 52 },
-    { k: "clouds", r: [0.72, 0.08, 1, 0.27], amp: 9, period: 45 },
+    { k: "clouds", v: 0.18 },
     { k: "sway", poly: [[0.82, 0.72], [1, 0.7], [1, 0.86], [0.82, 0.86]], mode: "reed", amp: 1.8 },
     { k: "sway", poly: [[0.88, 0.25], [1, 0.22], [1, 0.32], [0.9, 0.33]], amp: 0.9 },
     { k: "water", r: [0, 0.49, 1, 0.88], amp: 1.6, speed: 0.8 },
@@ -619,7 +636,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Мельничный омут: закат, с колеса капает вода, светлячки, листва покачивается
   mill_pool: [
-    { k: "clouds", r: [0.62, 0.06, 1, 0.38], amp: 10, period: 48 },
     { k: "sway", poly: [[0, 0], [0.3, 0], [0.3, 0.1], [0.15, 0.27], [0, 0.3]], mode: "hang", amp: 1.5, speed: 0.8 },
     { k: "sway", poly: [[0, 0.86], [1, 0.85], [1, 1], [0, 1]], mode: "reed", amp: 1.5 },
     { k: "water", r: [0, 0.555, 1, 0.86], amp: 1.6, speed: 0.8 },
@@ -661,7 +677,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Песчаная коса: ветреная река, блики, чайки
   sand_spit: [
-    { k: "clouds", r: [0.15, 0.12, 1, 0.38], amp: 12, period: 50 },
+    { k: "clouds", v: 0.37 },
     { k: "sway", poly: [[0.85, 0.39], [1, 0.38], [1, 0.46], [0.85, 0.46]], amp: 0.8 },
     { k: "water", r: [0, 0.535, 1, 0.97], amp: 2.2, speed: 1.2 },
     { k: "glints", r: [0, 0.56, 1, 0.82], n: 10, color: "#ffffff", size: 0.7 },
@@ -682,13 +698,13 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Плотина: шумит водосброс, водяная пыль, неспокойная вода
   river_dam: [
     { k: "fall", r: [0.37, 0.355, 0.63, 0.47], n: 40, color: "rgba(240,248,255,1)", speed: 1.4 },
-    { k: "mist", r: [0.2, 0.38, 0.95, 0.53], n: 9, color: "rgba(240,244,248,1)", alpha: 0.35, speed: 3 },
+    { k: "mist", r: [0.2, 0.38, 0.95, 0.53], n: 9, color: "rgba(240,244,248,1)", alpha: 0.35, speed: 0.5 },
     { k: "water", r: [0, 0.5, 1, 0.9], amp: 2.2, speed: 1.4 },
     { k: "birds", r: [0.1, 0.03, 0.9, 0.18], every: 15, n: 3, color: "rgba(40,45,55,.8)", size: 0.85 }
   ],
   // Фарватер: закат на большой воде, мигает буй, солнечная дорожка, чайки
   fairway: [
-    { k: "clouds", r: [0, 0.02, 1, 0.3], amp: 12, period: 55 },
+    { k: "clouds", v: 0.3 },
     { k: "water", r: [0, 0.53, 1, 1], amp: 2.2, speed: 1 },
     { k: "glints", r: [0.4, 0.54, 0.62, 0.82], n: 9, color: "#ffd2a0", size: 0.7 },
     { k: "glow", at: [0.512, 0.515], size: 0.035, color: "rgba(255,70,50,1)", alpha: 0.9, pulse: 2.5 },
@@ -705,7 +721,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Дельта в камышах: камыш качается, пыльца, птицы, лёгкая рябь
   reed_delta: [
-    { k: "clouds", r: [0.22, 0, 0.74, 0.3], amp: 10, period: 45 },
     { k: "sway", poly: [[0, 0.12], [0.2, 0.25], [0.26, 0.5], [0, 0.53]], mode: "reed", amp: 2.5, speed: 0.9 },
     { k: "sway", poly: [[0.75, 0.2], [1, 0.2], [1, 0.55], [0.74, 0.55]], mode: "reed", amp: 2.5, speed: 1.1 },
     { k: "water", r: [0, 0.54, 1, 1], amp: 1.6, speed: 0.8 },
@@ -727,12 +742,13 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Горный ручей: бурлит перекат, пена искрится, ели на ветру
   mountain_stream: [
     { k: "water", r: [0, 0.57, 1, 0.97], amp: 2.8, speed: 1.6 },
-    { k: "mist", r: [0.1, 0.47, 1, 0.6], n: 7, color: "rgba(245,250,255,1)", alpha: 0.25, speed: 3 },
+    { k: "mist", r: [0.1, 0.47, 1, 0.6], n: 7, color: "rgba(245,250,255,1)", alpha: 0.25, speed: 0.5 },
     { k: "glints", r: [0, 0.48, 1, 0.62], n: 10, color: "#ffffff", size: 0.6 },
     { k: "birds", r: [0.3, 0.03, 0.9, 0.15], every: 18, n: 1, color: "rgba(40,40,45,.85)", size: 1.3 }
   ],
   // Ледниковое озеро: холодные блики, дымка над ледником
   glacier_lake: [
+    { k: "clouds", v: 0.12 },
     { k: "water", r: [0, 0.56, 1, 0.9], amp: 1.6, speed: 0.7 },
     { k: "glints", r: [0, 0.57, 1, 0.82], n: 10, color: "#ffffff", size: 0.65 },
     { k: "mist", r: [0.2, 0.44, 1, 0.57], n: 6, color: "rgba(240,248,255,1)", alpha: 0.22 },
@@ -741,7 +757,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Каньон порогов: пена на перекате, лучи в ущелье, быстрая вода
   rapids_canyon: [
     { k: "water", r: [0, 0.5, 1, 0.95], amp: 2.6, speed: 1.5 },
-    { k: "mist", r: [0.3, 0.43, 0.75, 0.52], n: 6, color: "rgba(250,250,245,1)", alpha: 0.35, speed: 3 },
+    { k: "mist", r: [0.3, 0.43, 0.75, 0.52], n: 6, color: "rgba(250,250,245,1)", alpha: 0.35, speed: 0.5 },
     { k: "rays", r: [0.3, 0.0, 0.7, 0.5], n: 5, colors: ["rgba(255,225,180,1)"], alpha: 0.08, width: 0.06, tilt: 0.1, speed: 0.6 },
     { k: "glints", r: [0.2, 0.55, 0.8, 0.8], n: 8, color: "#fff2dc", size: 0.65 },
     { k: "birds", r: [0.3, 0.05, 0.7, 0.25], every: 15, n: 1, color: "rgba(40,30,30,.85)", size: 1.3 }
@@ -755,6 +771,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Кратерное озеро: глубокая синяя вода играет, блики, птицы над кратером
   crater_lake: [
+    { k: "clouds", v: 0.27 },
     { k: "water", r: [0, 0.5, 1, 1], amp: 2, speed: 0.9 },
     { k: "glints", r: [0, 0.52, 1, 0.85], n: 10, color: "#ffffff", size: 0.65 },
     { k: "birds", r: [0.1, 0.05, 0.9, 0.25], every: 16, n: 2, color: "rgba(30,35,50,.8)", size: 0.9 }
@@ -762,7 +779,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Каменное аббатство: водопад с башни, брызги у подножия, огоньки, круги в купели
   stone_abbey: [
     { k: "fall", r: [0.465, 0.17, 0.53, 0.58], n: 30, color: "rgba(225,255,250,1)", speed: 1.2 },
-    { k: "mist", r: [0.3, 0.52, 0.75, 0.6], n: 6, color: "rgba(220,255,245,1)", alpha: 0.35, speed: 2 },
+    { k: "mist", r: [0.3, 0.52, 0.75, 0.6], n: 6, color: "rgba(220,255,245,1)", alpha: 0.35, speed: 0.5 },
     { k: "water", r: [0, 0.6, 1, 0.96], amp: 1.6, speed: 0.8 },
     { k: "rings", r: [0.4, 0.56, 0.6, 0.59], every: 3 },
     { k: "motes", r: [0.05, 0.1, 0.95, 0.55], n: 12, color: "#ffd27a", size: 0.45 },
@@ -772,13 +789,13 @@ export const AMBIENT: Record<string, Fx[]> = {
   stone_cape: [
     { k: "water", r: [0, 0.41, 1, 0.9], amp: 1.8, speed: 1 },
     { k: "glints", r: [0, 0.45, 1, 0.8], n: 8, color: "#ffffff", size: 0.65 },
-    { k: "mist", r: [0.5, 0.44, 1, 0.53], n: 6, color: "rgba(245,250,255,1)", alpha: 0.2, speed: 3 },
+    { k: "mist", r: [0.5, 0.44, 1, 0.53], n: 6, color: "rgba(245,250,255,1)", alpha: 0.2, speed: 0.5 },
     { k: "birds", r: [0.05, 0.1, 0.6, 0.3], every: 12, n: 3, color: "rgba(255,255,255,.95)", size: 1 },
     { k: "rings", r: [0.1, 0.5, 0.7, 0.85], every: 9 }
   ],
   // Рыбацкий пирс: облака плывут, блики, чайки
   fishing_pier: [
-    { k: "clouds", r: [0, 0.33, 0.37, 0.53], amp: 10, period: 45 },
+    { k: "clouds", v: 0.36 },
     { k: "water", r: [0, 0.61, 1, 0.94], amp: 1.6, speed: 0.8 },
     { k: "glints", r: [0, 0.62, 1, 0.85], n: 7, color: "#fff0d8", size: 0.65 },
     { k: "birds", r: [0.1, 0.1, 0.9, 0.35], every: 13, n: 3, color: "rgba(255,255,255,.95)", size: 1 },
@@ -786,7 +803,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Устричная отмель: большие облака плывут, бирюзовые блики, чайки
   oyster_shoal: [
-    { k: "clouds", r: [0.08, 0.14, 1, 0.47], amp: 12, period: 50 },
+    { k: "clouds", v: 0.42 },
     { k: "water", r: [0, 0.6, 1, 1], amp: 2, speed: 1 },
     { k: "glints", r: [0, 0.6, 1, 0.95], n: 10, color: "#ffffff", size: 0.65 },
     { k: "birds", r: [0.1, 0.06, 0.9, 0.3], every: 12, n: 3, color: "rgba(255,255,255,.95)", size: 1 },
@@ -809,7 +826,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Затонувший баркас: зелёный туман, вороны, мёртвая зыбь
   sunken_boat: [
     { k: "water", r: [0, 0.64, 1, 1], amp: 1.6, speed: 0.7 },
-    { k: "mist", r: [0, 0.5, 1, 0.68], n: 9, color: "rgba(225,240,215,1)", alpha: 0.3, speed: 1 },
+    { k: "mist", r: [0, 0.5, 1, 0.68], n: 9, color: "rgba(225,240,215,1)", alpha: 0.3, speed: 0.5 },
     { k: "birds", r: [0.3, 0.15, 0.9, 0.35], every: 15, n: 3, color: "rgba(30,35,30,.85)", size: 0.9 },
     { k: "rings", r: [0.1, 0.68, 0.9, 0.9], every: 8 }
   ],
@@ -847,7 +864,7 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "fall", r: [0.26, 0.1, 0.33, 0.37], n: 16, color: "rgba(235,250,255,1)", speed: 1.1 },
     { k: "fall", r: [0.43, 0.1, 0.51, 0.37], n: 16, color: "rgba(235,250,255,1)", speed: 1.2 },
     { k: "fall", r: [0.6, 0.1, 0.67, 0.37], n: 16, color: "rgba(235,250,255,1)", speed: 1.05 },
-    { k: "mist", r: [0.05, 0.33, 0.95, 0.43], n: 8, color: "rgba(250,255,255,1)", alpha: 0.35, speed: 3 },
+    { k: "mist", r: [0.05, 0.33, 0.95, 0.43], n: 8, color: "rgba(250,255,255,1)", alpha: 0.35, speed: 0.5 },
     { k: "sway", poly: [[0, 0], [0.16, 0], [0.16, 0.08], [0, 0.1]], amp: 1.2 },
     { k: "sway", poly: [[0.84, 0], [1, 0], [1, 0.1], [0.84, 0.08]], amp: 1.2, speed: 1.1 },
     { k: "water", r: [0, 0.42, 1, 0.96], amp: 1.8, speed: 1 },
@@ -882,6 +899,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Открытое море: солнце между скал, большая зыбь, стая чаек
   open_sea: [
+    { k: "clouds", v: 0.09 },
     { k: "water", r: [0, 0.375, 1, 1], amp: 2.6, speed: 1.2 },
     { k: "glints", r: [0.38, 0.38, 0.6, 1], n: 12, color: "#ffd59a", size: 0.75 },
     { k: "birds", r: [0.05, 0.13, 0.95, 0.3], every: 10, n: 5, color: "rgba(30,25,30,.85)", size: 0.8 },
@@ -890,7 +908,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Тунцовая банка: волна бьёт в маяк, летят брызги, чайки кружат
   tuna_bank: [
     { k: "motes", r: [0.48, 0.02, 0.68, 0.38], n: 22, color: "#ffffff", size: 0.4, rise: 0.04, blink: 2 },
-    { k: "mist", r: [0.3, 0.33, 0.85, 0.45], n: 7, color: "rgba(250,252,255,1)", alpha: 0.3, speed: 4 },
+    { k: "mist", r: [0.3, 0.33, 0.85, 0.45], n: 7, color: "rgba(250,252,255,1)", alpha: 0.3, speed: 0.5 },
     { k: "water", r: [0, 0.42, 1, 1], amp: 2.8, speed: 1.4 },
     { k: "glints", r: [0, 0.45, 1, 0.9], n: 10, color: "#ffffff", size: 0.65 },
     { k: "birds", r: [0.05, 0.05, 0.95, 0.3], every: 9, n: 4, color: "rgba(255,255,255,.95)", size: 1 }
@@ -908,7 +926,7 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "glow", at: [0.42, 0.12], size: 0.15, color: "rgba(255,90,30,1)", alpha: 0.6, flicker: true },
     { k: "glow", at: [0.5, 0.25], size: 0.22, color: "rgba(255,80,30,1)", alpha: 0.35, flicker: true },
     { k: "motes", r: [0.32, 0.04, 0.55, 0.3], n: 18, color: "#ff6a2a", size: 0.45, rise: 0.02, blink: 2 },
-    { k: "mist", r: [0.55, 0.24, 0.85, 0.33], n: 5, color: "rgba(255,240,235,1)", alpha: 0.25, speed: 1.5 },
+    { k: "mist", r: [0.55, 0.24, 0.85, 0.33], n: 5, color: "rgba(255,240,235,1)", alpha: 0.25, speed: 0.5 },
     { k: "water", r: [0, 0.37, 1, 1], amp: 1.8, speed: 0.9 },
     { k: "glints", r: [0.3, 0.38, 0.6, 0.9], n: 10, color: "#ff6a40", size: 0.7 }
   ],
@@ -926,7 +944,7 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "meteor", r: [0.05, 0.02, 0.95, 0.25], every: 7 },
     { k: "glow", at: [0.74, 0.135], size: 0.12, color: "rgba(255,230,240,1)", alpha: 0.35, pulse: 0.5 },
     { k: "fall", r: [0.15, 0.405, 0.85, 0.5], n: 45, color: "rgba(180,200,255,1)", speed: 0.8 },
-    { k: "mist", r: [0.1, 0.37, 0.9, 0.47], n: 8, color: "rgba(210,220,255,1)", alpha: 0.3, speed: 2 },
+    { k: "mist", r: [0.1, 0.37, 0.9, 0.47], n: 8, color: "rgba(210,220,255,1)", alpha: 0.3, speed: 0.5 },
     { k: "motes", r: [0.15, 0.25, 0.85, 0.47], n: 20, color: "#8fd8ff", size: 0.5, rise: 0.008, blink: 1.3 },
     { k: "water", r: [0, 0.5, 1, 1], amp: 2.2, speed: 1 },
     { k: "glints", r: [0, 0.52, 1, 0.9], n: 9, color: "#d8e0ff", size: 0.65 }
@@ -957,7 +975,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Остров парусника: облака плывут, ручей с вершины, стая птиц, розовая вода
   sailfish_isle: [
-    { k: "clouds", r: [0, 0.3, 0.2, 0.48], amp: 8, period: 40 },
+    { k: "clouds", v: 0.17 },
     { k: "fall", r: [0.565, 0.3, 0.59, 0.46], n: 6, color: "rgba(240,250,255,1)", speed: 0.9 },
     { k: "water", r: [0, 0.505, 1, 1], amp: 2.4, speed: 1.1 },
     { k: "glints", r: [0, 0.52, 1, 0.9], n: 10, color: "#ffc6dc", size: 0.65 },
@@ -966,11 +984,10 @@ export const AMBIENT: Record<string, Fx[]> = {
   // Небесные водопады (платная): летающие острова, струи и радужные брызги, лучи, золотые искры, стаи птиц
   sky_falls: [
     { k: "rays", r: [0.15, 0, 0.85, 0.45], n: 8, colors: ["rgba(255,255,240,1)", "rgba(220,250,255,1)"], alpha: 0.12, width: 0.05, tilt: 0.1, speed: 0.6 },
-    { k: "clouds", r: [0, 0.27, 0.16, 0.42], amp: 8, period: 38 },
     { k: "fall", r: [0.395, 0.17, 0.415, 0.36], n: 8, color: "rgba(240,255,255,1)", speed: 1 },
     { k: "fall", r: [0.71, 0.12, 0.735, 0.38], n: 8, color: "rgba(240,255,255,1)", speed: 1.1 },
     { k: "fall", r: [0.3, 0.33, 0.62, 0.43], n: 30, color: "rgba(240,255,255,1)", speed: 1.4 },
-    { k: "mist", r: [0.08, 0.37, 0.92, 0.46], n: 9, color: "rgba(250,255,255,1)", alpha: 0.4, speed: 3 },
+    { k: "mist", r: [0.08, 0.37, 0.92, 0.46], n: 9, color: "rgba(250,255,255,1)", alpha: 0.4, speed: 0.5 },
     { k: "glow", at: [0.5, 0.3], size: 0.4, color: "rgba(255,240,200,1)", alpha: 0.12, pulse: 0.5 },
     { k: "motes", r: [0.05, 0.05, 0.95, 0.45], n: 18, color: "#fff6c0", size: 0.45 },
     { k: "water", r: [0, 0.44, 1, 1], amp: 2, speed: 1 },
@@ -1037,7 +1054,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   rusty_canal: [
     { k: "fall", r: [0.4, 0.15, 0.5, 0.38], n: 22, color: "rgba(150,255,80,1)", speed: 1 },
     { k: "glow", at: [0.45, 0.25], size: 0.3, color: "rgba(120,255,60,1)", alpha: 0.25, pulse: 0.7 },
-    { k: "mist", r: [0, 0.34, 1, 0.48], n: 8, color: "rgba(160,255,120,1)", alpha: 0.25, speed: 1.5 },
+    { k: "mist", r: [0, 0.34, 1, 0.48], n: 8, color: "rgba(160,255,120,1)", alpha: 0.25, speed: 0.5 },
     { k: "water", r: [0, 0.46, 1, 1], amp: 1.8, speed: 0.8 },
     { k: "glow", at: [0.25, 0.6], size: 0.12, color: "rgba(120,255,60,1)", alpha: 0.3, pulse: 1.1 },
     { k: "glow", at: [0.65, 0.62], size: 0.12, color: "rgba(120,255,60,1)", alpha: 0.3, pulse: 0.8 },
@@ -1052,7 +1069,7 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "glow", at: [0.82, 0.23], size: 0.05, color: "rgba(200,255,60,1)", alpha: 0.9, pulse: 1.2 },
     { k: "glow", at: [0.9, 0.23], size: 0.05, color: "rgba(200,255,60,1)", alpha: 0.9, pulse: 1.2 },
     { k: "glow", at: [0.5, 0.33], size: 0.45, color: "rgba(255,80,220,1)", alpha: 0.14, pulse: 0.5 },
-    { k: "mist", r: [0, 0.28, 1, 0.42], n: 8, color: "rgba(255,150,230,1)", alpha: 0.2, speed: 1.5 },
+    { k: "mist", r: [0, 0.28, 1, 0.42], n: 8, color: "rgba(255,150,230,1)", alpha: 0.2, speed: 0.5 },
     { k: "water", r: [0, 0.41, 1, 0.95], amp: 1.8, speed: 0.8 },
     { k: "glints", r: [0, 0.43, 1, 0.9], n: 10, color: "#ff7ae0", size: 0.7 },
     { k: "motes", r: [0.05, 0.05, 0.95, 0.6], n: 14, color: "#ff8af0", size: 0.5, rise: 0.008 },
@@ -1086,13 +1103,11 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "lightning", r: [0.35, 0, 0.75, 0.4], every: 5, flash: 0.28, width: 1.2 },
     { k: "lightning", r: [0.05, 0, 0.35, 0.3], every: 8.3, flash: 0.15 },
     { k: "rain", n: 90, slant: 0.3, alpha: 0.3 },
-    { k: "mist", r: [0, 0.33, 0.45, 0.46], n: 7, color: "rgba(230,240,245,1)", alpha: 0.3, speed: 4 },
+    { k: "mist", r: [0, 0.33, 0.45, 0.46], n: 5, color: "rgba(230,240,245,1)", alpha: 0.22, speed: 0.5 },
     { k: "water", r: [0, 0.5, 1, 1], amp: 3.2, speed: 1.6 }
   ],
   // Кладбище китов: луна мерцает, призрачный туман и огоньки, облака плывут
   whale_graveyard: [
-    { k: "clouds", r: [0, 0.22, 0.3, 0.37], amp: 9, period: 45 },
-    { k: "clouds", r: [0.7, 0.22, 1, 0.37], amp: 9, period: 52 },
     { k: "glow", at: [0.37, 0.2], size: 0.35, color: "rgba(200,230,255,1)", alpha: 0.15, pulse: 0.4 },
     { k: "mist", r: [0, 0.35, 1, 0.5], n: 9, color: "rgba(200,225,245,1)", alpha: 0.3 },
     { k: "motes", r: [0.05, 0.2, 0.95, 0.5], n: 14, color: "#bfe8ff", size: 0.5 },
@@ -1103,8 +1118,6 @@ export const AMBIENT: Record<string, Fx[]> = {
   last_lighthouse: [
     { k: "stars", r: [0, 0, 1, 0.3], n: 45 },
     { k: "meteor", r: [0, 0, 1, 0.25], every: 5 },
-    { k: "clouds", r: [0, 0.18, 0.38, 0.33], amp: 9, period: 42 },
-    { k: "clouds", r: [0.62, 0.18, 1, 0.36], amp: 9, period: 50 },
     { k: "glow", at: [0.5, 0.15], size: 0.2, color: "rgba(255,210,130,1)", alpha: 0.4, pulse: 0.9 },
     { k: "beam", at: [0.5, 0.165], len: 0.9, speed: 0.7, alpha: 0.4 },
     { k: "motes", r: [0.3, 0.05, 0.7, 0.45], n: 16, color: "#ffd890", size: 0.45, rise: 0.008 },
@@ -1132,8 +1145,7 @@ export const AMBIENT: Record<string, Fx[]> = {
   ],
   // Атолл: бирюзовая вода играет, блики солнца, качаются пальмы, чайки
   coral_atoll: [
-    { k: "clouds", r: [0, 0.15, 0.12, 0.33], amp: 8, period: 46 },
-    { k: "clouds", r: [0.84, 0.12, 1, 0.32], amp: 8, period: 40 },
+    { k: "clouds", v: 0.2 },
     { k: "sway", poly: [[0.2, 0.215], [0.72, 0.215], [0.72, 0.26], [0.2, 0.26]], amp: 1 },
     { k: "water", r: [0, 0.37, 1, 1], amp: 2.6, speed: 1.1 },
     { k: "glints", r: [0, 0.37, 1, 1], n: 22, color: "#ffffff", size: 0.8 },
@@ -1158,7 +1170,7 @@ export const AMBIENT: Record<string, Fx[]> = {
     { k: "water", r: [0, 0.49, 1, 1], amp: 2.4, speed: 0.9 },
     { k: "fall", r: [0.475, 0.27, 0.535, 0.46], n: 26, color: "rgba(220,250,255,1)", speed: 0.9 },
     { k: "fall", r: [0.44, 0.38, 0.58, 0.47], n: 18, color: "rgba(255,230,170,1)", speed: 1.2 },
-    { k: "mist", r: [0.2, 0.44, 0.8, 0.5], n: 6, color: "rgba(255,225,170,1)", alpha: 0.3, speed: 2 },
+    { k: "mist", r: [0.2, 0.44, 0.8, 0.5], n: 6, color: "rgba(255,225,170,1)", alpha: 0.3, speed: 0.5 },
     { k: "glow", at: [0.425, 0.195], size: 0.05, color: "rgba(255,200,80,1)", alpha: 0.9, pulse: 0.9 },
     { k: "glow", at: [0.585, 0.195], size: 0.05, color: "rgba(255,200,80,1)", alpha: 0.9, pulse: 0.9 },
     { k: "glow", at: [0.17, 0.22], size: 0.09, color: "rgba(255,150,50,1)", alpha: 0.8, flicker: true },

@@ -4,24 +4,25 @@ import type { ScreenProps } from "../App";
 import { useState } from "react";
 import { Trophies } from "../components/Trophies";
 import { THEMES, setThemePref, themePref, type ThemePref } from "../theme";
+import { getSetting, setSetting, type SettingKey } from "../settings";
 
 export function ProfileScreen(props: ScreenProps) {
-  const [view, setView] = useState<"profile" | "trophies">("profile");
+  const [view, setView] = useState<"profile" | "trophies" | "settings">("profile");
   const { t } = props;
   return (
     <div className="list">
-      <div className="seg">
+      <div className="seg three">
         <button className={view === "profile" ? "on" : ""} onClick={() => setView("profile")}>{t("tabProfile")}</button>
         <button className={view === "trophies" ? "on" : ""} onClick={() => setView("trophies")}>{t("segTrophies")}</button>
+        <button className={view === "settings" ? "on" : ""} onClick={() => setView("settings")}>{t("segSettings")}</button>
       </div>
-      {view === "profile" ? <Profile {...props} /> : <Trophies {...props} />}
+      {view === "profile" ? <Profile {...props} /> : view === "trophies" ? <Trophies {...props} /> : <Settings {...props} />}
     </div>
   );
 }
 
-function Profile({ state, t, run }: ScreenProps) {
+function Profile({ state, t }: ScreenProps) {
   const p = state.player;
-  const [theme, setTheme] = useState<ThemePref>(themePref);
   const n = (x: number) => x.toLocaleString(p.lang === "ru" ? "ru-RU" : "en-US");
   return <>
       <section>
@@ -36,6 +37,27 @@ function Profile({ state, t, run }: ScreenProps) {
         {SLOTS.map((s) => (
           <div className="row" key={s}><span>{t(`slot_${s}` as MsgKey)}</span><b>{GEAR_BY_ID[p.loadout[s]]?.name[p.lang]}</b></div>
         ))}
+      </section>
+  </>;
+}
+
+const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Settings({ state, t, run }: ScreenProps) {
+  const p = state.player;
+  const [theme, setTheme] = useState<ThemePref>(themePref);
+  const [on, setOn] = useState({ animations: getSetting("animations"), sound: getSetting("sound") });
+  const flip = (k: SettingKey) => { setSetting(k, !on[k]); setOn({ ...on, [k]: !on[k] }); };
+  const toggle = (k: SettingKey, label: string, hint: string) => (
+    <label className="row toggle">
+      <span>{label}<small>{hint}</small></span>
+      <input type="checkbox" role="switch" checked={on[k]} onChange={() => flip(k)} />
+    </label>
+  );
+  return <>
+      <section>
+        {toggle("animations", t("setAnimations"), on.animations && reducedMotion() ? t("setReducedMotion") : t("setAnimationsHint"))}
+        {toggle("sound", t("setSound"), t("setSoundHint"))}
       </section>
       <section>
         <h3>{t("theme")}</h3>
