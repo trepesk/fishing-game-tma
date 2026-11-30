@@ -43,13 +43,13 @@
 /* Круглая «Рыбалка»: акцентный круг, подпись под ним */
 .tabs button.main, [data-ui] .tabs button.main, [data-ui] .app:not([data-tab="fish"]) .tabs button.main {
   width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; display: grid; justify-items: center; gap: 4px; color: #fff; overflow: visible; }
-.tabs button.main .ico { display: grid; place-items: center; width: 56px; height: 56px; margin-top: -22px; border-radius: 50%;
+.tabs button.main .ico { display: grid; place-items: center; width: 56px; height: 56px; margin-top: -6px; border-radius: 50%;
   background: var(--acc, #fff); color: var(--acc-ink, #0b1620); box-shadow: 0 0 0 5px #000, 0 6px 24px rgba(198, 242, 78, .3); transition: transform .15s; }
 .app[data-tab="fish"] .tabs button.main .ico { box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
 [data-ui="light"] .tabs button.main .ico { box-shadow: 0 0 0 5px rgba(255, 255, 255, .8), 0 6px 18px rgba(29, 111, 242, .3); }
 .tabs button.main:active .ico { transform: scale(.94); }
 .tabs button.main .ico svg { width: 28px; height: 28px; stroke-width: 2.2; }
-.tabs button.main .lbl { display: block; font-weight: 600; color: inherit; }
+.tabs button.main .lbl { display: none; }
 [data-ui="light"] .app:not([data-tab="fish"]) .tabs button.main { color: #0f1c2a; }
 .tabs button.main.on .lbl { color: var(--acc); }
 /* Счётчик улова на рюкзаке */
