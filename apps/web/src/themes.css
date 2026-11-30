@@ -225,7 +225,7 @@
 .tn-track i { display: block; height: 100%; border-radius: inherit; background: var(--tn, #37d67a); transition: width .4s ease; }
 .tonus.live .tn-track i { transition: none; }
 .tonus-slot { position: absolute; z-index: 2; left: 12px; top: calc(var(--top-h) + 48px); }
-.hint.tn-hint { justify-self: center; margin: 0 auto 10px; padding: 6px 12px; border-radius: 14px; font-size: 13px; text-shadow: none; background: rgba(14, 22, 30, .5); border: 1px solid rgba(255, 255, 255, .18); }
+.hint.tn-hint { justify-self: center; margin: 0 auto 10px; padding: 6px 12px; border-radius: 14px; font-size: 13px; text-shadow: none; background: rgba(12, 13, 15, .55); border: 1px solid rgba(255, 255, 255, .18); }
 .hint.tn-hint.low { color: #ffd0a0; border-color: rgba(255, 176, 46, .6); }
 
 /* Перекус: шкала крупно и еда из рюкзака */

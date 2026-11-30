@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, karmaForRelease, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey, type Treasure } from "@bite/shared";
+import { TONUS, Retrieve, castMeters, castPowerAt, isRetrieve, retrieveParams, FIGHT_START_TENSION, FISH_BY_ID, GEAR_BY_ID, REGIONS, karmaForRelease, Fight, LOCATIONS, LOCATION_BY_ID, gearRisk, pressedAt, resolveLoadout, spinRetrieveMs, tackleProblem, type MsgKey, type Treasure } from "@bite/shared";
 import { api } from "../api";
 import type { ActiveTournament, ScreenProps } from "../App";
 import { CatchDialog } from "../components/CatchDialog";
@@ -354,17 +354,37 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
           </div>
           <button className="mini ghost" disabled={!idle} onClick={() => setTour(null)}>{t("tLeave")}</button>
         </div>
-      ) : idle && chargePower == null && (
-        // Кнопка локации видна, только пока удочка на берегу: во время ловли она не мешает и сменить место нельзя
-        <button className="locbtn" onClick={() => setPickLoc((v) => !v)}>
-          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
-          {loc.name[lang]}{loc.reserve ? ` · ${t("reserve")}` : ""}
-          {chumOn && <em className="chumchip">{GEAR_BY_ID[state.chum!.id]?.name[lang]} · {chumLeft(state.chum!.until, t)}</em>}
-        </button>
+      ) : idle && chargePower == null && !pickLoc && (
+        // Сводка сверху, пока удочка на берегу: водоём, тонус и карма, турнир и задания. Во время ловли не мешает
+        <div className="hud-panel">
+          <div className="hud-loc">
+            <button className="hud-loc-name" onClick={() => setPickLoc(true)}>
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2z M7 3v12 M13 5v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+              <b>{loc.name[lang]}</b>
+              <em>{loc.reserve ? t("reserve") : REGIONS.find((r) => r.id === loc.regionId)?.name[lang]}</em>
+            </button>
+            <button className="hud-chg" onClick={() => setPickLoc(true)}>{t("hudChange")}</button>
+          </div>
+          {chumOn && <p className="hud-chum">{GEAR_BY_ID[state.chum!.id]?.name[lang]} · {chumLeft(state.chum!.until, t)}</p>}
+          <div className="hud-meters">
+            <button className={`hud-meter tn ${tonus / Math.max(1, tonusMax) < 0.25 ? "low" : ""}`} onClick={() => setSnacks(true)} aria-label={`${t("tonus")} ${Math.floor(tonus)} / ${tonusMax}`}>
+              <small><span>{t("tonus")}</span><span className="plus">+</span></small>
+              <b>{Math.floor(tonus)}</b>
+              <i><em style={{ width: `${Math.min(100, (tonus / Math.max(1, tonusMax)) * 100)}%` }} /></i>
+            </button>
+            <button className="hud-meter km" onClick={() => setKarmaOpen(true)} aria-label={`${t("karma")} ${Math.floor(karma)} / ${karmaMax}`}>
+              <small><span>{t("karma")}</span></small>
+              <b>{fmtKarma(karma)}</b>
+              <i><em style={{ width: `${Math.min(100, (karma / Math.max(1, karmaMax)) * 100)}%` }} /></i>
+            </button>
+          </div>
+          <TourRail variant="panel" state={state} t={t} run={run} hidden={snacks || karmaOpen} onFish={setTour}
+            after={onQuests && <QuestChip state={state} t={t} onClick={onQuests} />} />
+        </div>
       )}
 
       {/* Тонус виден, только пока удочка на берегу: нажатие открывает перекус */}
-      {!pickLoc && chargePower == null && idle && (
+      {!pickLoc && chargePower == null && idle && tour && (
         <div className={`tonus-slot ${tour ? "tour" : ""}`}>
           <TonusChip value={tonus} max={tonusMax} t={t} onClick={() => setSnacks(true)} />
           {/* Карма: в турнире не действует, поэтому там не показываем */}
@@ -372,8 +392,6 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
         </div>
       )}
       {/* Идущие турниры колонкой слева: таймер до конца, по нажатию подробности. Во время ловли в зачёт не нужны */}
-      {!tour && <TourRail state={state} t={t} run={run} hidden={!idle || pickLoc || snacks || karmaOpen || chargePower != null} onFish={setTour}
-        after={onQuests && <QuestChip state={state} t={t} onClick={onQuests} />} />}
       {karmaOpen && idle && <KarmaSheet state={state} t={t} onClose={() => setKarmaOpen(false)} />}
       {snacks && idle && <SnackSheet state={state} t={t} run={run} onClose={() => setSnacks(false)} onShop={() => { setSnacks(false); toShop(); }} />}
 
@@ -383,7 +401,7 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
       )}
 
       {idle && !pickLoc && chargePower == null && (
-        <GearDock state={state} t={t} run={run} inHands={inHands} locked={kit} bad={problem === "reel_mismatch" ? "reel" : problem === "bait_mismatch" ? "bait" : problem === "water_mismatch" ? "rod" : null} />
+        <GearDock strip state={state} t={t} run={run} inHands={inHands} locked={kit} bad={problem === "reel_mismatch" ? "reel" : problem === "bait_mismatch" ? "bait" : problem === "water_mismatch" ? "rod" : null} />
       )}
       {bgLoading && idle && !pickLoc && <LocationLoading loc={loc} lang={lang} progress={bg.progress} t={t} known={state.trophies} />}
       {idle && chargePower != null && (
@@ -430,10 +448,12 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
             {result.lost?.some((id) => state.broken.includes(id)) ? <span>{t("brokenGear")}</span> : null}
           </div>
         ) : (
-          <p className="hint">{problemText ?? (kit ? t("tGear_kit") : `${baitGear?.name[lang] ?? t("slot_bait")}: ${baitLeft} ${t("pcs")}`)}</p>
+          (problemText || kit) ? <p className="hint">{problemText ?? t("tGear_kit")}</p> : null
         )}
 
         {idle && !problem && risk !== "safe" && <p className={`hint risk ${risk}`}>{t(risk === "danger" ? "riskDanger" : "riskTrophy")}</p>}
+        {/* Место под полосу снастей: она лежит над кнопкой заброса */}
+        {idle && !pickLoc && chargePower == null && <div className="gstrip-space" />}
         {idle && (bgLoading
           ? <button className="big" disabled>{t("loadingShort")}</button>
           : noTonus && baitLeft > 0 && !problem

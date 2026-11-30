@@ -113,6 +113,11 @@ const ru = {
   loadingShort: "Загрузка…",
   bitesHere: "Здесь клюёт",
   tipLabel: "Совет",
+  splashTag: "Играй и зарабатывай",
+  tSegLive: "Идут", tSegSoon: "Скоро", tSegDone: "Итоги", tfFund: "Фонд", tNoneHere: "Здесь пока пусто",
+  statDone: "Выполнено", statReady: "Готово", statActive: "В работе",
+  profCaught: "Поймано", profSpecies: "Видов", profRecord: "Рекорд", profToLevel: "опыта до уровня",
+  buildIncome: "Доход в день", buildCount: "Построек",
   tip1: "Подсекайте, когда поплавок уходит под воду, а не когда он только дрогнул.",
   tip2: "Следите за шкалой натяжения: в красной зоне леска может лопнуть.",
   tip3: "Наживка решает, кто клюнет: в магазине видно, какая рыба берёт на каждую.",
@@ -473,6 +478,12 @@ const ru = {
   g_release: "Отпустить рыбу из садка", g_tournament: "Принять участие в турнирах", g_repair: "Починить удилище",
   g_build: "Построить заведение", g_craft: "Сделать вещи в мастерской", g_butcher: "Разделать рыбу", g_order: "Выполнить заказы",
   err_quest_not_done: "Задание ещё не выполнено", err_already_claimed: "Награда уже получена",
+  tabHome: "Главная", homeBalance: "Баланс", homeToday: "за сегодня", homeLevelNext: "Уровень", homeHere: "Вы здесь", homeGo: "Ловить",
+  homeSpawns: "Водится", homeKeepnet: "В садке", homeKeepnetEmpty: "Садок пуст: пора за уловом", homeSell: "Продать",
+  homeTours: "Турниры", homeToursNone: "Сейчас турниров нет", homeAll: "Все", homePrize: "призы", homeReg: "набор",
+  homeQuestsReady: "награды ждут", homeRecords: "Рекорды", homeFriends: "Друзья", homeRecordsNone: "Здесь появятся ваши самые крупные рыбы",
+  homeFriendsSoon: "Скоро: зовите друзей и соревнуйтесь с ними за рекорды", homeTimes: "раз", homeOpen: "Открыть все", homeHot: "Дороже всего сегодня", homeHotLeft: "обновится через",
+  dealTitle: "Акция дня", dealBuy: "Купить", dealOwned: "Уже есть", dealGetPearls: "Пополнить", lvlShort: "Ур.", hudChange: "Сменить", tLiveShort: "Идёт", shopCoinShelf: "За монеты", shopRepair: "Починить", bagItems: "Предметов", bagTackle: "Снасть",
   error: "Что-то пошло не так"
 };
 
@@ -591,6 +602,11 @@ const en: Record<MsgKey, string> = {
   loadingShort: "Loading…",
   bitesHere: "Biting here",
   tipLabel: "Tip",
+  splashTag: "Play and earn",
+  tSegLive: "Live", tSegSoon: "Soon", tSegDone: "Results", tfFund: "Prize pool", tNoneHere: "Nothing here yet",
+  statDone: "Done", statReady: "Ready", statActive: "In progress",
+  profCaught: "Caught", profSpecies: "Species", profRecord: "Record", profToLevel: "XP to level",
+  buildIncome: "Income per day", buildCount: "Buildings",
   tip1: "Strike when the float goes under, not when it just twitches.",
   tip2: "Watch the tension gauge: in the red zone the line can snap.",
   tip3: "Bait decides who bites: the shop shows which fish take each one.",
@@ -951,6 +967,12 @@ const en: Record<MsgKey, string> = {
   g_release: "Release fish from the keepnet", g_tournament: "Take part in tournaments", g_repair: "Repair a rod",
   g_build: "Build a venue", g_craft: "Make items in the workshop", g_butcher: "Clean fish", g_order: "Complete orders",
   err_quest_not_done: "The quest is not finished yet", err_already_claimed: "Reward already claimed",
+  tabHome: "Home", homeBalance: "Balance", homeToday: "today", homeLevelNext: "Level", homeHere: "You're here", homeGo: "Fish",
+  homeSpawns: "Lives here", homeKeepnet: "Keepnet", homeKeepnetEmpty: "Keepnet is empty: time to catch", homeSell: "Sell",
+  homeTours: "Tournaments", homeToursNone: "No tournaments right now", homeAll: "All", homePrize: "prizes", homeReg: "sign-up",
+  homeQuestsReady: "rewards waiting", homeRecords: "Records", homeFriends: "Friends", homeRecordsNone: "Your biggest fish will show up here",
+  homeFriendsSoon: "Coming soon: invite friends and race them for records", homeTimes: "times", homeOpen: "Open all", homeHot: "Top prices today", homeHotLeft: "refresh in",
+  dealTitle: "Deal of the day", dealBuy: "Buy", dealOwned: "Owned", dealGetPearls: "Top up", lvlShort: "Lv.", hudChange: "Change", tLiveShort: "Live", shopCoinShelf: "For coins", shopRepair: "Repair", bagItems: "Items", bagTackle: "Tackle",
   error: "Something went wrong"
 };
 

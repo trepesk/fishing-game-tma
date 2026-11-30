@@ -1,17 +1,17 @@
 import { tg } from "./telegram";
 
-/** Тема меню: как в Telegram (или в системе вне Telegram), светлая или тёмная. Хранится на устройстве. */
+/** Тема меню: тёмная по умолчанию (стиль игры), светлая или как в Telegram. Хранится на устройстве. */
 export type ThemePref = "auto" | "light" | "dark";
 export const THEMES: ThemePref[] = ["auto", "light", "dark"];
 const KEY = "theme";
 /** Цвет шапки и фона Telegram под тему, чтобы не было полосы другого цвета */
-const CHROME = { light: "#f5f8fb", dark: "#121a23" } as const;
+const CHROME = { light: "#f5f8fb", dark: "#000000" } as const;
 
 export function themePref(): ThemePref {
   try {
     const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "auto";
-  } catch { return "auto"; }
+    return v === "light" || v === "auto" ? v : "dark";
+  } catch { return "dark"; }
 }
 
 function resolve(p: ThemePref): "light" | "dark" {
@@ -27,7 +27,7 @@ export function applyTheme(p: ThemePref = themePref()): void {
 }
 
 export function setThemePref(p: ThemePref): void {
-  try { if (p === "auto") localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch { /* приватный режим */ }
+  try { localStorage.setItem(KEY, p); } catch { /* приватный режим */ }
   applyTheme(p);
 }
 

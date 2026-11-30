@@ -7,6 +7,7 @@ import { api } from "../api";
 import type { ScreenProps } from "../App";
 import { FishArt } from "../components/FishArt";
 import { LocImg } from "../components/WorldMap";
+import { PageHead } from "../components/PageHead";
 
 /** Куда отправить игрока из задания: край и, если есть, водоём */
 export interface MapGoal { region: string; loc?: string }
@@ -73,7 +74,7 @@ function QuestArt({ q, known }: { q: Quest; known: Record<string, unknown> }) {
   return <i className={`q-ico k-${g.kind}`} />;
 }
 
-export function QuestsScreen({ state, t, run, onGo }: ScreenProps & { onGo: (goal: MapGoal) => void }) {
+export function QuestsScreen({ state, t, run, onGo, toPearls }: ScreenProps & { onGo: (goal: MapGoal) => void }) {
   const lang = state.player.lang;
   const level = state.player.level;
   const here = LOCATION_BY_ID[state.player.locationId]?.regionId ?? REGIONS[0]!.id;
@@ -98,14 +99,21 @@ export function QuestsScreen({ state, t, run, onGo }: ScreenProps & { onGo: (goa
 
   return (
     <div className="list quests">
-      <div className="q-head">
-        <h2>{t("questsTitle")}</h2>
-        <small>{t("q_doneCount")}: {claimed.size}</small>
-      </div>
-      <div className="q-regions">
+      <PageHead title={t("questsTitle")} coins={state.player.coins} pearls={state.player.pearls} lang={lang} onPearls={toPearls} />
+      {(() => {
+        const c = questCounts(state);
+        return (
+          <div className="pg-stats">
+            <div><small>{t("statDone")}</small><b>{claimed.size}</b></div>
+            <div><small>{t("statReady")}</small><b className={c.ready ? "up" : ""}>{c.ready}</b></div>
+            <div><small>{t("statActive")}</small><b>{c.active}</b></div>
+          </div>
+        );
+      })()}
+      <div className="segs q-regions">
         {regions.map(({ r, ready }) => (
           <button key={r.id} className={r.id === regionId ? "on" : ""} onClick={() => { setRegionId(r.id); setShowDone(false); }}>
-            {r.name[lang]}{ready > 0 && <b>{ready}</b>}
+            {r.name[lang]}{ready > 0 && <em>{ready}</em>}
           </button>
         ))}
       </div>
@@ -117,7 +125,7 @@ export function QuestsScreen({ state, t, run, onGo }: ScreenProps & { onGo: (goa
           const done = p >= questTarget(q.goal);
           const { verb, chips } = goalParts(q.goal, lang, t);
           return (
-            <button key={q.id} className={`q-row tier${q.tier} ${done ? "done" : ""}`} onClick={() => setOpenId(q.id)}>
+            <div key={q.id} role="button" tabIndex={0} className={`q-row tier${q.tier} ${done ? "done" : ""}`} onClick={() => setOpenId(q.id)} onKeyDown={(e) => { if (e.key === "Enter") setOpenId(q.id); }}>
               <QuestArt q={q} known={state.trophies} />
               <span className="q-body">
                 <span className="q-title"><b>{q.title[lang]}</b><em className={`q-tier t${q.tier}`}>{t(`q_tier${q.tier}` as MsgKey)}</em></span>
@@ -127,8 +135,9 @@ export function QuestsScreen({ state, t, run, onGo }: ScreenProps & { onGo: (goa
                   <small>{done ? t("q_ready") : progressText(q.goal, p, lang, t)}</small>
                   <Reward q={q} lang={lang} t={t} />
                 </span>
+                {done && <button className="q-claimbtn" onClick={(e) => { e.stopPropagation(); void run(() => api.claimQuest(q.id)); }}>{t("q_claim")}</button>}
               </span>
-            </button>
+            </div>
           );
         })}
         {next && <p className="q-next">{t("q_more")} {next.level}</p>}

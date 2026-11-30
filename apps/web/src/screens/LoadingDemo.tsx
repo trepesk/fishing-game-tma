@@ -78,7 +78,7 @@ export function BagSkeleton() {
 
 export function LoadingDemo() {
   const s = new URLSearchParams(location.search).get("s") ?? "splash";
-  if (s === "splash") return <Splash title={T("appName")} progress={64} step={T("loadLocation")} tipLabel={T("tipLabel")} tip={T("tip1")} />;
+  if (s === "splash") return <Splash title={T("appName")} tagline={T("splashTag")} tipIndex={0} progress={64} step={T("loadLocation")} tipLabel={T("tipLabel")} tip={T("tip1")} />;
   if (s === "shop") return <Shell tab="shop"><ShopSkeleton /></Shell>;
   if (s === "bag") return <Shell tab="bag"><BagSkeleton /></Shell>;
   if (s === "boot") return <Shell tab="bag" top={false}><BagSkeleton /></Shell>;

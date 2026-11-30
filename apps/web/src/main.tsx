@@ -13,10 +13,12 @@ import { initTelegram } from "./telegram";
 import { initTheme } from "./theme";
 import "./styles.css";
 import "./themes.css";
+import "./crypto.css";
 import "./loading.css";
 import { LoadingDemo } from "./screens/LoadingDemo";
+import { CatchDemo } from "./screens/CatchDemo";
 
 initTelegram();
 initTheme();
 const demo = new URLSearchParams(location.search).get("demo");
-createRoot(document.getElementById("root")!).render(demo === "loading" ? <LoadingDemo /> : demo === "rods" ? <RodsDemo /> : demo === "reels" ? <ReelsDemo /> : demo === "lines" ? <LinesDemo /> : demo === "tackle" ? <TackleDemo /> : demo === "floats" ? <FloatsDemo /> : demo === "strike" ? <StrikeDemo /> : demo === "retrieve" ? <RetrieveDemo /> : demo === "castpower" ? <CastPowerDemo /> : demo === "ambient" ? <AmbientDemo /> : <App />);
+createRoot(document.getElementById("root")!).render(demo === "loading" ? <LoadingDemo /> : demo === "rods" ? <RodsDemo /> : demo === "reels" ? <ReelsDemo /> : demo === "lines" ? <LinesDemo /> : demo === "tackle" ? <TackleDemo /> : demo === "floats" ? <FloatsDemo /> : demo === "strike" ? <StrikeDemo /> : demo === "retrieve" ? <RetrieveDemo /> : demo === "castpower" ? <CastPowerDemo /> : demo === "ambient" ? <AmbientDemo /> : demo === "catch" ? <CatchDemo /> : <App />);

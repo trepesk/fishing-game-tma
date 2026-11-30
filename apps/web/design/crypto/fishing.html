@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Рыбалка: демо</title>
+<!-- Демо экрана рыбалки в тёмном стиле с лаймовым акцентом. Статичный макет для скриншотов. -->
+<style>
+:root { --card: rgba(12, 13, 15, .72); --card-solid: #141518; --line: rgba(255,255,255,.08); --mute: #9a9da4; --lime: #c6f24e; --lime-ink: #0b0d05; --lime-soft: rgba(198,242,78,.14); --violet: #b48cff; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #26272b; font-family: Inter, -apple-system, system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+.board { display: flex; gap: 40px; padding: 40px; width: max-content; }
+.cap { color: #d8d9dc; font: 600 15px Inter; margin: 0 0 14px 6px; }
+.phone { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; outline: 10px solid #0d0d0f; background: url(../../public/locations/reed_pond.jpg) center/cover; }
+.phone::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,.45), transparent 22%, transparent 60%, rgba(0,0,0,.75) 86%); }
+.phone > * { position: absolute; z-index: 1; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.coin, .pearl { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; }
+.coin { background: radial-gradient(circle at 35% 30%, #fff1b8, #f5c542 55%, #b98a12); }
+.pearl { background: radial-gradient(circle at 35% 30%, #fff, #dfe5ff 45%, #8e9de6); }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.blur { background: var(--card); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--line); }
+
+/* Верх: аватар с уровнем и кольцом опыта, баланс крупно, жемчуг справа */
+.top { top: 50px; left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; }
+.ava { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #1c1d21; }
+.ava svg.ring { position: absolute; inset: -3px; width: 50px; height: 50px; transform: rotate(-90deg); }
+.ava i { position: absolute; right: -6px; bottom: -3px; background: var(--lime); color: var(--lime-ink); font: 800 10px Inter; font-style: normal; padding: 2px 5px; border-radius: 7px; box-shadow: 0 0 0 2px #000; }
+.bal { flex: 1; }
+.bal small { display: block; font-size: 11px; color: #c9cbd0; font-weight: 500; }
+.bal b { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 800; line-height: 1.1; }
+.pill { height: 36px; padding: 0 12px 0 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.sq { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; position: relative; }
+.sq b { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--lime); color: var(--lime-ink); font-size: 10px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
+
+/* Локация */
+.loc { top: 108px; left: 14px; height: 34px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+.loc em { font-style: normal; color: var(--mute); font-weight: 500; }
+
+/* Шкалы тонуса и кармы: компактные чипы с полоской */
+.stats { top: 150px; left: 14px; display: grid; gap: 6px; }
+.stat { height: 32px; padding: 0 10px 0 5px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
+.stat .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink); }
+.stat .ic svg { width: 13px; height: 13px; stroke-width: 2.4; }
+.stat .bar { width: 64px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+.stat .bar i { display: block; height: 100%; background: var(--lime); border-radius: 3px; }
+.stat.karma .ic { background: var(--violet); color: #200b44; }
+.stat.karma .bar i { background: var(--violet); }
+.stat .plus { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; font-size: 13px; margin-right: -4px; }
+
+/* Турнир и задания */
+.cards { top: 228px; left: 14px; width: 200px; display: grid; gap: 8px; }
+.card { border-radius: 16px; padding: 9px 10px; display: flex; align-items: center; gap: 10px; }
+.card .ic { position: relative; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.08); flex: none; }
+.card .ic b { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--lime); color: var(--lime-ink); font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+.card div b { display: block; font-size: 13px; font-weight: 700; }
+.card div small { font-size: 12px; color: var(--mute); font-weight: 600; display: flex; align-items: center; gap: 5px; }
+.card .live { width: 7px; height: 7px; border-radius: 50%; background: #ff5c5c; box-shadow: 0 0 0 3px rgba(255,92,92,.2); }
+.card.ready { border-color: rgba(198,242,78,.45); }
+.card.ready small { color: var(--lime); }
+
+/* Снасти справа */
+.gear { top: 108px; right: 14px; display: grid; gap: 8px; }
+.slot { position: relative; width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; }
+.slot img { width: 36px; height: 36px; object-fit: contain; }
+.slot svg { width: 34px; height: 34px; }
+.slot b { position: absolute; right: -6px; bottom: -6px; min-width: 22px; height: 18px; border-radius: 9px; background: var(--lime); color: var(--lime-ink); font-size: 10px; font-weight: 800; display: grid; place-items: center; padding: 0 5px; box-shadow: 0 0 0 2px #000; }
+.slot.warn { border-color: rgba(255,92,92,.6); }
+
+/* Низ */
+.bottom { left: 16px; right: 16px; bottom: 104px; display: grid; gap: 10px; justify-items: center; }
+.baitchip { height: 30px; padding: 0 12px 0 6px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.baitchip img { width: 22px; height: 22px; }
+.baitchip em { font-style: normal; color: var(--lime); font-weight: 800; }
+.cta { width: 100%; height: 56px; border-radius: 999px; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center; font-size: 17px; font-weight: 800; box-shadow: 0 10px 30px rgba(198,242,78,.25); }
+.cta small { display: block; font-size: 11px; font-weight: 600; opacity: .65; margin-top: -2px; }
+.cta span { text-align: center; line-height: 1.15; }
+
+/* Нижнее меню как в остальных разделах */
+.nav { left: 0; right: 0; bottom: 0; height: 96px; padding: 14px 8px 0; display: grid; grid-template-columns: repeat(5, 1fr); background: linear-gradient(to bottom, rgba(0,0,0,0), #000 26%); }
+.nav div { display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 11px; font-weight: 500; color: #8a8d94; position: relative; }
+.nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav .fab { width: 56px; height: 56px; margin-top: -6px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px #000, 0 6px 24px rgba(198,242,78,.3); }
+.nav .fab svg { width: 28px; height: 28px; stroke-width: 2.2; }
+.nav b { position: absolute; top: -4px; left: 50%; margin-left: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--lime); color: var(--lime-ink); font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+
+/* ---------- Вариант Б: снасти полосой над кнопкой, слева одна сводная карточка ---------- */
+.b .panel { top: 108px; left: 14px; right: 14px; border-radius: 20px; padding: 12px; display: grid; gap: 10px; }
+.b .panel .row1 { display: flex; align-items: center; gap: 8px; }
+.b .panel .row1 .loc2 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.b .panel .row1 .loc2 em { font-style: normal; font-size: 12px; color: var(--mute); font-weight: 500; }
+.b .chg { height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.b .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.b .meter { background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px 10px; }
+.b .meter small { font-size: 11px; color: var(--mute); display: flex; justify-content: space-between; }
+.b .meter b { font-size: 16px; font-weight: 800; }
+.b .meter .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
+.b .meter .bar i { display: block; height: 100%; border-radius: 3px; background: var(--lime); }
+.b .meter.k .bar i { background: var(--violet); }
+.b .chips2 { display: flex; gap: 8px; }
+.b .chip2 { flex: 1; border-radius: 12px; background: rgba(255,255,255,.06); padding: 8px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+.b .chip2 small { display: block; color: var(--mute); font-weight: 600; font-size: 11px; }
+.b .chip2.ready small { color: var(--lime); }
+.b .chip2 .live { width: 7px; height: 7px; border-radius: 50%; background: #ff5c5c; flex: none; }
+.b .strip { left: 16px; right: 16px; bottom: 176px; border-radius: 18px; padding: 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.b .strip .slot { width: auto; height: 54px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid transparent; }
+.b .strip .slot.on { border-color: rgba(198,242,78,.4); }
+.b .strip .slot small { position: absolute; bottom: 3px; font-size: 9px; color: var(--mute); font-weight: 600; }
+.b .strip .slot img, .b .strip .slot svg { width: 30px; height: 30px; margin-top: -8px; }
+.b .bottom { bottom: 104px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+  <symbol id="clover" viewBox="0 0 24 24"><path d="M12 12c-3-5-8-3-6 1 2 3 6-1 6-1Zm0 0c5-3 3-8-1-6-3 2 1 6 1 6Zm0 0c3 5 8 3 6-1-2-3-6 1-6 1Zm0 0c-5 3-3 8 1 6 3-2-1-6-1-6Z"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4m-4 3v4m-4 3h8"/></symbol>
+  <symbol id="task" viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 5h6m-6 4h3m1.5 3 1.5 1.5 3-3.5"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="build" viewBox="0 0 24 24"><path d="M3 21h18M5 21V11l7-5 7 5v10M9 21v-6h6v6M12 6V2l4 1.5L12 5"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5Z"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M8 7V6a4 4 0 0 1 8 0v1M6 21h12a2 2 0 0 0 2-2v-7a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v7a2 2 0 0 0 2 2Zm3-6h6v6H9v-6Zm0-4h6"/></symbol>
+  <symbol id="hook" viewBox="0 0 24 24"><path d="M15.25 7v8.5a4 4 0 0 1-8 0v-3.25l2.5 2.5M15.25 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></symbol>
+  <symbol id="shop" viewBox="0 0 24 24"><path d="M4 9 5.5 4h13L20 9M4 9h16M5.5 13v7h13v-7M10 20v-4h4v4"/></symbol>
+  <symbol id="rod" viewBox="0 0 48 48"><path d="M8 42 42 6" stroke="#c9a26a" stroke-width="2.4" stroke-linecap="round"/><path d="M8 42l8-8" stroke="#5a3b22" stroke-width="4.5" stroke-linecap="round"/><path d="M42 6q4 12-3 20" fill="none" stroke="#9fb3bd" stroke-width="1"/><circle cx="39" cy="28" r="2.4" fill="#ff5a4d"/></symbol>
+  <symbol id="reel" viewBox="0 0 48 48"><circle cx="24" cy="26" r="14" fill="#9aa3ad" stroke="#4a525c" stroke-width="2"/><circle cx="24" cy="26" r="8" fill="#dfe6ec" stroke="#6b7480" stroke-width="1.5"/><circle cx="24" cy="26" r="2.5" fill="#4a525c"/><path d="M37 16l6-6" stroke="#4a525c" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="10" r="3" fill="#c9762b"/></symbol>
+  <symbol id="line" viewBox="0 0 48 48"><ellipse cx="24" cy="37" rx="15" ry="5" fill="#39424d"/><rect x="12" y="14" width="24" height="23" fill="#e8edf2"/><ellipse cx="24" cy="14" rx="15" ry="5" fill="#4b5663"/><ellipse cx="24" cy="14" rx="5" ry="2" fill="#1c232b"/></symbol>
+</defs></svg>
+
+<div class="board">
+
+<!-- ================= Вариант А ================= -->
+<div>
+<div class="cap">А · как сейчас, но в новом стиле</div>
+<div class="phone">
+  <div class="top">
+    <div class="ava"><svg class="ring" viewBox="0 0 50 50"><circle cx="25" cy="25" r="23" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/><circle cx="25" cy="25" r="23" fill="none" stroke="#c6f24e" stroke-width="3" stroke-dasharray="144.5" stroke-dashoffset="52" stroke-linecap="round"/></svg><svg class="i"><use href="#user"/></svg><i>18</i></div>
+    <div class="bal"><small>Баланс</small><b class="num"><span class="coin"></span>50 000 000</b></div>
+    <span class="pill blur num"><span class="pearl"></span>500</span>
+    <span class="sq blur"><svg class="i"><use href="#build"/></svg><b>1</b></span>
+  </div>
+  <div class="loc blur"><svg class="i" style="width:15px;height:15px"><use href="#map"/></svg>Камышовый пруд <em>· сменить</em></div>
+  <div class="stats">
+    <span class="stat blur"><span class="ic"><svg class="i"><use href="#bolt"/></svg></span><span class="bar"><i style="width:92%"></i></span><span class="num">134</span><span class="plus">+</span></span>
+    <span class="stat blur karma"><span class="ic"><svg class="i"><use href="#clover"/></svg></span><span class="bar"><i style="width:8%"></i></span><span class="num">0</span></span>
+  </div>
+  <div class="cards">
+    <div class="card blur"><span class="ic"><svg class="i"><use href="#cup"/></svg></span><div><b>Ночной карп</b><small><span class="live"></span><span class="num">1:47:40</span></small></div></div>
+    <div class="card blur ready"><span class="ic"><svg class="i"><use href="#task"/></svg><b>1</b></span><div><b>Задания</b><small>Забрать награду</small></div></div>
+  </div>
+  <div class="gear">
+    <span class="slot blur"><svg><use href="#rod"/></svg></span>
+    <span class="slot blur"><svg><use href="#reel"/></svg></span>
+    <span class="slot blur"><svg><use href="#line"/></svg></span>
+    <span class="slot blur"><img src="../../public/gear/hook_small.png"></span>
+    <span class="slot blur"><img src="../../public/gear/bait_worm.png"><b>30</b></span>
+  </div>
+  <div class="bottom">
+    <span class="cta"><span>Забросить</span></span>
+  </div>
+  <nav class="nav">
+    <div><svg><use href="#home"/></svg>Главная</div>
+    <div><svg><use href="#bag"/></svg>Рюкзак<b>4</b></div>
+    <div><span class="fab"><svg><use href="#hook"/></svg></span></div>
+    <div><svg><use href="#shop"/></svg>Магазин</div>
+    <div><svg><use href="#cup"/></svg>Турниры</div>
+  </nav>
+</div>
+</div>
+
+<!-- ================= Вариант Б ================= -->
+<div>
+<div class="cap">Б · сводка сверху, снасти над кнопкой</div>
+<div class="phone b">
+  <div class="top">
+    <div class="ava"><svg class="ring" viewBox="0 0 50 50"><circle cx="25" cy="25" r="23" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/><circle cx="25" cy="25" r="23" fill="none" stroke="#c6f24e" stroke-width="3" stroke-dasharray="144.5" stroke-dashoffset="52" stroke-linecap="round"/></svg><svg class="i"><use href="#user"/></svg><i>18</i></div>
+    <div class="bal"><small>Баланс</small><b class="num"><span class="coin"></span>50 000 000</b></div>
+    <span class="pill blur num"><span class="pearl"></span>500</span>
+    <span class="sq blur"><svg class="i"><use href="#build"/></svg><b>1</b></span>
+  </div>
+  <div class="panel blur">
+    <div class="row1"><span class="loc2"><svg class="i" style="width:16px;height:16px"><use href="#map"/></svg>Камышовый пруд <em>Озёрный край</em></span><span class="chg">Сменить</span></div>
+    <div class="meters">
+      <div class="meter"><small><span>Тонус</span><span>+10%/ч</span></small><b class="num">134</b><div class="bar"><i style="width:92%"></i></div></div>
+      <div class="meter k"><small><span>Карма</span><span>редкая рыба</span></small><b class="num">0</b><div class="bar"><i style="width:4%"></i></div></div>
+    </div>
+    <div class="chips2">
+      <span class="chip2"><span class="live"></span><span>Ночной карп<small class="num">1:47:40</small></span></span>
+      <span class="chip2 ready"><svg class="i" style="width:16px;height:16px"><use href="#task"/></svg><span>Задания<small>Награды: 1</small></span></span>
+    </div>
+  </div>
+  <div class="strip blur">
+    <span class="slot on"><svg><use href="#rod"/></svg><small>Удилище</small></span>
+    <span class="slot on"><svg><use href="#reel"/></svg><small>Катушка</small></span>
+    <span class="slot on"><svg><use href="#line"/></svg><small>Леска</small></span>
+    <span class="slot on"><img src="../../public/gear/hook_small.png"><small>Крючок</small></span>
+    <span class="slot on"><img src="../../public/gear/bait_worm.png"><small>Червь</small><b>30</b></span>
+  </div>
+  <div class="bottom">
+    <span class="cta"><span>Забросить</span></span>
+  </div>
+  <nav class="nav">
+    <div><svg><use href="#home"/></svg>Главная</div>
+    <div><svg><use href="#bag"/></svg>Рюкзак<b>4</b></div>
+    <div><span class="fab"><svg><use href="#hook"/></svg></span></div>
+    <div><svg><use href="#shop"/></svg>Магазин</div>
+    <div><svg><use href="#cup"/></svg>Турниры</div>
+  </nav>
+</div>
+</div>
+
+</div>
+</body>
+</html>

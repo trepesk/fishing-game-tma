@@ -5,7 +5,8 @@ const IMG: Record<string, string> = {
   landing: "/gear/net_basic.png",
   chum: "/gear/chum_lakeland.png",
   boat: "/gear/boat_motor.png",
-  pass: "/gear/pass_fish_farm.png"
+  pass: "/gear/pass_fish_farm.png",
+  keepnet: "/fish/crucian.png"
 };
 
 const DRAW: Record<string, JSX.Element> = {

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Загрузка: демо</title>
+<!-- Демо экранов загрузки в тёмном стиле с лаймовым акцентом. Статичный макет для скриншотов. -->
+<style>
+:root { --card: rgba(16, 17, 20, .78); --line: rgba(255,255,255,.08); --mute: #9a9da4; --lime: #c6f24e; --lime-ink: #0b0d05; --lime-soft: rgba(198,242,78,.14); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #26272b; font-family: Inter, -apple-system, system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+.board { display: flex; gap: 40px; padding: 40px; width: max-content; }
+.cap { color: #d8d9dc; font: 600 15px Inter; margin: 0 0 14px 6px; }
+.phone { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; outline: 10px solid #0d0d0f; background: #000; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.blur { background: var(--card); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--line); }
+
+/* Общие детали */
+.logo { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink); position: relative;
+  box-shadow: 0 0 0 10px rgba(198,242,78,.08), 0 0 0 22px rgba(198,242,78,.04), 0 20px 60px rgba(198,242,78,.25); }
+.logo svg { width: 54px; height: 54px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.logo::after { content: ""; position: absolute; inset: -34px; border-radius: 50%; border: 1.5px solid rgba(198,242,78,.35); animation: ping 2.4s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(.75); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+.bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--lime); box-shadow: 0 0 14px rgba(198,242,78,.6); position: relative; overflow: hidden; }
+.bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: shine 1.4s ease-in-out infinite; }
+@keyframes shine { to { transform: translateX(100%); } }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 700 12px Inter; background: var(--lime-soft); color: var(--lime); }
+.chip.grey { background: rgba(255,255,255,.08); color: #d8d9dc; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+
+/* A: запуск игры. Чёрный фон с лаймовым свечением, логотип по центру, прогресс и совет внизу */
+.a { background: radial-gradient(80% 45% at 50% 34%, rgba(198,242,78,.16), transparent 70%), #000; }
+.a .mid { position: absolute; top: 210px; left: 0; right: 0; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.a h1 { margin-top: 44px; font: 800 32px Inter; letter-spacing: -.03em; }
+.a .tag { color: var(--mute); font: 500 15px Inter; }
+.a .stats { display: flex; gap: 8px; margin-top: 6px; }
+.a .load { position: absolute; left: 24px; right: 24px; bottom: 190px; display: grid; gap: 10px; }
+.a .load .row { display: flex; justify-content: space-between; align-items: baseline; }
+.a .load .row span { color: var(--mute); font: 500 14px Inter; }
+.a .load .row b { font: 800 22px Inter; }
+.tip { position: absolute; left: 16px; right: 16px; bottom: 40px; border-radius: 22px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; background: #111214; border: 1px solid var(--line); }
+.tip .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--lime-soft); color: var(--lime); }
+.tip .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tip small { display: block; color: var(--lime); font: 700 12px Inter; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.tip p { font: 500 14px/1.4 Inter; color: #e6e7ea; }
+.dots { display: flex; gap: 5px; margin-top: 10px; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); }
+.dots i.on { width: 18px; background: var(--lime); }
+
+/* Б: загрузка водоёма. Фото локации, затемнение снизу, карточка с регионом, рыбой и прогрессом */
+.b { background: url(../../public/locations/reed_pond.jpg) center/cover; }
+.b::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.35), transparent 25%, transparent 40%, rgba(0,0,0,.85) 75%, #000); }
+.b > * { position: absolute; z-index: 1; }
+.b .lc { left: 16px; right: 16px; bottom: 40px; border-radius: 26px; padding: 18px; display: grid; gap: 14px; }
+.b .lc .hd { display: flex; align-items: center; justify-content: space-between; }
+.b h2 { font: 800 28px Inter; letter-spacing: -.02em; }
+.b .sub { color: var(--mute); font: 500 14px Inter; margin-top: -8px; }
+.b .fish { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.b .fish span { aspect-ratio: 1; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+.b .fish img { width: 78%; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+.b .fish span.q img { filter: brightness(0) invert(.25); }
+.b .fish em { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 600 10px Inter; font-style: normal; color: var(--mute); }
+.b .ttl { color: #d8d9dc; font: 700 13px Inter; }
+.b .row { display: flex; justify-content: space-between; color: var(--mute); font: 500 13px Inter; }
+.b .row b { color: #fff; font: 800 13px Inter; }
+.b .back { top: 56px; left: 16px; display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="board">
+
+<div>
+<p class="cap">А. Запуск игры</p>
+<div class="phone a" id="splash">
+  <div class="mid">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2" /><circle cx="14" cy="3" r="1.2" /></svg></div>
+    <h1>Клёвое место</h1>
+    <p class="tag">Играй и зарабатывай</p>
+    <div class="stats">
+      <span class="chip"><i class="dot"></i><span class="num">1 284</span> рыбаков онлайн</span>
+      <span class="chip grey">3 турнира</span>
+    </div>
+  </div>
+  <div class="load">
+    <div class="row"><span>Загружаем локацию</span><b class="num">64%</b></div>
+    <div class="bar"><i style="width:64%"></i></div>
+  </div>
+  <div class="tip">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /></svg></span>
+    <div>
+      <small>Совет</small>
+      <p>Подсекайте, когда поплавок уходит под воду, а не когда он только дрогнул.</p>
+      <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div>
+<p class="cap">Б. Загрузка водоёма</p>
+<div class="phone b" id="loc">
+  <div class="lc blur">
+    <div class="hd"><span class="chip grey">Озёрный край</span><span class="chip"><i class="dot"></i>Клёв хороший</span></div>
+    <h2>Камышовый пруд</h2>
+    <p class="sub">Тихий пруд в камышах, рыба держится у кромки травы</p>
+    <div>
+      <p class="ttl" style="margin-bottom:8px">Здесь клюёт</p>
+      <div class="fish">
+        <span><img src="../../public/fish/crucian.png"><em>Карась</em></span>
+        <span><img src="../../public/fish/carp.png"><em>Карп</em></span>
+        <span><img src="../../public/fish/bream.png"><em>Лещ</em></span>
+        <span class="q"><img src="../../public/fish/catfish.png"><em>???</em></span>
+      </div>
+    </div>
+    <div style="display:grid;gap:8px">
+      <div class="row"><span>Загружаем локацию</span><b class="num">82%</b></div>
+      <div class="bar"><i style="width:82%"></i></div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

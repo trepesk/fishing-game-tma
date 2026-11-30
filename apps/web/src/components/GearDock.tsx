@@ -10,8 +10,10 @@ import { bitesList, gearStats } from "../screens/ShopScreen";
  * Нажатие открывает окно со снастями этого вида из рюкзака, там же их можно сменить.
  * В турнире с выданным комплектом кнопки только показывают снасть.
  */
-export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenProps, "state" | "t" | "run"> & {
+export function GearDock({ state, t, run, inHands, locked, bad, strip }: Pick<ScreenProps, "state" | "t" | "run"> & {
   inHands: Loadout; locked: boolean; bad: GearSlot | null;
+  /** Полоса над кнопкой заброса с подписями вместо колонки справа */
+  strip?: boolean;
 }) {
   const [open, setOpen] = useState<GearSlot | null>(null);
   const lang = state.player.lang;
@@ -22,7 +24,7 @@ export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenPro
   const lureOn = baitInHands?.slot === "bait" && !!baitInHands.lure;
 
   return <>
-    <div className="gdock">
+    <div className={`gdock${strip ? " strip" : ""}`}>
       {GEAR_SLOTS.map((slot) => {
         const g = GEAR_BY_ID[inHands[slot] ?? ""];
         if (!g) return null;
@@ -34,6 +36,7 @@ export function GearDock({ state, t, run, inHands, locked, bad }: Pick<ScreenPro
             aria-label={`${t(`slot_${slot}` as MsgKey)}: ${g.name[lang]}`} disabled={locked} onClick={() => setOpen(open === slot ? null : slot)}>
             {slot === "rod" && g.slot === "rod" ? <RodStrip look={g.look} /> : <GearArt gear={g} size={44} />}
             {n !== null && !locked && <i className={n <= 3 ? "low" : ""}>{n}</i>}
+            {strip && <small>{slot === "bait" ? g.name[lang] : t(`slot_${slot}` as MsgKey)}</small>}
           </button>
         );
       })}

@@ -65,10 +65,10 @@ const ART: Record<string, JSX.Element> = {
     <path d="M18 34 Q19 37 21 35" stroke="#5fae45" strokeWidth="1.6" fill="none" strokeLinecap="round" />
   </g>),
   snack_water: (<g>
-    <rect x="19" y="5" width="10" height="5" rx="1.5" fill="#2f80ff" />
+    <rect x="19" y="5" width="10" height="5" rx="1.5" fill="#c6f24e" />
     <path d="M20 10 H28 V13 Q34 16 34 22 V40 Q34 43 31 43 H17 Q14 43 14 40 V22 Q14 16 20 13Z" fill="#bfe3ff" opacity=".9" />
     <path d="M14 26 H34 V40 Q34 43 31 43 H17 Q14 43 14 40Z" fill="#7cc3ff" />
-    <rect x="14" y="27" width="20" height="6" fill="#2f80ff" opacity=".85" />
+    <rect x="14" y="27" width="20" height="6" fill="#c6f24e" opacity=".85" />
     <path d="M18 18 V38" stroke="#fff" strokeOpacity=".5" strokeWidth="2" strokeLinecap="round" />
   </g>),
   snack_tea: (<g>

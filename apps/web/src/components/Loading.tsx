@@ -5,42 +5,56 @@ import { useState, type CSSProperties } from "react";
 export const Sk = ({ w, h, r, style }: { w?: number | string; h: number; r?: number; style?: CSSProperties }) =>
   <span className="sk" style={{ width: w ?? "100%", height: h, borderRadius: r, ...style }} />;
 
-/** Экран запуска: поплавок качается на воде, под ним полоска загрузки и совет */
-export function Splash({ title, progress, step, tipLabel, tip }: { title: string; progress: number; step: string; tipLabel: string; tip: string }) {
+/** Экран запуска: лаймовый логотип с крючком, название, слоган, полоса загрузки с процентом и карточка совета */
+export function Splash({ title, tagline, progress, step, tipLabel, tip, tipIndex }: { title: string; tagline?: string; progress: number; step: string; tipLabel: string; tip: string; tipIndex?: number }) {
   return (
-    <div className="splash2">
-      <div className="splash2-scene" aria-hidden="true">
-        <div className="splash2-float">
-          <svg viewBox="0 0 40 120" width="48" height="144">
-            <line x1="20" y1="0" x2="20" y2="22" stroke="currentColor" strokeWidth="1.2" opacity=".5" />
-            <path d="M20 22c6 10 9 22 9 32 0 8-4 13-9 13s-9-5-9-13c0-10 3-22 9-32Z" fill="#ff5a4d" />
-            <path d="M11 54c0 8 4 13 9 13s9-5 9-13Z" fill="#fff" />
-            <rect x="19" y="67" width="2" height="16" rx="1" fill="#2b2b2b" />
-          </svg>
+    <div className="splash3">
+      <div className="splash3-mid">
+        <div className="splash3-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M14 3v10a4 4 0 0 1-8 0v-2l3 2" /><circle cx="14" cy="3" r="1.2" /></svg>
         </div>
-        <i className="splash2-ring" /><i className="splash2-ring r2" /><i className="splash2-ring r3" />
-        <svg className="splash2-water" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M0 20 Q50 8 100 20 T200 20 T300 20 T400 20 T500 20 T600 20 T700 20 T800 20 V60 H0Z" /></svg>
+        <h1>{title}</h1>
+        {tagline && <p className="splash3-tag">{tagline}</p>}
       </div>
-      <h1>{title}</h1>
-      <div className="splash2-bar" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress}%` }} /></div>
-      <p className="splash2-step">{step} · {progress}%</p>
-      <p className="splash2-tip"><b>{tipLabel}</b>{tip}</p>
+      <div className="splash3-load">
+        <div className="splash3-row"><span>{step}</span><b>{progress}%</b></div>
+        <div className="cbar" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress}%` }} /></div>
+      </div>
+      <div className="splash3-tip">
+        <span className="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /></svg></span>
+        <div>
+          <small>{tipLabel}</small>
+          <p>{tip}</p>
+          {tipIndex != null && <div className="splash3-dots">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i === tipIndex ? "on" : ""} />)}</div>}
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Загрузка локации на рыбалке: стеклянная карточка с регионом, названием, рыбой и полоской поверх размытой миниатюры */
+/** Загрузка локации на рыбалке: карточка с регионом, названием, описанием, плитками рыб и полоской. Непойманные рыбы показаны силуэтом */
 export function LocationLoading({ loc, lang, progress, t, bg = false, known = {} }: { loc: Location; lang: Lang; progress: number; t: (k: MsgKey) => string; bg?: boolean; known?: Record<string, { locations: string[] }> }) {
   const region = REGIONS.find((r) => r.id === loc.regionId);
-  const fish = [...loc.spawns].filter((s) => known[s.fishId]?.locations.includes(loc.id)).sort((a, b) => b.weight - a.weight).slice(0, 4).map((s) => FISH_BY_ID[s.fishId]?.name[lang]).filter(Boolean);
+  const fish = [...loc.spawns].sort((a, b) => b.weight - a.weight).slice(0, 4).map((s) => ({ id: s.fishId, seen: Boolean(known[s.fishId]) }));
   return <>
     {bg && <div className="locload-bg" style={{ backgroundImage: `url(/locations/${loc.art ?? loc.id}.thumb.jpg)`, backgroundPositionY: `${Math.round((loc.bgHorizon ?? 0.4) * 100)}%` }} />}
     <div className="locload-card">
-      {region && <small>{region.name[lang]}</small>}
+      {region && <span className="locload-chip">{region.name[lang]}</span>}
       <h2>{loc.name[lang]}</h2>
-      {fish.length > 0 && <p>{t("bitesHere")}: {fish.join(", ")}</p>}
-      <div className="locload-bar"><i style={{ width: `${progress}%` }} /></div>
-      <span>{t("loadLocation")} · {progress}%</span>
+      <p>{loc.description[lang]}</p>
+      {fish.length > 0 && <>
+        <b className="locload-ttl">{t("bitesHere")}</b>
+        <div className="locload-fish">
+          {fish.map((f) => (
+            <span key={f.id} className={f.seen ? "" : "q"}>
+              <img src={`/fish/${f.id}.png`} alt="" draggable={false} />
+              <em>{f.seen ? FISH_BY_ID[f.id]?.name[lang] : "???"}</em>
+            </span>
+          ))}
+        </div>
+      </>}
+      <div className="splash3-row sm"><span>{t("loadLocation")}</span><b>{progress}%</b></div>
+      <div className="cbar"><i style={{ width: `${progress}%` }} /></div>
     </div>
   </>;
 }
