@@ -54,16 +54,16 @@ export function BagScreen(props: ScreenProps & { startTab?: "keepnet" }) {
           })}
         </div>
       </section>
-      <div className="shop-tabs bag-tabs icons">
-        <button className={tab === "keepnet" ? "on" : ""} onClick={() => setTab("keepnet")}><TabIcon slot="keepnet" />{t("tabKeepnet")}<i>{state.keepnet.length}</i></button>
+      <div className="bag-line" role="tablist">
+        <button className={tab === "keepnet" ? "on" : ""} onClick={() => setTab("keepnet")}>{t("tabKeepnet")}<i>{state.keepnet.length}</i></button>
         {ITEM_SLOTS.map((s) => (
           <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
-            <TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
+            {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
           </button>
         ))}
-        <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}><TabIcon slot="pass" />{t("slot_pass")}<i>{passCount}</i></button>
-        <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}><TabIcon slot="food" />{t("slot_food")}<i>{snacks.length}</i></button>
-        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}><TabIcon slot="mat" />{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
+        <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}>{t("slot_pass")}<i>{passCount}</i></button>
+        <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}>{t("slot_food")}<i>{snacks.length}</i></button>
+        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}>{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
       </div>
       {tab === "keepnet" && <KeepnetTab {...props} />}
       {tab === "pass" && <BagPasses state={state} t={t} />}

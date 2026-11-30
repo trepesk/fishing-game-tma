@@ -191,3 +191,15 @@
 .h-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--card); box-shadow: var(--card-shadow); font-size: 14px; font-weight: 700; }
 .h-chip .up { font-weight: 800; }
 .row .hot { color: var(--acc); background: var(--acc-soft); }
+
+/* Рюкзак: вкладки текстом с подчёркиванием, число предметов зелёным чипом */
+.bag-line { display: flex; gap: 18px; margin: 4px -12px 0; padding: 0 14px 10px; overflow-x: auto; scrollbar-width: none; }
+.bag-line::-webkit-scrollbar { display: none; }
+.bag-line button { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; background: none; white-space: nowrap;
+  font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: color-mix(in srgb, var(--m-ink) 30%, transparent); transition: color .15s; }
+.bag-line button.on { color: var(--m-ink); }
+.bag-line button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 3px; border-radius: 2px; background: var(--acc); }
+.bag-line i { font-style: normal; font-size: 11px; font-weight: 800; line-height: 1; min-width: 20px; padding: 4px 6px; border-radius: 8px; text-align: center;
+  background: var(--acc-soft); color: var(--acc); font-variant-numeric: tabular-nums; }
+.bag-line button:not(.on) i { opacity: .7; }
+.bag-line i:empty, .bag-line i.zero { display: none; }
