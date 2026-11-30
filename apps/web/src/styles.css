@@ -599,5 +599,7 @@ section > .row:first-of-type { border-top: 0; }
 .pp-custom input { width: 96px; min-width: 0; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(127, 127, 127, .35); background: transparent; color: inherit; font-size: 16px; text-align: right; }
 .pp-custom button.pp-price { border: 0; font: inherit; font-weight: 700; }
 .pp-custom button.pp-price:disabled { opacity: .55; }
+.pp-off { margin: 0 14px 10px; text-align: center; font-size: 14px; color: var(--mute); }
+.pp-tip { margin-top: 12px; }
 .pp-note { margin-top: 10px; text-align: center; font-size: 14px; font-weight: 600; }
 button.pill { border: 0; color: inherit; font-family: inherit; cursor: pointer; }

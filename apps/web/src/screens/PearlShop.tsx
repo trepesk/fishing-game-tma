@@ -57,8 +57,7 @@ export function PearlShop({ state, setState, t }: ScreenProps) {
 
   return (
     <div className="pearlshop">
-      <p className="tip">{t("ppTip")}</p>
-      {!canPay && <div className="empty inlist">{t("ppOnlyTg")}</div>}
+      {!canPay && <p className="pp-off">{t("ppOnlyTg")}</p>}
       <div className="pp-list">
         {PEARL_PACKS.map((p) => (
           <button className="pp-card" key={p.id} disabled={!canPay || busy !== null} onClick={() => buy(p.id)}>
@@ -86,6 +85,7 @@ export function PearlShop({ state, setState, t }: ScreenProps) {
           {busy === "custom" ? "…" : amountOk ? <>⭐ {fmt(stars)}</> : t("ppCustomBuy")}
         </button>
       </form>
+      <p className="tip pp-tip">{t("ppTip")}</p>
       {note && <p className="pp-note" role="status">{note}</p>}
     </div>
   );
