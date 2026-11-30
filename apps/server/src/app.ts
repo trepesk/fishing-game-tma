@@ -51,7 +51,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get("/api/me", async (req) => { const id = userId(req); return tx((db) => game.getState(db, id)); });
   app.post("/api/pearls/invoice", async (req) => {
     const id = userId(req);
-    return tx((db) => payments.createInvoice(db, id, ((req.body ?? {}) as Record<string, unknown>).packId));
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    return tx((db) => payments.createInvoice(db, id, body.packId, body.stars));
   });
   app.get("/api/market", async (req) => { userId(req); return tx((db) => market.overview(db)); });
   app.get("/api/market/lots", async (req) => {

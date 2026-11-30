@@ -932,6 +932,22 @@ describe("pearl purchases for Stars", () => {
     payments.setInvoiceMaker(null);
   });
 
+  it("a custom amount is invoiced 1 to 1 within the limits", async () => {
+    const seen: { payload: string; stars: number }[] = [];
+    payments.setInvoiceMaker(async (o) => { seen.push(o); return "https://t.me/$custom"; });
+    for (const bad of [0, -5, 10001, 1.5, "77"]) expect((await api("POST", "/api/pearls/invoice", { stars: bad }, tp)).json.error).toBe("bad_amount");
+    expect((await api("POST", "/api/pearls/invoice", { stars: 77 }, tp)).json.url).toBe("https://t.me/$custom");
+    expect(seen[0]).toMatchObject({ payload: invoicePayload("c77", P), stars: 77 });
+    payments.setInvoiceMaker(null);
+    const payload = invoicePayload("c77", P);
+    expect(await tx((db) => payments.preCheckout(db, P, "XTR", 77, payload))).toBe(true);
+    expect(await tx((db) => payments.preCheckout(db, P, "XTR", 78, payload))).toBe(false);
+    const before = Number((await pool.query("SELECT pearls FROM players WHERE id = $1", [P])).rows[0].pearls);
+    expect((await tx((db) => payments.creditPayment(db, P, "XTR", 77, payload, "charge-c77"))).credited).toBe(77);
+    expect(Number((await pool.query("SELECT pearls FROM players WHERE id = $1", [P])).rows[0].pearls)).toBe(before + 77);
+    await pool.query("UPDATE players SET pearls = 0, pearls_bought = 0 WHERE id = $1", [P]);
+  });
+
   it("a paid invoice credits pearls once and tops up the fund", async () => {
     const payload = invoicePayload("pp_250", P);
     expect(await tx((db) => payments.preCheckout(db, P, "XTR", 250, payload))).toBe(true);

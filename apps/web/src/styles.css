@@ -592,5 +592,12 @@ section > .row:first-of-type { border-top: 0; }
 .pp-art.n3 i:nth-child(2), .pp-art.n4 i:nth-child(2) { left: 23px; top: 20px; display: block; }
 .pp-art.n3 i:nth-child(3), .pp-art.n4 i:nth-child(3) { left: 13px; top: 6px; display: block; }
 .pp-art.n4 i:nth-child(4) { left: 13px; top: 24px; display: block; width: 20px; height: 20px; }
+.pp-custom { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(255, 255, 255, .12); }
+[data-ui] .pp-custom { background: var(--card); border: var(--card-bw) solid var(--card-line); box-shadow: var(--card-shadow); color: var(--ink); }
+.pp-custom .grow { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.pp-custom small { font-size: 12px; opacity: .7; }
+.pp-custom input { width: 96px; min-width: 0; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(127, 127, 127, .35); background: transparent; color: inherit; font-size: 16px; text-align: right; }
+.pp-custom button.pp-price { border: 0; font: inherit; font-weight: 700; }
+.pp-custom button.pp-price:disabled { opacity: .55; }
 .pp-note { margin-top: 10px; text-align: center; font-size: 14px; font-weight: 600; }
 button.pill { border: 0; color: inherit; font-family: inherit; cursor: pointer; }

@@ -107,7 +107,7 @@ export const api = {
   upgradeBuilding: (id: number) => call<R<{ level: number }>>("/build/upgrade", { id }),
   collect: () => call<R<{ pearls: number }>>("/build/collect", {}),
   me: () => call<GameState>("/me", undefined, "GET"),
-  pearlInvoice: (packId: string) => call<{ url: string }>("/pearls/invoice", { packId }),
+  pearlInvoice: (buy: { packId: string } | { stars: number }) => call<{ url: string }>("/pearls/invoice", buy),
   market: () => call<MarketItem[]>("/market", undefined, "GET"),
   marketLots: (itemId: string) => call<{ itemId: string; lots: MarketLot[]; ref: MarketRefs }>(`/market/lots?item=${encodeURIComponent(itemId)}`, undefined, "GET"),
   marketList: (itemId: string, qty: number, price: number, currency: Cur) => call<R<{ lotId: number }>>("/market/list", { itemId, qty, price, currency }),

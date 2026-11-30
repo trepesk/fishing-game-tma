@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PEARL_PACKS, packPearls } from "@bite/shared";
+import { PEARL_PACKS, PEARL_SHOP, customOk, packPearls } from "@bite/shared";
 import { api, ApiError } from "../api";
 import type { ScreenProps } from "../App";
 import { haptic, inTelegram, tg } from "../telegram";
@@ -14,6 +14,11 @@ export function PearlShop({ state, setState, t }: ScreenProps) {
   const fmt = (n: number) => n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const stars = /^\d+$/.test(amount) ? Number(amount) : NaN;
+  const amountOk = customOk(stars);
+  /** Подставляет границы суммы в строку */
+  const lim = (k: "err_bad_amount" | "ppCustomHint") => t(k).replace("{min}", fmt(PEARL_SHOP.customMin)).replace("{max}", fmt(PEARL_SHOP.customMax));
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   const canPay = inTelegram && !!tg?.openInvoice;
@@ -28,21 +33,24 @@ export function PearlShop({ state, setState, t }: ScreenProps) {
     if (alive.current) setNote(t("ppLate"));
   }
 
-  async function buy(packId: string) {
+  /** Покупка набора (id набора) или своей суммы ("custom") */
+  async function buy(what: string) {
     if (busy) return;
-    setBusy(packId);
+    if (what === "custom" && !amountOk) { setNote(lim("err_bad_amount")); return; }
+    setBusy(what);
     setNote(null);
     try {
-      const { url } = await api.pearlInvoice(packId);
+      const { url } = await api.pearlInvoice(what === "custom" ? { stars } : { packId: what });
       const before = state.player.pearls;
       tg!.openInvoice!(url, (status) => {
         if (status !== "paid") { setBusy(null); return; }
         setNote(t("ppWait"));
+        if (what === "custom") setAmount("");
         void waitCredit(before).finally(() => { if (alive.current) setBusy(null); });
       });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "network";
-      setNote(code === "payments_off" ? t("err_payments_off") : `${t("error")}: ${code}`);
+      setNote(code === "payments_off" ? t("err_payments_off") : code === "bad_amount" ? lim("err_bad_amount") : `${t("error")}: ${code}`);
       setBusy(null);
     }
   }
@@ -64,6 +72,20 @@ export function PearlShop({ state, setState, t }: ScreenProps) {
           </button>
         ))}
       </div>
+      <form className="pp-custom" onSubmit={(e) => { e.preventDefault(); void buy("custom"); }}>
+        <label className="grow" htmlFor="pp-amount">
+          <b>{t("ppCustom")}</b>
+          <small>{lim("ppCustomHint")}</small>
+        </label>
+        <input
+          id="pp-amount" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={5} autoComplete="off"
+          placeholder={t("ppCustomPh")} value={amount} disabled={!canPay || busy !== null}
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").replace(/^0+/, ""))}
+        />
+        <button className="pp-price" type="submit" disabled={!canPay || busy !== null || !amountOk}>
+          {busy === "custom" ? "…" : amountOk ? <>⭐ {fmt(stars)}</> : t("ppCustomBuy")}
+        </button>
+      </form>
       {note && <p className="pp-note" role="status">{note}</p>}
     </div>
   );
