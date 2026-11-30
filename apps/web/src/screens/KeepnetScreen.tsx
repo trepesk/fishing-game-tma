@@ -37,7 +37,7 @@ function Orders({ state, t, run }: ScreenProps) {
             <span className="grow">
               <b>{fish?.name[lang]}{o.qty > 1 ? ` ×${o.qty}` : ""} <em>{t(`client_${o.client}` as MsgKey)}</em></b>
               <small>{t("orderFrom")} {kg(o.minKg)} {t("kg")}{o.stretch ? ` · ${t("orderStretch")}` : ""}</small>
-              <small className="reward"><span className="coin">+{o.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>{mat && <span className="mat"><MatIcon id={mat.id} size={16} />{mat.name[lang]}</span>}</small>
+              <small className="reward"><span className="ord-coin"><span className="cur coin" />+{o.coins.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span>{mat && <span className="mat"><MatIcon id={mat.id} size={16} />{mat.name[lang]}</span>}</small>
               {!o.done && !ids && <small className="nofish">{t("orderNoFish")}</small>}
             </span>
             {(o.done || ids) && <span className="acts">
@@ -69,13 +69,13 @@ function Keepnet({ state, t, run }: ScreenProps) {
   const hot = Object.fromEntries(hotFishOfDay().map((h) => [h.fishId, h.pct]));
 
   return <>
-    <button className="big" onClick={() => run(() => api.sell("all"))}>{t("sellAll")} · {total}</button>
+    <button className="big sell-all" onClick={() => run(() => api.sell("all"))}>{t("sellAll")}<span className="sell-amt"><span className="cur coin" />{total.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span></button>
     {priced.map((c) => (
       <div className="row catch" key={c.id}>
         <FishArt id={c.fishId} width={64} />
         <span className="grow"><b>{c.fish.name[lang]}{hot[c.fishId] && <em className="hot">+{hot[c.fishId]}%</em>}</b><small>{c.weightKg.toFixed(2)} {t("kg")}</small></span>
         <span className="acts">
-          <button className="mini" onClick={() => run(() => api.sell([c.id]))}>{t("sell")} · {c.price}</button>
+          <button className="mini sell-one" onClick={() => run(() => api.sell([c.id]))}>{t("sell")}<span className="sell-amt"><span className="cur coin" />{c.price.toLocaleString(lang === "ru" ? "ru-RU" : "en-US")}</span></button>
           <button className="mini ghost" title={t("butcherQ")} onClick={() => run(() => api.butcher(c.id))}>{t("butcher")}</button>
         </span>
       </div>

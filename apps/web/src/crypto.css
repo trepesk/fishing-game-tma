@@ -553,3 +553,18 @@
 [data-ui] .gsheet-row small { color: #8c8f97; }
 [data-ui] .gsheet-row small.gsheet-swap { color: #c6f24e; }
 [data-ui] .gsheet-dim { background: rgba(0, 0, 0, .45); }
+
+/* Садок: на кнопках продажи иконка валюты вместо точки */
+.sell-all, .sell-one { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sell-amt { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.sell-all .sell-amt { padding-left: 10px; border-left: 1.5px solid rgba(0, 0, 0, .18); }
+.sell-all .cur { width: 18px; height: 18px; }
+.sell-one .cur { width: 14px; height: 14px; }
+.ord-coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: var(--acc-text, var(--acc)); }
+.ord-coin .cur { width: 14px; height: 14px; }
+
+/* Скелетон турниров: те же отступы, что у настоящей карточки */
+[data-ui] .list section.sk-tcard { padding: 0; border: 0; border-radius: 24px; background: var(--card); overflow: hidden; }
+.sk-tbody { padding: 14px 16px 16px; display: grid; gap: 12px; }
+.sk-kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sk-segs { pointer-events: none; }
