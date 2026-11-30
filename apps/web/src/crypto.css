@@ -270,3 +270,12 @@
 .tile-art.pearls { position: relative; }
 .tile-art.pearls .cur { position: absolute; width: 22px; height: 22px; }
 .tile-art.pearls .cur:nth-child(1) { left: 6px; top: 18px; } .tile-art.pearls .cur:nth-child(2) { left: 24px; top: 20px; } .tile-art.pearls .cur:nth-child(3) { left: 15px; top: 4px; width: 24px; height: 24px; }
+
+/* Чипы на карточках товаров: мягкая подложка в цвет текста, как «Хит» на макете */
+.good-tag, .shop-hero h3 em.pearl-role, .pearl-role.good-tag {
+  font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; padding: 4px 8px; border-radius: 8px; line-height: 1.2; }
+.pearl-role.role-boost, .shop-hero h3 em.pearl-role.role-boost { color: #8fe3ff; background: rgba(143, 227, 255, .14); }
+.pearl-role.role-top, .shop-hero h3 em.pearl-role.role-top { color: #f2cf6b; background: rgba(242, 207, 107, .15); }
+.good-tag.deal { color: var(--acc); background: var(--acc-soft); }
+[data-ui="light"] .pearl-role.role-boost { color: #0b7fa8; background: rgba(11, 127, 168, .12); }
+[data-ui="light"] .pearl-role.role-top { color: #9a6b00; background: rgba(240, 180, 41, .18); }
