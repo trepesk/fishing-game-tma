@@ -658,9 +658,9 @@
 
 /* Вываживание: таблетка «Зажмите, чтобы тянуть», пока зажато горит лаймом */
 .hold-pill { margin: 0 16px 14px; min-height: 64px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none;
-  font-size: 17px; font-weight: 800; color: #fff; background: rgba(12, 13, 15, .72); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: background .1s, color .1s; }
-.hold-pill.on { background: #c6f24e; color: #0b0d05; border-color: transparent; box-shadow: 0 0 30px rgba(198, 242, 78, .4); }
+  font-size: 17px; font-weight: 800; color: #fff; background: rgba(12, 13, 15, .72); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .hold-reel { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; }
+.hold-reel { color: #c6f24e; }
 .hold-pill.on .hold-reel { animation: hold-spin .7s linear infinite; }
 @keyframes hold-spin { to { transform: rotate(360deg); } }
 

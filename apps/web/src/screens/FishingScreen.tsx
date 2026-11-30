@@ -476,8 +476,8 @@ export function FishingScreen({ state, t, run, setBusy, tour, setTour, toShop, m
             sub={phase === "waiting" ? t(lureMode || kind === "spin" ? "retrieveSub" : "waitBiteSub") : undefined}
             pullOut={t("pullOutShort")} onPullOut={() => void strike()} />
         )}
-        {/* Вываживание: таблетка подсказывает зажать экран и горит лаймом, пока он зажат */}
-        {fighting && <HoldPill on={Boolean(fight.current?.pressed) && phase === "fighting"} text={t(fight.current?.pressed && phase === "fighting" ? "reeling" : "pressToReel")} />}
+        {/* Вываживание: спокойная таблетка-подсказка; пока экран зажат, крутится только значок катушки */}
+        {fighting && <HoldPill on={Boolean(fight.current?.pressed) && phase === "fighting"} text={t("pressToReel")} />}
       </div>
     </div>
   );

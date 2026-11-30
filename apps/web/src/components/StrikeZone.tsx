@@ -36,7 +36,7 @@ export function BiteVignette() {
   return <div className="bite-vignette" aria-hidden="true" />;
 }
 
-/** Таблетка вываживания: подсказывает зажать экран, а пока экран зажат, горит лаймом */
+/** Таблетка вываживания: подсказывает зажать экран. Цвет и текст не меняются, пока зажато крутится значок катушки */
 export function HoldPill({ on, text }: { on: boolean; text: string }) {
   return (
     <div className={`hold-pill ${on ? "on" : ""}`} aria-live="polite">
