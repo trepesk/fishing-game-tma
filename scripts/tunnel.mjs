@@ -86,6 +86,16 @@ const onData = async (buf) => {
   found = true;
   const url = m[0];
   console.log(`Туннель: ${url}`);
+  // Без подключения к Cloudflare адрес отдаёт Error 1033: кнопку на такой адрес не ставим
+  const until = Date.now() + 30_000;
+  while (!connected && Date.now() < until) await new Promise((r) => setTimeout(r, 500));
+  if (!connected) {
+    console.log("! cloudflared получил адрес, но за 30 секунд не подключился к Cloudflare. По этому адресу будет Error 1033.");
+    console.log("  Обычно сеть или провайдер не пускает к серверам туннеля. Включите VPN для всей системы и запустите pnpm tunnel снова.");
+    console.log("  Можно попробовать другой протокол: TUNNEL_PROTOCOL=quic pnpm tunnel. Подробный лог: TUNNEL_VERBOSE=1 pnpm tunnel");
+    console.log("  Кнопку бота не трогаю.");
+    return;
+  }
   // Новый адрес появляется в DNS не сразу. Ждём до 30 секунд, но кнопку ставим в любом случае:
   // проверка с этого компьютера может не пройти из-за VPN или кэша DNS, а у Telegram адрес откроется
   console.log("Проверяю, открывается ли адрес (до 30 секунд)...");
