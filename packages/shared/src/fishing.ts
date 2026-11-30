@@ -99,7 +99,7 @@ export function castEmptyChance(power: number): number {
 
 /**
  * Активная проводка: приманка на спиннинге или морском удилище. Заброс далеко, приманку ведут к берегу,
- * рыба берёт только играющую приманку (скорость в зоне lo..hi) и может клюнуть на любой дистанции.
+ * рыба охотнее берёт играющую приманку (скорость в зоне lo..hi), вне зоны вчетверо реже, и может клюнуть на любой дистанции.
  */
 export function isRetrieve(gear: Pick<ResolvedGear, "rod" | "bait">): boolean {
   return Boolean(gear.bait.lure) && gear.rod.kind !== "float";
@@ -108,13 +108,15 @@ export function isRetrieve(gear: Pick<ResolvedGear, "rod" | "bait">): boolean {
 /** Зона скорости, в которой приманка играет. Блесны прощают, воблеры капризнее, тяжёлые морские медленнее. */
 export function retrieveZone(bait: Bait): { lo: number; hi: number } {
   const id = bait.id;
-  if (bait.tackle === "sea") return /troll/.test(id) ? { lo: 0.4, hi: 0.72 } : { lo: 0.18, hi: 0.46 };
-  if (/wobbler|jerk|crank|popper|minnow/.test(id)) return { lo: 0.36, hi: 0.64 };
-  return { lo: 0.28, hi: 0.72 };
+  if (bait.tackle === "sea") return /troll/.test(id) ? { lo: 0.32, hi: 0.8 } : { lo: 0.12, hi: 0.58 };
+  if (/wobbler|jerk|crank|popper|minnow/.test(id)) return { lo: 0.28, hi: 0.72 };
+  return { lo: 0.2, hi: 0.8 };
 }
 
 /** Проводка: разгон и торможение шкалы в секунду, метров в секунду на единицу скорости катушки, предел по времени */
 export const RETRIEVE = { accel: 1.4, decel: 1.1, mps: 3, maxMs: 120_000 };
+/** Приманка вне зелёной зоны, но в движении тоже может взять рыбу: время игры копится вчетверо медленнее. Стоящая не ловит. */
+export const OFF_ZONE_PLAY = 0.25;
 
 export interface RetrieveParams {
   castM: number;
@@ -139,6 +141,7 @@ export class Retrieve {
     s.speed = Math.min(1, Math.max(0, s.speed + (pressed ? RETRIEVE.accel : -RETRIEVE.decel) * dt));
     s.dist = Math.max(0, s.dist - s.speed * this.p.reelSpeed * RETRIEVE.mps * dt);
     if (s.speed >= this.p.lo && s.speed <= this.p.hi) s.good += TICK_MS;
+    else if (s.speed > 0) s.good += TICK_MS * OFF_ZONE_PLAY;
     s.t += TICK_MS;
     if (this.p.biteGoodMs !== null && s.good >= this.p.biteGoodMs && s.dist > 0) s.done = "bite";
     else if (s.dist <= 0) s.done = "shore";
