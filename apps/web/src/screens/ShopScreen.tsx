@@ -9,7 +9,8 @@ import { PassShop } from "./PassShop";
 import { MarketShop } from "./MarketShop";
 import { PearlShop } from "./PearlShop";
 import { ConfirmBuy, type BuyAsk } from "../components/ConfirmBuy";
-import { FoodShop } from "../components/Tonus";
+import { FoodShop, SnackArt } from "../components/Tonus";
+import { SNACKS } from "@bite/shared";
 
 type T = (k: MsgKey) => string;
 
@@ -184,8 +185,8 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" | "pearls" }
           <div className={`deal-art${deal.gear.slot === "rod" ? " rod" : ""}`}><GearArt gear={deal.gear} size={130} /></div>
         </div>
       )}
-      <div className="shop-tabs five six icons" ref={tabsRef}>
-        {([...ITEM_SLOTS, "boat", "pass", "food", "market", "pearls"] as const).map((s) => <button key={s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}><TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}</button>)}
+      <div className="cat-tiles" ref={tabsRef} role="tablist">
+        {([...ITEM_SLOTS, "boat", "pass", "food", "market", "pearls"] as const).map((s) => <button key={s} role="tab" aria-selected={tab === s} className={tab === s ? "on" : ""} onClick={() => { setSlot(s); setSelId(null); }}><TileArt slot={s} /><span>{t(`slot_${s}` as MsgKey)}</span></button>)}
       </div>
       {tab === "pearls" ? <PearlShop {...props} /> : tab === "market" ? <MarketShop {...props} /> : tab === "boat" ? <BoatShop {...props} /> : tab === "pass" ? <PassShop {...props} /> : tab === "food" ? <FoodShop {...props} onAsk={setAsk} /> : <>
       {grouped && (
@@ -255,4 +256,21 @@ export function ShopScreen(props: ScreenProps & { startTab?: "food" | "pearls" }
       })()}
     </div>
   );
+}
+
+/** Картинка плитки категории: самые нарядные снасти раздела крупно */
+const TILE_IMG: Record<string, string> = {
+  hook: "/gear/hook_carp_pro.png", bait: "/gear/bait_boilie.png", landing: "/gear/net_pearl.png", chum: "/gear/chum_lakeland.png",
+  boat: "/gear/boat_motor.png", pass: "/gear/pass_crystal_palace.png"
+};
+const TILE_GEAR: Record<string, string> = { rod: "rod_nacre", reel: "", line: "line_fluoro" };
+function TileArt({ slot }: { slot: string }) {
+  if (TILE_IMG[slot]) return <img className="tile-art" src={TILE_IMG[slot]} alt="" draggable={false} />;
+  if (slot in TILE_GEAR) {
+    const g = GEAR_BY_ID[TILE_GEAR[slot]!] ?? GEAR.find((x) => x.slot === slot && x.premium) ?? GEAR.find((x) => x.slot === slot);
+    return g ? <span className={`tile-art gear ${slot}`}><GearArt gear={g} size={52} /></span> : null;
+  }
+  if (slot === "food" && SNACKS[0]) return <span className="tile-art gear"><SnackArt snack={SNACKS[SNACKS.length > 3 ? 3 : 0]!} size={52} /></span>;
+  if (slot === "pearls") return <span className="tile-art pearls"><span className="cur pearl" /><span className="cur pearl" /><span className="cur pearl" /></span>;
+  return <span className="tile-art"><TabIcon slot={slot} /></span>;
 }
