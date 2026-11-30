@@ -1,3 +1,4 @@
+import { TabIcon } from "../components/TabIcon";
 import { useState } from "react";
 import { GEAR, GEAR_BY_ID, ITEM_SLOTS, LOCATION_BY_ID, isConsumable, repairPrice, type Gear, type MsgKey, type ItemSlot, type RodKind } from "@bite/shared";
 import { api } from "../api";
@@ -32,15 +33,15 @@ export function BagScreen(props: ScreenProps) {
   return (
     <div className="list bag">
       {ask && <ConfirmBuy ask={ask} wallet={state.player.coins} lang={lang} t={t} onClose={() => setAsk(null)} />}
-      <div className="shop-tabs bag-tabs">
+      <div className="shop-tabs bag-tabs icons">
         {ITEM_SLOTS.map((s) => (
           <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
-            {t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
+            <TabIcon slot={s} />{t(`slot_${s}` as MsgKey)}<i>{has(s).length}</i>
           </button>
         ))}
-        <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}>{t("slot_pass")}<i>{passCount}</i></button>
-        <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}>{t("slot_food")}<i>{snacks.length}</i></button>
-        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}>{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
+        <button className={tab === "pass" ? "on" : ""} onClick={() => setTab("pass")}><TabIcon slot="pass" />{t("slot_pass")}<i>{passCount}</i></button>
+        <button className={tab === "food" ? "on" : ""} onClick={() => setTab("food")}><TabIcon slot="food" />{t("slot_food")}<i>{snacks.length}</i></button>
+        <button className={tab === "mat" ? "on" : ""} onClick={() => setTab("mat")}><TabIcon slot="mat" />{t("slot_mat")}<i>{[...MATERIALS, ...VALUABLES].filter((m) => (state.inventory[m.id] ?? 0) > 0).length}</i></button>
       </div>
       {tab === "pass" && <BagPasses state={state} t={t} />}
       {tab === "mat" && <MaterialsTab {...props} />}

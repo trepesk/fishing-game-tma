@@ -354,3 +354,8 @@
 /* Длинная награда в задании не вылезает за край карточки на узком экране */
 .q-foot > .q-reward { flex: 1 1 auto; min-width: 0; }
 .q-foot .q-reward .q-item { white-space: normal; text-align: right; }
+
+/* Вкладки с иконками: картинка над подписью */
+.shop-tabs.icons button { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 7px 10px 6px; overflow: visible; }
+.shop-tabs.icons .tabicon { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)); opacity: .78; transform: scale(.94); transition: transform .15s, opacity .15s; }
+.shop-tabs.icons button.on .tabicon { opacity: 1; transform: scale(1.08); }
