@@ -367,10 +367,10 @@
 .gstrip-space { height: 82px; }
 
 /* Кнопка заброса: лаймовая, обычный регистр */
-.app[data-tab="fish"] .overlay .big:not(:disabled) { background: #c6f24e; color: #0b0d05; border: 0; text-transform: none; letter-spacing: 0; font-size: 17px; font-weight: 800; box-shadow: 0 10px 30px rgba(198, 242, 78, .25); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.app[data-tab="fish"] .overlay .big:active:not(:disabled) { background: #b5e03c; }
-.app[data-tab="fish"] .overlay .big { margin: 0 16px 14px; min-height: 56px; text-transform: none; letter-spacing: 0; font-size: 16px; }
-.app[data-tab="fish"] .overlay .big.alert { background: #ff5c5c; color: #fff; }
+.fishing .overlay .big:not(:disabled) { background: #c6f24e; color: #0b0d05; border: 0; text-transform: none; letter-spacing: 0; font-size: 17px; font-weight: 800; box-shadow: 0 10px 30px rgba(198, 242, 78, .25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fishing .overlay .big:active:not(:disabled) { background: #b5e03c; }
+.fishing .overlay .big { margin: 0 16px 14px; min-height: 56px; text-transform: none; letter-spacing: 0; font-size: 16px; }
+.fishing .overlay .big.alert { background: #ff5c5c; color: #fff; }
 
 /* Иконка валюты по центру цифр: у жирных цифр нет нижних выносных, поэтому круг поднимаем к середине высоты цифры */
 .hud-pill b .cur, .hud-bal b .cur { transform: translateY(-1.5px); }
@@ -602,3 +602,99 @@
 .ord-btn { flex: none; height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-size: 14px; font-weight: 800; }
 .ord-btn:disabled { background: var(--off-bg, #1c1d21); color: var(--mute); }
 .ord-ok { font-size: 13px; font-weight: 800; color: var(--acc-text, var(--acc)); }
+
+/* Разделка: рыба и вес сверху, список материалов с тем, на что они идут, внизу сколько дала бы продажа */
+.bt-head { display: flex; align-items: center; gap: 14px; }
+.bt-head .grow { flex: 1; min-width: 0; }
+.bt-art { flex: none; width: 96px; height: 72px; border-radius: 18px; background: var(--card); display: grid; place-items: center; overflow: hidden; }
+.bt-head small { font-size: 12px; font-weight: 700; color: var(--acc-text, var(--acc)); text-transform: uppercase; letter-spacing: .05em; }
+.bt-head h3 { margin: 2px 0 0; }
+.bt-head p { margin: 2px 0 0; color: var(--mute); font-size: 14px; font-weight: 600; }
+.bt-label { font-size: 14px; font-weight: 800; color: var(--m-ink, var(--ink)); margin-bottom: -6px; }
+.bt-list { display: grid; gap: 6px; }
+.bt-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--card); }
+.bt-row .grow { flex: 1; min-width: 0; }
+.bt-row b { display: block; font-size: 15px; font-weight: 700; color: var(--m-ink, var(--ink)); }
+.bt-row small { display: block; font-size: 12px; color: var(--mute); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-row em { font-style: normal; font-size: 18px; font-weight: 800; color: var(--acc-text, var(--acc)); font-variant-numeric: tabular-nums; }
+.bt-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--card-2); display: grid; place-items: center; }
+.bt-note { margin: 0; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--mute); }
+.bt-note b { color: var(--m-ink, var(--ink)); }
+.bt-note .cur { width: 14px; height: 14px; }
+
+/* Рюкзак: снасти той же сеткой квадратных карточек, что и магазин */
+.bag-goods { display: grid; gap: 10px; }
+.good.equipped { box-shadow: inset 0 0 0 1.5px var(--acc); }
+.good-tag.qty { top: 16px; left: auto; right: 16px; background: rgba(0, 0, 0, .55); color: #fff; font-variant-numeric: tabular-nums; }
+[data-ui="light"] .good-tag.qty { background: rgba(255, 255, 255, .85); color: #111; }
+.good-tag.broken { background: rgba(255, 90, 77, .18); color: #ff7b70; }
+.good.broken .good-btn { opacity: 1; }
+.good-btn.off { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; font-size: 12px; }
+
+/* ===== Экран рыбалки: кнопки, плашки и шкалы в стиле демо fishing-buttons ===== */
+/* Зажатая кнопка заброса: тёмная, слева направо заливается лаймом по силе */
+.fishing .overlay .big.charging:not(:disabled) { position: relative; overflow: hidden; background: #1c1d21; color: #fff; box-shadow: none; }
+.big .charge-fill { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #c6f24e; color: #0b0d05; border-radius: inherit; pointer-events: none; }
+.fishing .overlay .big.amber:not(:disabled) { background: #ffb020; color: #1d1300; box-shadow: 0 10px 30px rgba(255, 176, 32, .25); }
+.fishing .overlay .big:disabled { background: rgba(28, 29, 33, .85); color: #6f727a; border: 0; opacity: 1; }
+
+/* Ожидание: стеклянная таблетка с пульсом и кнопкой «Достать» */
+.fishing .strike-zone { margin: 0 16px 14px; min-height: 58px; gap: 12px; padding: 0 7px 0 10px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(12, 13, 15, .72); color: #fff;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.strike-pulse { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
+.strike-pulse::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #c6f24e; box-shadow: 0 0 12px #c6f24e; }
+.strike-pulse::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid rgba(198, 242, 78, .45); animation: strike-breathe 2.4s ease-in-out infinite; }
+.fishing .strike-text { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fishing .strike-text small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 500; color: #8c8f97; margin-top: 1px; }
+.fishing .strike-out { height: 44px; padding: 0 16px; border: 0; background: #26272c; font-size: 14px; font-weight: 700; }
+/* Поклёвка: таблетка горит лаймом со свечением */
+.fishing .strike-zone.bite, .fishing .strike-zone.hooking { min-height: 64px; justify-content: center; padding: 0 16px; border: 0; background: #c6f24e; color: #0b0d05; animation: bite-glow .45s ease-in-out infinite alternate;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fishing .strike-zone.bite .strike-text, .fishing .strike-zone.hooking .strike-text { flex: none; font-size: 19px; font-weight: 900; }
+.fishing .strike-zone.hooking { animation: none; opacity: .7; }
+.strike-hand { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes bite-glow { from { box-shadow: 0 0 0 4px rgba(198, 242, 78, .25), 0 0 24px rgba(198, 242, 78, .4); } to { box-shadow: 0 0 0 8px rgba(198, 242, 78, .25), 0 0 0 16px rgba(198, 242, 78, .1), 0 0 44px rgba(198, 242, 78, .6); } }
+.fishing .bite-vignette { box-shadow: inset 0 0 0 3px rgba(198, 242, 78, .7), inset 0 0 80px rgba(198, 242, 78, .35); }
+
+/* Вываживание: таблетка «Зажмите, чтобы тянуть», пока зажато горит лаймом */
+.hold-pill { margin: 0 16px 14px; min-height: 64px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none;
+  font-size: 17px; font-weight: 800; color: #fff; background: rgba(12, 13, 15, .72); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: background .1s, color .1s; }
+.hold-pill.on { background: #c6f24e; color: #0b0d05; border-color: transparent; box-shadow: 0 0 30px rgba(198, 242, 78, .4); }
+.hold-reel { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; }
+.hold-pill.on .hold-reel { animation: hold-spin .7s linear infinite; }
+@keyframes hold-spin { to { transform: rotate(360deg); } }
+
+/* Плашки над кнопкой: итог, помеха, риск, мало сил */
+.fishing .overlay .hint, .fishing .overlay .result { justify-self: center; margin: 0 auto 10px; padding: 6px 14px; max-width: 88%; border-radius: 16px; font-size: 13px; font-weight: 700; text-shadow: none;
+  background: rgba(12, 13, 15, .72); border: 1px solid rgba(255, 255, 255, .08); color: #fff; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.fishing .overlay .result { gap: 2px; }
+.fishing .overlay .result b { font-size: 15px; }
+.fishing .overlay .result span { font-size: 12px; font-weight: 500; opacity: .85; }
+.fishing .overlay .result.bad, .fishing .overlay .hint.problem, .fishing .overlay .hint.risk.danger { background: rgba(255, 90, 77, .18); border-color: rgba(255, 90, 77, .35); color: #ff8a80; }
+.fishing .overlay .hint.risk, .fishing .overlay .hint.tn-hint.low { background: rgba(255, 176, 32, .16); border-color: rgba(255, 176, 32, .35); color: #ffc04d; }
+
+/* Шкалы сверху: стеклянная карточка, подпись слева, метры справа */
+.meter2 { position: absolute; z-index: 2; pointer-events: none; top: calc(var(--top-h) + 14px); left: 14px; right: 14px; display: grid; gap: 8px; padding: 10px 14px 12px; border-radius: 20px; color: #fff;
+  background: rgba(12, 13, 15, .72); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.meter2.low { top: calc(var(--top-h) + 68px); }
+.demo-scene .meter2 { top: 14px; }
+.m2-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.m2-hd span { font-size: 13px; font-weight: 700; color: #8c8f97; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m2-hd b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
+.m2-track { position: relative; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+.m2-track.tension { background: linear-gradient(90deg, rgba(255, 90, 77, .6) 0 12%, rgba(255, 176, 32, .4) 12% 24%, rgba(198, 242, 78, .45) 24% 76%, rgba(255, 176, 32, .4) 76% 88%, rgba(255, 90, 77, .6) 88%); }
+.m2-zone { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: rgba(198, 242, 78, .35); box-shadow: inset 0 0 0 1.5px rgba(198, 242, 78, .8); }
+.m2-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(198, 242, 78, .35), #c6f24e); }
+.m2-knob { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 3px rgba(0, 0, 0, .35); }
+.retrieve2 .m2-knob { transition: left .08s linear; }
+.m2-land { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #8c8f97; white-space: nowrap; }
+.m2-land i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .1); position: relative; overflow: hidden; }
+.m2-land i b { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, .55); border-radius: inherit; }
+/* Состояния: салатовый — хорошо, жёлтый — осторожно, красный — опасно */
+.retrieve2.good .m2-hd span, .meter2.ok .m2-hd span { color: #c6f24e; }
+.retrieve2.fast .m2-hd span, .meter2.hot .m2-hd span { color: #ff7b70; }
+.meter2.warn .m2-hd span, .castpower2.max .m2-hd span { color: #ffb020; }
+.retrieve2.fast .m2-knob, .meter2.hot .m2-knob { background: #ff5a4d; box-shadow: 0 0 0 3px rgba(255, 90, 77, .3), 0 0 14px rgba(255, 90, 77, .7); }
+.meter2.hot .m2-knob { animation: g-pulse .5s ease-in-out infinite alternate; }
+.castpower2 .m2-knob { background: #c6f24e; box-shadow: 0 0 0 3px rgba(198, 242, 78, .3), 0 0 14px rgba(198, 242, 78, .7); }
+.castpower2.max .m2-knob { background: #ffb020; box-shadow: 0 0 0 3px rgba(255, 176, 32, .3), 0 0 14px rgba(255, 176, 32, .7); }

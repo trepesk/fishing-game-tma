@@ -1,34 +1,33 @@
 import type { CSSProperties } from "react";
 
 /**
- * Шкала натяжения: стеклянная плашка с тонкой линией. Зелёная середина, к краям плавно через
- * жёлтый в красный: на минимуме рыба сходит, на максимуме рвётся леска.
+ * Шкала натяжения: стеклянная карточка сверху. Края красные (на минимуме рыба сходит, на максимуме
+ * рвётся леска), ближе к центру жёлтые, середина салатовая. Справа метры до берега,
+ * под шкалой полоска до подхвата.
  */
-const EDGE = 14; // % шкалы у каждого края, где уже опасно
+const EDGE = 12; // % шкалы у каждого края, где уже опасно
 
-/** Цвет зоны под бегунком: тот же ход, что у градиента шкалы */
-const STOPS: [number, [number, number, number]][] = [
-  [0, [255, 74, 58]], [12, [255, 138, 43]], [26, [255, 210, 58]], [42, [55, 214, 122]],
-  [58, [55, 214, 122]], [74, [255, 210, 58]], [88, [255, 138, 43]], [100, [255, 74, 58]]
-];
-function zoneColor(pct: number): string {
-  let i = 1;
-  while (i < STOPS.length - 1 && STOPS[i]![0] < pct) i++;
-  const [p0, c0] = STOPS[i - 1]!, [p1, c1] = STOPS[i]!;
-  const k = (pct - p0) / (p1 - p0);
-  return `rgb(${c0.map((v, j) => Math.round(v + (c1[j]! - v) * k)).join(",")})`;
-}
-
-export function Gauge({ tension, distance, unit, label, low, landAt, landLabel }: {
+export function Gauge({ tension, distance, unit, label, low, landAt, landLabel, start, hotLabel, slackLabel }: {
   tension: number; distance: number; unit: string; label: string; low?: boolean; landAt?: number; landLabel?: string;
+  /** Дистанция в начале боя: от неё считается полоска до подхвата */
+  start?: number;
+  hotLabel?: string; slackLabel?: string;
 }) {
   const pct = Math.min(100, Math.max(0, tension * 100));
   const state = pct >= 100 - EDGE || pct <= EDGE ? "hot" : pct >= 100 - EDGE * 2 || pct <= EDGE * 2 ? "warn" : "ok";
-  const style = { "--g-pos": `${pct}%`, "--g-zone": zoneColor(pct) } as CSSProperties;
+  const title = state === "hot" ? (pct > 50 ? hotLabel : slackLabel) ?? label : label;
+  const land = start && landAt != null && start > landAt ? Math.min(1, Math.max(0, (start - distance) / (start - landAt))) : null;
   return (
-    <div className={`gauge ${state} ${low ? "low" : ""}`} style={style} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
-      <div className="g-track"><i className="g-knob" /></div>
-      <b className="g-read">{distance.toFixed(1)} {unit}{landAt ? <small>{landLabel} {landAt} {unit}</small> : null}</b>
+    <div className={`meter2 ${state} ${low ? "low" : ""}`} style={{ "--g-pos": `${pct}%` } as CSSProperties}
+      role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <div className="m2-hd"><span>{title}</span><b>{distance.toFixed(1)} {unit}</b></div>
+      <div className="m2-track tension"><i className="m2-knob" style={{ left: `${pct}%` }} /></div>
+      {land != null && (
+        <div className="m2-land">
+          <span>{landLabel} {landAt} {unit}</span>
+          <i><b style={{ width: `${land * 100}%` }} /></i>
+        </div>
+      )}
     </div>
   );
 }

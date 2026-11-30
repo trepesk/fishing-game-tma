@@ -34,7 +34,7 @@ function Phone({ state, caption, note }: { state: "wait" | "bite" | "spin"; capt
         {state === "bite" && <BiteVignette />}
         {state === "bite" && <span className="tap-ripple demo-ripple" style={{ left: "38%", top: "40%" }} />}
         <div className="overlay" style={{ paddingBottom: 8 }}>
-          <StrikeZone state={state === "bite" ? "bite" : "wait"} text={state === "bite" ? "Тапните по экрану!" : spin ? "Зажмите экран: проводка" : "Ждём поклёвку"} pullOut="Достать" />
+          <StrikeZone state={state === "bite" ? "bite" : "wait"} text={state === "bite" ? "Подсекай! Тап по экрану" : spin ? "Зажмите экран: проводка" : "Ждём поклёвку"} pullOut="Достать" />
         </div>
       </div>
       <figcaption>{caption}<small>{note}</small></figcaption>
